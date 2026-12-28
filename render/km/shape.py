@@ -133,11 +133,13 @@ fin_lead = curve([(6.9, 52), (7.0, 56), (7.5, 61.3), (8.5, 65.3), (10.5, 69.6), 
 def fin_half(x, z):
     """Half thickness of the fin at a point on its side. Zero ahead of its leading edge."""
     a, b = fin_lead(z), hinge(z)
-    if x <= a or z < 6.9:
+    if x <= a or z < 5:
         return 0.0
+    rise = min(1.0, (z - 5) / 6)                                       # fades in with height, so there is no ledge at its foot
+    rise = rise * rise * (3 - 2 * rise)
     u = min(1.0, (x - a) / (b - a))
     w = 0.92 * thick(u * 0.75)
-    return lerp(w, HINGE_HALF, max(0.0, (u - 0.45) / 0.55) ** 1.5)
+    return rise * lerp(w, HINGE_HALF, max(0.0, (u - 0.45) / 0.55) ** 1.5)
 
 
 def hull():
@@ -159,25 +161,16 @@ def hull():
                 zt += 0.01
             zt = min(max(zt, zh), FIN_TOP)
         hollow = 0.10 * min(1, x / 5) * (1 if x < 18 else 0.4)          # the bow bottom curves in, like a boat's
-        soft = max(0.0, min(1.0, (x - 51) / 9))
+        soft = max(0.0, min(1.0, (zt - zh) / 5.5))                     # 0 is a plain hull slice, 1 is a full-height fin slice
         soft = soft * soft * (3 - 2 * soft)
-        edge = 1.15
+        bend, pull = lerp(n, 1.8, soft), lerp(1 / n, 2.2, soft)
         tail = max(0.0, min(1.0, (x - 64) / 9.7))                      # ease the hull into the rudder post
         side = [(w * i / nb, lerp(zk, zc, i / nb) - hollow * sin(pi * i / nb) * (zc - zk)) for i in range(nb)]
         for i in range(nt + 1):                                        # chine to crown
-            # the first 30 points always climb the hull's side and the rest round its top or climb the fin,
-            # so neighbouring slices line up and the skin stays smooth
-            if i <= 30:
-                z = zc + (zh - zc) * sin(edge * i / 30) ** (2 / n)
-            else:
-                t = (i - 30) / (nt - 30)
-                a = lerp(edge, pi / 2, t)
-                round_top = zc + (zh - zc) * sin(a) ** (2 / n)
-                shoulder = zc + (zh - zc) * sin(edge) ** (2 / n)
-                z = max(round_top, lerp(shoulder, zt, t ** 1.7)) if zt > zh + 0.02 else round_top
-            body = w * max(0.0, 1 - ((z - zc) / (zh - zc)) ** n) ** lerp(1 / n, 1.05, soft) if z < zh else 0.0
-            both = (body ** 2 + fin_half(x + lean * (z - zk), z) ** 2) ** 0.5
-            side.append((both, z))
+            q = lerp(sin(pi / 2 * i / nt) ** (2 / n), i / nt, soft)
+            z = zc + (zt - zc) * q
+            body = w * max(0.0, 1 - q ** bend) ** pull                 # one curve from chine to top, so hull and fin have no joint
+            side.append(((body ** 2 + fin_half(x + lean * (z - zk), z) ** 2) ** 0.5, z))
         side[-1] = (0.0, zt)
         side = [(lerp(y, min(y, HINGE_HALF), tail * tail * (3 - 2 * tail)), z) for y, z in side]
         full = side + [(-y, z) for y, z in reversed(side[1:-1])]
@@ -318,7 +311,7 @@ def stub():
     fore = curve([(1.2, 7.4), (2.4, 7.7), (3.4, 8.1), (4.6, 8.4), (11.4, 8.5)])
     aft = curve([(1.2, 15.0), (2.4, 14.4), (3.4, 13.6), (4.6, 13.2), (11.4, 13.1)])
     hi = curve([(1.2, 6.88), (2.6, 6.84), (4, 6.72), (5, 6.68), (11.4, 6.68)])
-    lo = curve([(1.2, 3.9), (2.3, 4.45), (2.8, 5.2), (3.4, 5.7), (4.4, 5.92), (11.4, 6.0)])
+    lo = curve([(1.2, 4.4), (2.3, 4.95), (2.7, 5.45), (3.2, 5.75), (4.4, 5.93), (11.4, 6.0)])
     rings = []
     for y in spread(1.2, 5, 16) + spread(5.5, 11.3, 9):
         a, b, zu, zl = fore(y), aft(y), hi(y), lo(y)
