@@ -49,6 +49,8 @@ jobs:
         if: needs.plan.outputs.keep == 'true'
         run: |
           mkdir -p out && cd out
+          # reuse only frames made by exactly this scene code, so an old look can never slip into a shot
+          if [ "$(gh release download "$RELEASE" -p look.txt -O - 2>/dev/null)" != "$(bash ../render/look.sh)" ]; then echo "Scene code changed: starting fresh"; exit 0; fi
           gh release download "$RELEASE" -p "$BY-$SHOT-????.png" || true
           for f in "$BY-$SHOT"-*.png; do [ -e "$f" ] && mv "$f" "${f#"$BY"-}"; done
       - if: matrix.job.by == 'blender'
@@ -102,5 +104,10 @@ jobs:
       - name: Save the frames
         run: |
           gh release view "$RELEASE" >/dev/null 2>&1 || gh release create "$RELEASE" --prerelease --target "$GITHUB_SHA" --title "$RELEASE" --notes "Rendered frames."
-          echo "$GITHUB_SHA" > out/commit.txt
+          if [ "$(gh release download "$RELEASE" -p look.txt -O - 2>/dev/null)" != "$(bash render/look.sh)" ]; then
+            gh release view "$RELEASE" --json assets --jq '.assets[].name' | grep '\.png$' | xargs -r -I{} gh release delete-asset "$RELEASE" {} -y
+          fi
+          bash render/look.sh > look.txt
           find out -type f -print0 | xargs -0 -n 40 gh release upload "$RELEASE" --clobber
+          echo "$GITHUB_SHA" > commit.txt
+          gh release upload "$RELEASE" look.txt commit.txt --clobber        # last, so a new commit.txt means everything is there

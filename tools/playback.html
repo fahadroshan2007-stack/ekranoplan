@@ -15,19 +15,38 @@ window.run = async (seconds = 6) => {
   const blobs = await Promise.all(Array.from({ length: n }, async (_, i) => (await fetch(url(i))).blob()));
   const decode = [], draw = []; let maps = [];
   for (const b of blobs) { const t = performance.now(); maps.push(await createImageBitmap(b)); decode.push(performance.now() - t); }
+  // scroll forwards and back, two neighbouring frames blended, as the site will do it
+  const gaps = []; if (seconds) { let last = 0; const start = performance.now();
+  await new Promise((done) => { const tick = (t) => {
+    if (last) gaps.push(t - last); last = t; const s = (t - start) / 1000; if (s > seconds) return done();
+    const p = (1 - Math.cos((s / 3) * Math.PI)) / 2 * (n - 1), i = Math.floor(p); cover(maps[i]);
+    if (maps[i + 1]) { g.globalAlpha = p - i; cover(maps[i + 1]); g.globalAlpha = 1; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); }); }
+  // costs last: reading pixels back can move the canvas to a slower path
   for (let r = 0; r < 2; r++) for (const m of maps) { const t = performance.now(); cover(m); g.getImageData(0, 0, 1, 1); draw.push(performance.now() - t); }
   // the site's real work per screen refresh: two neighbouring frames, blended
   const blend = []; for (let r = 0; r < 40; r++) { const i = r % (n - 1), t = performance.now(); cover(maps[i]); g.globalAlpha = 0.5; cover(maps[i + 1]); g.globalAlpha = 1; g.getImageData(0, 0, 1, 1); blend.push(performance.now() - t); }
   const cost = { decode: stats(decode), draw: stats(draw), blend: stats(blend) }; if (!seconds) return cost;
-  // scroll forwards and back, two neighbouring frames blended, as the site will do it
-  const gaps = []; let last = 0; const start = performance.now();
-  await new Promise((done) => { const tick = (t) => {
-    if (last) gaps.push(t - last); last = t; const s = (t - start) / 1000; if (s > seconds) return done();
-    const p = (1 - Math.cos((s / 3) * Math.PI)) / 2 * (n - 1), i = Math.floor(p); cover(maps[i]);
-    if (maps[i + 1]) { g.globalAlpha = p - i; cover(maps[i + 1]); g.globalAlpha = 1; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
   const total = gaps.reduce((a, b) => a + b, 0);
   return { frames: n, canvas: `${c.width}x${c.height}`, image: `${maps[0].width}x${maps[0].height}`, KBperFrame: Math.round(blobs.reduce((a, b) => a + b.size, 0) / n / 1024),
-    memoryMB: Math.round(maps.reduce((a, m) => a + m.width * m.height * 4, 0) / 1e6), ...cost, playback: { fps: +((gaps.length / total) * 1000).toFixed(1), ...stats(gaps) }, visible: document.visibilityState };
+    memoryMB: Math.round(maps.reduce((a, m) => a + m.width * m.height * 4, 0) / 1e6), ...cost, playback: { fps: +((gaps.length / total) * 1000).toFixed(1), ...stats(gaps), over33ms: gaps.filter((v) => v > 34).length, ticks: gaps.length }, visible: document.visibilityState };
+};
+// The real case: a long chapter that cannot all sit in memory. Keeps a small window decoded around the scroll position.
+// `rate` is how many frames a second the visitor scrolls past.
+window.stream = async (seconds = 8, rate = 40, reach = 14, long = 768) => {
+  const blobs = await Promise.all(Array.from({ length: n }, async (_, i) => (await fetch(url(i))).blob()));
+  const have = new Map(), busy = new Set(); let most = 0, late = 0, behind = 0;
+  const feed = (at, way) => {
+    for (const [k, m] of have) if (k < at - reach || k > at + reach) { m.close(); have.delete(k); }
+    for (let d = 0; d <= reach * 0.8 && busy.size < 4; d++) { const k = at + d * way; if (k < 0 || k >= long || have.has(k) || busy.has(k)) continue;
+      busy.add(k); createImageBitmap(blobs[k % n]).then((m) => { busy.delete(k); have.set(k, m); }); }
+    most = Math.max(most, have.size); };
+  feed(0, 1); await new Promise((r) => setTimeout(r, 600));
+  const gaps = []; let last = 0, old = 0; const start = performance.now(), half = seconds / 2;
+  await new Promise((done) => { const tick = (t) => { if (last) gaps.push(t - last); last = t; const e = (t - start) / 1000; if (e > seconds) return done();
+    const p = Math.max(0, e < half ? e * rate : (seconds - e) * rate), i = Math.floor(p); feed(i, p >= old ? 1 : -1); old = p;
+    let k = i, miss = 0; while (!have.has(k) && miss < reach) k = i + (++miss % 2 ? 1 : -1) * Math.ceil(miss / 2); if (k !== i) { late++; behind = Math.max(behind, Math.abs(k - i)); }
+    if (have.has(k)) { cover(have.get(k)); if (have.has(k + 1)) { g.globalAlpha = p - i; cover(have.get(k + 1)); g.globalAlpha = 1; } } requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  return { rate, fps: +((gaps.length * 1000) / gaps.reduce((a, b) => a + b, 0)).toFixed(1), ...stats(gaps), over33ms: gaps.filter((v) => v > 34).length, ticks: gaps.length, showedNeighbour: late, furthestOff: behind, memoryMB: Math.round(most * 8.3) };
 };
 window.ready = true;
 </script>
