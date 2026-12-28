@@ -57,7 +57,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail; mkdir -p out
-          blender -b --factory-startup --python-exit-code 1 -P render/frames.py -- "$SHOT" "$FIRST" "$LAST" out ${{ matrix.job.samples || 48 }} ${{ matrix.job.width || 1920 }} 2>&1 | tee out/log.txt | grep -E "FRAME|SKIP|SEA|Error|error|line " || { tail -40 out/log.txt; exit 1; }
+          blender -b --factory-startup --python-exit-code 1 -P render/frames.py -- "$SHOT" "$FIRST" "$LAST" out ${{ matrix.job.samples || 24 }} ${{ matrix.job.width || 1920 }} 2>&1 | tee out/log.txt | grep -E "FRAME|SKIP|SEA|Error|error|line " || { tail -40 out/log.txt; exit 1; }
       - if: matrix.job.by == 'three'
         uses: actions/download-artifact@v8
         with: { name: craft, path: build }

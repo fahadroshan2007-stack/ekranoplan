@@ -66,7 +66,7 @@ def sky(scene, elevation=16, heading=-60, cloud=0.45, strength=0.32, haze=1.4):
     bg.inputs[1].default_value = strength
     link(bg.outputs[0], out.inputs['Surface'])
     d = bpy.data.lights.new('Sun', 'SUN')                            # a lamp for clean highlights, matched to the sky's sun
-    d.energy, d.angle, d.color = 2.6, radians(1.2), (1.0, 0.93, 0.83)
+    d.energy, d.angle, d.color = 2.1, radians(1.2), (1.0, 0.93, 0.83)
     o = bpy.data.objects.new('Sun', d)
     o.rotation_euler = (radians(90 - elevation), 0, radians(180 - heading))
     scene.collection.objects.link(o)
@@ -178,7 +178,7 @@ def mist_material():
     return m
 
 
-def plume(at, seconds, seed, speed=90.0, count=240, life=1.5, rise=5.0, width=1.0, power=1.0, drops=5000):
+def plume(at, seconds, seed, speed=90.0, count=240, life=1.5, rise=5.0, width=1.0, power=1.0, drops=14000):
     """Spray thrown off a point that skims the water and trails behind the craft."""
     r = random.Random(seed)
     puffs, beads = [], []
@@ -193,14 +193,16 @@ def plume(at, seconds, seed, speed=90.0, count=240, life=1.5, rise=5.0, width=1.
         if z < 0.02:
             continue
         if bead:
-            beads.append((x, y, z, 0.012 + 0.06 * r.random() ** 3, 1.0))
+            beads.append((x, y, z, 0.006 + 0.026 * r.random() ** 3, 1.0))
         else:
             size = (0.5 + 3.1 * sqrt(a)) * (0.5 + 0.9 * r.random())
-            puffs.append((x, y, max(z, size * 0.3), size, power * 0.55 * min(1, age * 10) * (1 - age) ** 1.3))
+            fade = power * 0.55 * min(1, age * 10) * (1 - age) ** 1.3
+            if fade > 0.03:                                            # too faint to see, but light would still have to pass through it
+                puffs.append((x, y, max(z, size * 0.3), size, fade))
     return puffs, beads
 
 
-def burst(at, age, seed, count=170, drops=16000, speed=13.0, forward=-12.0, spread=1.0):
+def burst(at, age, seed, count=170, drops=40000, speed=13.0, forward=-12.0, spread=1.0):
     """Water thrown up when the hull strikes a crest. `age` is seconds since it struck."""
     r = random.Random(seed)
     puffs, beads = [], []
@@ -217,7 +219,7 @@ def burst(at, age, seed, count=170, drops=16000, speed=13.0, forward=-12.0, spre
         if z < 0.05:
             continue
         if bead:
-            beads.append((x, y, z, 0.018 + 0.10 * r.random() ** 4, 1.0))
+            beads.append((x, y, z, 0.008 + 0.045 * r.random() ** 4, 1.0))
         else:
             size = (0.5 + 2.6 * sqrt(age)) * (0.4 + 1.1 * r.random())
             puffs.append((x, y, z, size, 0.62 * exp(-1.1 * age)))
@@ -246,8 +248,11 @@ def cushion(parent, side, strength=1.0, sea=0.0):
     face.inputs[0].default_value = 0.35
     glow, clear, mix = new('ShaderNodeEmission'), new('ShaderNodeBsdfTransparent'), new('ShaderNodeMixShader')
     glow.inputs[0].default_value = rgb(ORANGE)
-    glow.inputs[1].default_value = 0.85
-    link(n.math('MULTIPLY', n.math('ADD', n.math('MULTIPLY', face.outputs['Facing'], 0.10), n.ramp(n.split(new('ShaderNodeNewGeometry').outputs['Position'])[2], 0.0, 5.5, 0.34, 0.03)), strength), mix.inputs[0])
+    glow.inputs[1].default_value = 1.6
+    along = n.split(new('ShaderNodeNewGeometry').outputs['Position'])[0]
+    front, back = shape.LENGTH / 2 - 29.4, shape.LENGTH / 2 - 46.4     # fades out towards both ends, so it is not a box
+    strength = n.math('MULTIPLY', strength, n.math('MULTIPLY', n.ramp(along, back, back + 4), n.ramp(along, front, front - 6)))
+    link(n.math('MULTIPLY', n.math('ADD', n.math('MULTIPLY', face.outputs['Facing'], 0.10), n.ramp(n.split(new('ShaderNodeNewGeometry').outputs['Position'])[2], 0.0, 5.5, 0.24, 0.02)), strength), mix.inputs[0])
     link(clear.outputs[0], mix.inputs[1])
     link(glow.outputs[0], mix.inputs[2])
     link(mix.outputs[0], next(x for x in n.t.nodes if x.type == 'OUTPUT_MATERIAL').inputs['Surface'])

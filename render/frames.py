@@ -72,7 +72,7 @@ def rough(scene, s):
             build.turn(parts[f'nozzle_{i}_{side}'], radians(14))
     hit = s + 0.55
     sea.spray(scene, [sea.burst((26, k * 3.2, 0.8), hit, 11 + k, forward=-16, spread=k * 1.25) for k in (-1, 1)]
-              + [sea.burst((8, k * 18.4, 0.6), hit - 0.2, 21 + k, 90, 6000, 10, -16) for k in (-1, 1)]
+              + [sea.burst((8, k * 18.4, 0.6), hit - 0.2, 21 + k, 90, 16000, 10, -16) for k in (-1, 1)]
               + [sea.plume((0, k * 18.4, 0.2), s, 31 + k, speed=45, count=280, rise=7, width=1.5) for k in (-1, 1)]
               + [sea.plume((-8, 0, 0.2), s, 41, speed=45, count=200, rise=4, width=1.6)])
 
@@ -102,7 +102,7 @@ def settings(scene, shot, samples, width):
     c.use_adaptive_sampling, c.adaptive_threshold, c.adaptive_min_samples = True, 0.04, 16
     c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
     c.denoising_input_passes, c.denoising_prefilter = 'RGB_ALBEDO_NORMAL', 'ACCURATE'
-    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces = 4, 1, 3, 20
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces = 4, 1, 3, 96
     c.sample_clamp_indirect, c.blur_glossy = 6.0, 0.6
     c.seed = 7
     r.use_persistent_data = False
@@ -112,7 +112,7 @@ def settings(scene, shot, samples, width):
         scene.view_settings.exposure = -1.0
 
 
-def main(shot, first, last, out, samples=48, width=1920):
+def main(shot, first, last, out, samples=24, width=1920):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     log = []
