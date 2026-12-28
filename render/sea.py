@@ -43,7 +43,7 @@ def sky(scene, elevation=16, heading=-60, cloud=0.45, strength=0.32, haze=1.4):
     link(math('DIVIDE', sep.outputs[0], far), flat.inputs[0])
     link(math('DIVIDE', sep.outputs[1], far), flat.inputs[1])
     n1 = new('ShaderNodeTexNoise')
-    n1.inputs['Scale'].default_value, n1.inputs['Detail'].default_value, n1.inputs['Roughness'].default_value = 0.8, 9, 0.62
+    n1.inputs['Scale'].default_value, n1.inputs['Detail'].default_value, n1.inputs['Roughness'].default_value = 0.8, 5, 0.6
     link(flat.outputs[0], n1.inputs['Vector'])
     r = new('ShaderNodeMapRange')
     r.interpolation_type = 'SMOOTHSTEP'
@@ -77,10 +77,10 @@ def water():
     pos = n.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
     x, y, z = n.split(pos)
     foam = n.attr('foam')
-    lace = n.math('MULTIPLY', n.ramp(n.noise(pos, 0.9, 8.0), 0.42, 0.62), n.ramp(n.noise(pos, 5.0, 5.0), 0.3, 0.6))
+    lace = n.math('MULTIPLY', n.ramp(n.noise(pos, 0.9, 5.0), 0.42, 0.62), n.ramp(n.noise(pos, 5.0, 3.0), 0.3, 0.6))
     white = n.math('MINIMUM', n.math('MULTIPLY', n.ramp(foam, 0.02, 0.5), n.math('ADD', lace, n.ramp(foam, 0.35, 0.9))), 1.0)
     deep = n.mix(n.ramp(z, -0.6, 2.6), rgb('#0b2c35'), rgb('#2c6a6c'))
-    ripple = n.math('ADD', n.noise(pos, 1.1, 7.0), n.math('MULTIPLY', n.noise(pos, 6.0, 4.0, (1, 0.6, 1)), 0.22))
+    ripple = n.math('ADD', n.noise(pos, 1.1, 5.0), n.math('MULTIPLY', n.noise(pos, 6.0, 2.0, (1, 0.6, 1)), 0.22))
     n.set(Base_Color=n.mix(white, deep, rgb('#e6ecea')), Roughness=n.ramp(white, 0.0, 1.0, 0.07, 0.75), IOR=1.333,
           Normal=n.bump(ripple, 0.55, 0.16))
     return n.mat
@@ -155,7 +155,7 @@ def mist_material():
     new, link = t.nodes.new, t.links.new
     fade, face, geo, noise = new('ShaderNodeAttribute'), new('ShaderNodeLayerWeight'), new('ShaderNodeNewGeometry'), new('ShaderNodeTexNoise')
     fade.attribute_name = 'fade'
-    noise.inputs['Scale'].default_value, noise.inputs['Detail'].default_value = 0.9, 5
+    noise.inputs['Scale'].default_value, noise.inputs['Detail'].default_value = 0.7, 4
     link(geo.outputs['Position'], noise.inputs['Vector'])
 
     def math(op, a, b):
@@ -178,7 +178,7 @@ def mist_material():
     return m
 
 
-def plume(at, seconds, seed, speed=90.0, count=700, life=1.5, rise=5.0, width=1.0, power=1.0, drops=2500):
+def plume(at, seconds, seed, speed=90.0, count=240, life=1.5, rise=5.0, width=1.0, power=1.0, drops=5000):
     """Spray thrown off a point that skims the water and trails behind the craft."""
     r = random.Random(seed)
     puffs, beads = [], []
@@ -193,14 +193,14 @@ def plume(at, seconds, seed, speed=90.0, count=700, life=1.5, rise=5.0, width=1.
         if z < 0.02:
             continue
         if bead:
-            beads.append((x, y, z, 0.012 + 0.05 * r.random() ** 3, 1.0))
+            beads.append((x, y, z, 0.012 + 0.06 * r.random() ** 3, 1.0))
         else:
-            size = (0.35 + 2.1 * sqrt(a)) * (0.6 + 0.8 * r.random())
+            size = (0.5 + 3.1 * sqrt(a)) * (0.5 + 0.9 * r.random())
             puffs.append((x, y, max(z, size * 0.3), size, power * 0.55 * min(1, age * 10) * (1 - age) ** 1.3))
     return puffs, beads
 
 
-def burst(at, age, seed, count=420, drops=6000, speed=13.0, forward=-12.0, spread=1.0):
+def burst(at, age, seed, count=170, drops=16000, speed=13.0, forward=-12.0, spread=1.0):
     """Water thrown up when the hull strikes a crest. `age` is seconds since it struck."""
     r = random.Random(seed)
     puffs, beads = [], []
@@ -217,10 +217,10 @@ def burst(at, age, seed, count=420, drops=6000, speed=13.0, forward=-12.0, sprea
         if z < 0.05:
             continue
         if bead:
-            beads.append((x, y, z, 0.015 + 0.075 * r.random() ** 3, 1.0))
+            beads.append((x, y, z, 0.018 + 0.10 * r.random() ** 4, 1.0))
         else:
-            size = (0.4 + 1.9 * sqrt(age)) * (0.5 + r.random())
-            puffs.append((x, y, z, size, 0.75 * exp(-1.1 * age)))
+            size = (0.5 + 2.6 * sqrt(age)) * (0.4 + 1.1 * r.random())
+            puffs.append((x, y, z, size, 0.62 * exp(-1.1 * age)))
     return puffs, beads
 
 
@@ -230,9 +230,9 @@ def spray(scene, sources):
         puffs += p
         beads += b
     if puffs:
-        points(scene, 'Mist', puffs, mist_material())
+        points(scene, 'Mist', puffs, mist_material()).visible_shadow = False      # shadows through mist cost most of the frame
     if beads:
-        points(scene, 'Drops', beads, Nodes('drops').set(Base_Color=(0.9, 0.95, 0.96, 1), Roughness=0.15, Alpha=0.8).mat)
+        points(scene, 'Drops', beads, Nodes('drops').set(Base_Color=(0.9, 0.95, 0.96, 1), Roughness=0.15).mat)
 
 
 # ---------------------------------------------------------------- visible air
@@ -247,7 +247,7 @@ def cushion(parent, side, strength=1.0, sea=0.0):
     glow, clear, mix = new('ShaderNodeEmission'), new('ShaderNodeBsdfTransparent'), new('ShaderNodeMixShader')
     glow.inputs[0].default_value = rgb(ORANGE)
     glow.inputs[1].default_value = 0.85
-    link(n.math('MULTIPLY', n.math('ADD', n.math('MULTIPLY', face.outputs['Facing'], 0.30), 0.13), strength), mix.inputs[0])
+    link(n.math('MULTIPLY', n.math('ADD', n.math('MULTIPLY', face.outputs['Facing'], 0.10), n.ramp(n.split(new('ShaderNodeNewGeometry').outputs['Position'])[2], 0.0, 5.5, 0.34, 0.03)), strength), mix.inputs[0])
     link(clear.outputs[0], mix.inputs[1])
     link(glow.outputs[0], mix.inputs[2])
     link(mix.outputs[0], next(x for x in n.t.nodes if x.type == 'OUTPUT_MATERIAL').inputs['Surface'])
@@ -270,11 +270,23 @@ def scene_group():
     return bpy.context.scene.collection
 
 
+def smooth(p, steps=10):
+    """A rounded path through the given points (Catmull-Rom)."""
+    q = [p[0], *p, p[-1]]
+    out = []
+    for a, b, c, d in zip(q, q[1:], q[2:], q[3:]):
+        for i in range(steps):
+            t = i / steps
+            out.append(tuple(0.5 * (2 * f + (g - e) * t + (2 * e - 5 * f + 4 * g - h) * t * t + (3 * f - e - 3 * g + h) * t ** 3) for e, f, g, h in zip(a, b, c, d)))
+    return out + [p[-1]]
+
+
 def streams(parent, paths, seconds, radius=0.05, dash=2.4, speed=20.0, strength=2.2):
     """Bright dashes sliding along given paths to show which way the air goes."""
     n = Nodes('flow')
     n.set(Base_Color=(0, 0, 0, 1), Emission_Color=rgb('#ffd9c4'), Emission_Strength=strength)
     for k, path in enumerate(paths):
+        path = smooth(path)
         far = [0.0]
         for a, b in zip(path, path[1:]):
             far.append(far[-1] + sqrt(sum((q - p) ** 2 for p, q in zip(a, b))))

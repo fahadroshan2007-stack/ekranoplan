@@ -65,16 +65,16 @@ def rough(scene, s):
     c = camera(scene, 'test-rough')
     root, parts = build.km()
     place(root, c['craft'])
-    sea.sky(scene, 11, 150, 0.95, 0.26, 2.4)
+    sea.sky(scene, 11, 150, 0.95, 0.26, 1.6)
     sea.ocean(scene, 3.4, s, wind=15, chop=1.25, drift=45, foam=0.14)
     for side in ('port', 'starboard'):
         for i in range(1, 5):
             build.turn(parts[f'nozzle_{i}_{side}'], radians(14))
     hit = s + 0.55
     sea.spray(scene, [sea.burst((26, k * 3.2, 0.8), hit, 11 + k, forward=-16, spread=k * 1.25) for k in (-1, 1)]
-              + [sea.burst((8, k * 18.4, 0.6), hit - 0.2, 21 + k, 220, 3000, 10, -16) for k in (-1, 1)]
-              + [sea.plume((0, k * 18.4, 0.2), s, 31 + k, speed=45, count=900, rise=7, width=1.5) for k in (-1, 1)]
-              + [sea.plume((-8, 0, 0.2), s, 41, speed=45, count=600, rise=4, width=1.6)])
+              + [sea.burst((8, k * 18.4, 0.6), hit - 0.2, 21 + k, 90, 6000, 10, -16) for k in (-1, 1)]
+              + [sea.plume((0, k * 18.4, 0.2), s, 31 + k, speed=45, count=280, rise=7, width=1.5) for k in (-1, 1)]
+              + [sea.plume((-8, 0, 0.2), s, 41, speed=45, count=200, rise=4, width=1.6)])
 
 
 def lineup(scene, s):
@@ -99,19 +99,20 @@ def settings(scene, shot, samples, width):
     r, c = scene.render, scene.cycles
     r.engine = 'CYCLES'
     c.device, c.samples = 'CPU', samples
-    c.use_adaptive_sampling, c.adaptive_threshold, c.adaptive_min_samples = True, 0.02, 24
+    c.use_adaptive_sampling, c.adaptive_threshold, c.adaptive_min_samples = True, 0.04, 16
     c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
     c.denoising_input_passes, c.denoising_prefilter = 'RGB_ALBEDO_NORMAL', 'ACCURATE'
-    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces = 6, 2, 4, 48
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces = 4, 1, 3, 20
     c.sample_clamp_indirect, c.blur_glossy = 6.0, 0.6
     c.seed = 7
     r.use_persistent_data = False
     r.resolution_x, r.resolution_y, r.image_settings.file_format = width, round(width * 9 / 16), 'PNG'
     if shot != 'test-lineup':
         scene.view_settings.view_transform, scene.view_settings.look = 'AgX', 'AgX - Medium High Contrast'
+        scene.view_settings.exposure = -1.0
 
 
-def main(shot, first, last, out, samples=128, width=1920):
+def main(shot, first, last, out, samples=48, width=1920):
     out = Path(out)
     out.mkdir(parents=True, exist_ok=True)
     log = []
