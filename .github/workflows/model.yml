@@ -1,0 +1,69 @@
+name: Model check
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['render/km/**', 'render/model_check.py', '.github/workflows/model.yml', '.github/actions/blender/**']
+
+concurrency: { group: render, cancel-in-progress: false }
+permissions: { contents: read }
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env: { GH_TOKEN: '${{ github.token }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - name: Stop if the hour cap is reached
+        run: |
+          gh release download ledger -p hours.csv || echo "No hours logged yet"
+          python3 render/hours.py check hours.csv
+      - run: python3 render/km/check.py
+      - uses: ./.github/actions/blender
+
+  view:
+    needs: start
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        view: [side, front, top, harbour-1979, head-on, from-behind, bow, three-quarter, glb]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: ./.github/actions/blender
+      - name: Render
+        shell: bash
+        run: |
+          mkdir -p out
+          set -o pipefail
+          blender -b --factory-startup --python-exit-code 1 -P render/model_check.py -- ${{ matrix.view }} out 2>&1 | tee "out/${{ matrix.view }}.log" | tail -40
+      - if: always()
+        uses: actions/upload-artifact@v7
+        with: { name: 'view-${{ matrix.view }}', path: out, retention-days: 14 }
+
+  publish:
+    needs: [start, view]
+    if: always() && needs.start.result == 'success'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions: { contents: write, actions: read }
+    env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: out, merge-multiple: true }
+      - name: Log machine time
+        run: |
+          gh api --paginate "repos/$GH_REPO/actions/runs/${{ github.run_id }}/jobs" --jq '.jobs[]' | jq -s . > jobs.json
+          gh release view ledger >/dev/null 2>&1 || gh release create ledger --prerelease --target "$GITHUB_SHA" --title "Machine hours" --notes "Render time used so far."
+          gh release download ledger -p hours.csv || true
+          python3 render/hours.py add hours.csv ${{ github.run_number }} model jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload ledger hours.csv --clobber
+      - name: Save the pictures
+        run: |
+          gh release view model-check >/dev/null 2>&1 || gh release create model-check --prerelease --target "$GITHUB_SHA" --title "Model check" --notes "Latest check pictures of the KM model."
+          echo "$GITHUB_SHA" > out/commit.txt
+          gh release upload model-check out/* --clobber

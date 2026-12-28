@@ -1,0 +1,22 @@
+name: Get Blender
+description: Downloads a pinned Blender once, checks it, then reuses it from the cache
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v6
+      with:
+        path: ~/blender
+        key: blender-5.2.6-linux-x64
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        f=blender-5.2.6-linux-x64.tar.xz
+        curl -fsSL --retry 3 -o "/tmp/$f" "https://download.blender.org/release/Blender5.2/$f"
+        echo "cb46b4a3f2cb033e4a1813d024ca5b184bd8738194e5aca8e6d313cd8a4cde4e  /tmp/$f" | sha256sum -c
+        mkdir -p ~/blender && tar -xf "/tmp/$f" -C ~/blender --strip-components=1 && rm "/tmp/$f"
+    - shell: bash
+      run: |
+        sudo apt-get update -qq
+        sudo apt-get install -y -qq libegl1 libgl1 libxi6 libxkbcommon0 libxxf86vm1 libxfixes3 libxrender1 libsm6 >/dev/null
+        echo "$HOME/blender" >> "$GITHUB_PATH"
