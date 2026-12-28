@@ -91,7 +91,7 @@ def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, drift=0.0, centre=
     ob = bpy.data.objects.new('Sea', bpy.data.meshes.new('Sea'))
     scene.collection.objects.link(ob)
     m = ob.modifiers.new('Ocean', 'OCEAN')
-    m.geometry_type = 'GENERATE'
+    m.geometry_mode = 'GENERATE'
     m.repeat_x = m.repeat_y = 1
     m.spatial_size, m.resolution, m.viewport_resolution = size, 10, 10
     m.wind_velocity, m.choppiness, m.random_seed, m.wave_scale = wind, 0.0, seed, 1.0

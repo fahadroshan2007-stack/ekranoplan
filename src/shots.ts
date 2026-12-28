@@ -169,7 +169,7 @@ export const SHOTS: Shot[] = [
     h: 'The wing rides on trapped air',
     t: 'Look in under the wing from ahead. It is 37.6 m from tip to tip and about half as deep as it is wide. Air rushes in faster than it can leave, so it piles up between metal and water and pushes back. Fully loaded there are 544 tonnes to hold up, with a few metres of air beneath.',
     deep: 'The wing has an aspect ratio of about 2, against 9 or 10 for a modern airliner. That would be a poor wing at altitude. Near the surface the water does the job that extra span would otherwise do, so a short, deep wing works and is easier to build strong.',
-    from: 'Side view, home position, where the drawing left it', to: 'Front quarter, low, close under the left wing',
+    from: 'Side view, home position, where the drawing left it', to: 'Front quarter, low, close under the near wing',
     moves: 'Swing round to the front quarter and drop in under the wing. The near float turns to glass so the pressure behind it shows.', src: 'W, OMP',
     exaggerated: true,
   },

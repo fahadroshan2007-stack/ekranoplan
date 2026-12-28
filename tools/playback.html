@@ -1,0 +1,30 @@
+<!doctype html>
+<meta charset="utf-8"><title>Playback test</title>
+<style>html,body{margin:0;background:#000;overflow:hidden}canvas{display:block;width:100vw;height:100vh}</style>
+<canvas id="c"></canvas>
+<script type="module">
+// Plays finished frames on a 2D canvas and measures it. No WebGL.
+// playback.html?dir=/frames/&name=test-wing-&n=48&ext=webp&dpr=1
+const q = new URLSearchParams(location.search), n = +(q.get('n') ?? 48), ext = q.get('ext') ?? 'webp';
+const url = (i) => `${q.get('dir') ?? '/frames/'}${q.get('name')}${String(i).padStart(4, '0')}.${ext}`;
+const c = document.getElementById('c'), g = c.getContext('2d', { alpha: false }), d = +(q.get('dpr') ?? 1);
+c.width = innerWidth * d; c.height = innerHeight * d;
+const stats = (a) => { const s = [...a].sort((x, y) => x - y), at = (p) => +s[Math.min(s.length - 1, Math.floor(s.length * p))].toFixed(1); return { median: at(0.5), p95: at(0.95), worst: at(1) }; };
+const cover = (im) => { const k = Math.max(c.width / im.width, c.height / im.height), w = im.width * k, h = im.height * k; g.drawImage(im, (c.width - w) / 2, (c.height - h) / 2, w, h); };
+window.run = async (seconds = 6) => {
+  const blobs = await Promise.all(Array.from({ length: n }, async (_, i) => (await fetch(url(i))).blob()));
+  const decode = [], draw = []; let maps = [];
+  for (const b of blobs) { const t = performance.now(); maps.push(await createImageBitmap(b)); decode.push(performance.now() - t); }
+  for (let r = 0; r < 2; r++) for (const m of maps) { const t = performance.now(); cover(m); g.getImageData(0, 0, 1, 1); draw.push(performance.now() - t); }
+  // scroll forwards and back, two neighbouring frames blended, as the site will do it
+  const gaps = []; let last = 0; const start = performance.now();
+  await new Promise((done) => { const tick = (t) => {
+    if (last) gaps.push(t - last); last = t; const s = (t - start) / 1000; if (s > seconds) return done();
+    const p = (1 - Math.cos((s / 3) * Math.PI)) / 2 * (n - 1), i = Math.floor(p); cover(maps[i]);
+    if (maps[i + 1]) { g.globalAlpha = p - i; cover(maps[i + 1]); g.globalAlpha = 1; } requestAnimationFrame(tick); }; requestAnimationFrame(tick); });
+  const total = gaps.reduce((a, b) => a + b, 0);
+  return { frames: n, canvas: `${c.width}x${c.height}`, image: `${maps[0].width}x${maps[0].height}`, KBperFrame: Math.round(blobs.reduce((a, b) => a + b.size, 0) / n / 1024),
+    memoryMB: Math.round(maps.reduce((a, m) => a + m.width * m.height * 4, 0) / 1e6), decode: stats(decode), draw: stats(draw), playback: { fps: +((gaps.length / total) * 1000).toFixed(1), ...stats(gaps) }, visible: document.visibilityState };
+};
+window.ready = true;
+</script>

@@ -79,14 +79,14 @@ const SHOTS = {
     for (const s of [-1, 1]) {
       const g = new THREE.BoxGeometry(17, 2.3 + up - 0.2, 14.6), m = new THREE.MeshBasicMaterial({ color: srgb(ORANGE), transparent: true, opacity: 0.34, depthWrite: false });
       const b = new THREE.Mesh(g, m); b.position.copy(v3(8, s * 10.6, (2.3 + up) / 2)); over.add(b);
-      for (let k = 0; k < 7; k++) {
-        const pts = [], phase = (k / 7) * Math.PI * 2;
+      for (let k = 0; k < 4; k++) {
+        const pts = [], phase = (k / 4) * Math.PI * 2;
         for (let i = 0; i <= 70; i++) {
           const a = i / 70, x = -1 - a * 78, turn = phase + a * 15 - t * 5, r = 0.4 + 3.4 * Math.sqrt(a);
-          const y = s * (18.8 + a * 9 + Math.cos(turn) * r * 1.5), z = Math.max(0.15, 3.0 + Math.sin(turn) * r * 0.62);
+          const y = s * (18.8 + a * 9 + Math.cos(turn) * r * 1.5), z = 0.25 + r * 0.62 + (2.6 * (1 - a)) ** 1 * 0.5 + Math.sin(turn) * r * 0.62;
           pts.push(v3(x, y, z));
         }
-        over.add(ribbon(pts, 0.085, ORANGE, 0.85 - k * 0.05));
+        over.add(ribbon(pts, 0.055, ORANGE, 0.9 - k * 0.12));
       }
     }
   },

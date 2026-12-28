@@ -112,7 +112,6 @@ class Mesh:
 
 # ---------------------------------------------------------------- hull
 STEP = 52.7
-top = curve([(0, 4.3), (2.5, 4.95), (5.4, 5.55), (7.7, 6.05), (10, 6.55), (13, 6.9), (30, 6.92), (50, 6.92), (56, 7.0), (61.3, 7.5), (66, 8.5), (71, 9.9), (74.4, 10.6)])
 keel_fore = curve([(0, 4.1), (5.4, 1.28), (6.8, 0.75), (9.5, 0.3), (13.4, 0.02), (17, 0), (STEP, 0)])
 keel_aft = line([(STEP, 0.0), (53.6, 0.5), (61.3, 0.78), (74.4, 1.55)])
 chine = curve([(0, 4.2), (1.3, 3.75), (6, 3.6), (10.2, 3.3), (14, 2.75), (18, 2.35), (30, 2.3), (50, 2.2), (62, 2.0), (74.4, 1.8)])
@@ -160,13 +159,24 @@ def hull():
                 zt += 0.01
             zt = min(max(zt, zh), FIN_TOP)
         hollow = 0.10 * min(1, x / 5) * (1 if x < 18 else 0.4)          # the bow bottom curves in, like a boat's
+        soft = max(0.0, min(1.0, (x - 51) / 9))
+        soft = soft * soft * (3 - 2 * soft)
+        edge = 1.15
         tail = max(0.0, min(1.0, (x - 64) / 9.7))                      # ease the hull into the rudder post
         side = [(w * i / nb, lerp(zk, zc, i / nb) - hollow * sin(pi * i / nb) * (zc - zk)) for i in range(nb)]
         for i in range(nt + 1):                                        # chine to crown
-            a = pi / 2 * i / nt
-            z = zc + (zt - zc) * sin(a) ** (2 / n)
-            body = w * max(0.0, 1 - ((z - zc) / (zh - zc)) ** n) ** (1 / n) if z < zh else 0.0
-            both = (body ** 3 + fin_half(x + lean * (z - zk), z) ** 3) ** (1 / 3)
+            # the first 30 points always climb the hull's side and the rest round its top or climb the fin,
+            # so neighbouring slices line up and the skin stays smooth
+            if i <= 30:
+                z = zc + (zh - zc) * sin(edge * i / 30) ** (2 / n)
+            else:
+                t = (i - 30) / (nt - 30)
+                a = lerp(edge, pi / 2, t)
+                round_top = zc + (zh - zc) * sin(a) ** (2 / n)
+                shoulder = zc + (zh - zc) * sin(edge) ** (2 / n)
+                z = max(round_top, lerp(shoulder, zt, t ** 1.7)) if zt > zh + 0.02 else round_top
+            body = w * max(0.0, 1 - ((z - zc) / (zh - zc)) ** n) ** lerp(1 / n, 1.05, soft) if z < zh else 0.0
+            both = (body ** 2 + fin_half(x + lean * (z - zk), z) ** 2) ** 0.5
             side.append((both, z))
         side[-1] = (0.0, zt)
         side = [(lerp(y, min(y, HINGE_HALF), tail * tail * (3 - 2 * tail)), z) for y, z in side]
@@ -203,11 +213,11 @@ def cockpit():
     m = Mesh()
     roof = curve([(5.0, 5.35), (5.7, 5.62), (7.5, 6.62), (8.6, 6.95), (11, 7.03), (14.2, 6.86)])
     wide = curve([(5.0, 0.35), (5.7, 0.95), (7.5, 1.62), (9, 1.85), (12, 1.8), (14.2, 1.3)])
-    xs = [5.0, 5.35, 5.7, 5.82, 6.6, 7.42, 7.55, 8.1, 8.6, 9.4, 10.5, 12, 13.2, 14.2]
+    xs = [5.0, 5.35, 5.8, 6.28, 6.85, 7.42, 7.55, 8.1, 8.6, 9.4, 10.5, 12, 13.2, 14.2]
     n = 41
     rings = []
     for x in xs:
-        base = min(top(x) - 0.75, roof(x) - 0.25)
+        base = min(crown(x) - 0.75, roof(x) - 0.25)
         ring = []
         for j in range(n):
             a = pi * j / (n - 1)
@@ -307,8 +317,8 @@ def stub():
     m = Mesh()
     fore = curve([(1.2, 7.4), (2.4, 7.7), (3.4, 8.1), (4.6, 8.4), (11.4, 8.5)])
     aft = curve([(1.2, 15.0), (2.4, 14.4), (3.4, 13.6), (4.6, 13.2), (11.4, 13.1)])
-    hi = curve([(1.2, 7.0), (2.6, 7.12), (4, 7.15), (5, 7.2), (11.4, 7.2)])
-    lo = curve([(1.2, 3.8), (2.3, 4.3), (2.9, 5.2), (3.7, 5.85), (5, 6.1), (11.4, 6.25)])
+    hi = curve([(1.2, 6.88), (2.6, 6.84), (4, 6.72), (5, 6.68), (11.4, 6.68)])
+    lo = curve([(1.2, 3.9), (2.3, 4.45), (2.8, 5.2), (3.4, 5.7), (4.4, 5.92), (11.4, 6.0)])
     rings = []
     for y in spread(1.2, 5, 16) + spread(5.5, 11.3, 9):
         a, b, zu, zl = fore(y), aft(y), hi(y), lo(y)
@@ -490,7 +500,7 @@ def pod():
 def aerials():
     m = Mesh()
     for x, h in ((20.2, 1.25), (51.2, 1.25)):
-        z = top(x) - 0.05
+        z = crown(x) - 0.05
         m.loft([[(x + a + 0.55 * k, b * (1 - 0.6 * k), z + h * k) for a, b in ((0, 0), (0.2, 0.035), (0.5, 0), (0.2, -0.035))] for k in (0, 1)], 'dark')
     return m
 
