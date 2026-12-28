@@ -1,0 +1,7 @@
+{
+  "name": "ekranoplan-drawings",
+  "private": true,
+  "type": "module",
+  "description": "Drawing-style frames. Runs on the render machine only and is never part of the site.",
+  "dependencies": { "playwright": "1.66.1", "sharp": "0.35.6", "three": "0.188.0" }
+}

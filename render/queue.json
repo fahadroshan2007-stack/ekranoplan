@@ -1,0 +1,11 @@
+{
+  "release": "phase2-tests",
+  "keep": false,
+  "jobs": [
+    { "by": "blender", "shot": "test-wing", "first": 0, "last": 0 },
+    { "by": "blender", "shot": "test-rough", "first": 0, "last": 0 },
+    { "by": "blender", "shot": "test-lineup", "first": 0, "last": 0 },
+    { "by": "three", "shot": "test-lineup", "first": 0, "last": 0 },
+    { "by": "three", "shot": "test-drawing", "first": 0, "last": 5 }
+  ]
+}

@@ -92,8 +92,8 @@ def rgb(h):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c) + (1.0,)
 
 
-def paint():
-    n = Nodes('paint')
+def paint(name='paint'):
+    n = Nodes(name)
     rest = n.attr('rest', 'Vector')
     x, y, z = n.split(rest)
     belt = n.attr('belt')
@@ -126,7 +126,7 @@ def simple(name, colour, rough, metal=0.0, **kw):
 
 
 def materials():
-    return {'paint': paint(), 'glass': simple('glass', '#0b1418', 0.06, Coat_Weight=0.6), 'frame': simple('frame', '#aeb6b8', 0.45),
+    return {'paint': paint(), 'fin': paint('fin'), 'glass': simple('glass', '#0b1418', 0.06, Coat_Weight=0.6), 'frame': simple('frame', '#aeb6b8', 0.45),
             'duct': simple('duct', '#252b2e', 0.55), 'lip': simple('lip', '#b9bfc1', 0.28, 0.9), 'metal': simple('metal', '#8f979b', 0.26, 1.0),
             'heat': simple('heat', '#6e625a', 0.42, 0.95), 'radome': simple('radome', '#e4e5e0', 0.5), 'dark': simple('dark', '#2c3336', 0.5)}
 

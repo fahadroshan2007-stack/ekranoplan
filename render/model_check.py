@@ -22,8 +22,8 @@ FLAT = {
 }
 # views that copy a reference photograph: camera, target, lens in mm
 PHOTO = {
-    'harbour-1979': ((150, 62, 46), (1, 1.5, 8.2), 78),
-    'head-on': ((118, 0, 5.2), (0, 0, 7.4), 82),
+    'harbour-1979': ((150, -56, 44), (6, 0, 8.6), 80),
+    'head-on': ((84, 0, 6.4), (0, 0, 8.4), 52),
     'from-behind': ((-95, -58, 52), (2, 0, 5), 50),
     'bow': ((74, 24, 7.5), (30, 0, 6.2), 50),
     'three-quarter': ((92, -74, 20), (-2, 0, 7.5), 46),

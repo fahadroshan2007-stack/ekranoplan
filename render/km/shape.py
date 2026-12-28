@@ -55,6 +55,11 @@ def spread(a, b, n):
     return [a + (b - a) * i / (n - 1) for i in range(n)]
 
 
+def thick(u):
+    """Thickness along the chord, 0 to 1 and back, blunt at the front (NACA four-digit)."""
+    return max(0.0, 0.2969 * sqrt(max(u, 0)) - 0.1260 * u - 0.3516 * u**2 + 0.2843 * u**3 - 0.1036 * u**4) * 10
+
+
 class Mesh:
     """Vertices, faces, a material name per face, and the edges that stay sharp."""
 
@@ -120,40 +125,67 @@ def hinge(z):
     return 73.7 + SLOPE * (z - 2.55)
 
 
+FIN_TOP = 14.75
+HINGE_HALF = 0.46
+crown = curve([(0, 4.3), (2.5, 4.95), (5.4, 5.55), (7.7, 6.05), (10, 6.55), (13, 6.9), (50, 6.92), (60, 6.95), (68, 7.1), (74.4, 7.4)])
+fin_lead = curve([(6.9, 52), (7.0, 56), (7.5, 61.3), (8.5, 65.3), (10.5, 69.6), (11.95, 72.3), (14.17, 76.5), (14.75, 77.6)])
+
+
+def fin_half(x, z):
+    """Half thickness of the fin at a point on its side. Zero ahead of its leading edge."""
+    a, b = fin_lead(z), hinge(z)
+    if x <= a or z < 6.9:
+        return 0.0
+    u = min(1.0, (x - a) / (b - a))
+    w = 0.92 * thick(u * 0.75)
+    return lerp(w, HINGE_HALF, max(0.0, (u - 0.45) / 0.55) ** 1.5)
+
+
 def hull():
+    """Hull and fin as one skin, because the back sweeps up into the fin without a joint."""
     m = Mesh()
-    xs = spread(0, 1.2, 5) + spread(1.6, 16, 37) + spread(17, STEP, 48) + spread(STEP + 0.02, 53.6, 4) + spread(54.4, 74.4, 34)
-    nb, nt = 7, 20
+    xs = spread(0, 1.2, 5) + spread(1.6, 16, 37) + spread(17, STEP, 48) + spread(STEP + 0.02, 53.6, 4) + spread(54.2, 73.7, 62)
+    nb, nt = 7, 46
     rings = []
     for x in xs:
         zk = keel_fore(x) if x <= STEP else keel_aft(x)
-        zc, zt, w, n = chine(x), top(x), half(x), square(x)
-        zc = max(zc, zk + 0.03)
-        lean = max(0.0, min(1.0, (x - 62) / 12.4))
+        zc, w, n = max(chine(x), zk + 0.03), half(x), square(x)
+        lean = max(0.0, min(1.0, (x - 60) / 13.7))
         lean = lean * lean * (3 - 2 * lean) * SLOPE
+        zh = crown(x)                                                  # top of the hull itself
+        zt = zh
+        if x > 52:                                                     # climb until this slanted slice meets the fin's front edge
+            zt = 6.9
+            while zt < FIN_TOP and x + lean * (zt - zk) >= fin_lead(zt):
+                zt += 0.01
+            zt = min(max(zt, zh), FIN_TOP)
         hollow = 0.10 * min(1, x / 5) * (1 if x < 18 else 0.4)          # the bow bottom curves in, like a boat's
-        side = []
-        for i in range(nb):                                            # keel to chine
-            t = i / nb
-            side.append((w * t, lerp(zk, zc, t) - hollow * sin(pi * t) * (zc - zk)))
+        tail = max(0.0, min(1.0, (x - 64) / 9.7))                      # ease the hull into the rudder post
+        side = [(w * i / nb, lerp(zk, zc, i / nb) - hollow * sin(pi * i / nb) * (zc - zk)) for i in range(nb)]
         for i in range(nt + 1):                                        # chine to crown
             a = pi / 2 * i / nt
-            side.append((w * cos(a) ** (2 / n), zc + (zt - zc) * sin(a) ** (2 / n)))
+            z = zc + (zt - zc) * sin(a) ** (2 / n)
+            body = w * max(0.0, 1 - ((z - zc) / (zh - zc)) ** n) ** (1 / n) if z < zh else 0.0
+            both = (body ** 3 + fin_half(x + lean * (z - zk), z) ** 3) ** (1 / 3)
+            side.append((both, z))
         side[-1] = (0.0, zt)
+        side = [(lerp(y, min(y, HINGE_HALF), tail * tail * (3 - 2 * tail)), z) for y, z in side]
         full = side + [(-y, z) for y, z in reversed(side[1:-1])]
         rings.append([(x + lean * (z - zk), y, z) for y, z in full])
     k = len(rings[0])
     first_aft = next(i for i, x in enumerate(xs) if x > STEP)
-    m.loft(rings, sharp=(0, nb, k - nb), sharp_rings=(first_aft - 1, first_aft))
+
+    def pick(i, j):                                                    # the fin keeps its own name so it can be picked
+        p = rings[i][j % k]
+        return 'fin' if p[2] > 7.3 and p[0] > 60 else 'paint'
+    m.loft(rings, sharp=(0, nb, k - nb), sharp_rings=(first_aft - 1, first_aft), pick=pick)
     # spray rails along the chine, and the two low domes on the back
     for s in (1, -1):
         rail = [[(x, s * (half(x) + 0.02), chine(x) + 0.10), (x, s * (half(x) + 0.26 * min(1, (x - 5) / 6)), chine(x) - 0.02),
                  (x, s * (half(x) - 0.05), chine(x) - 0.10)] for x in spread(5.2, 52, 60)]
-        if s < 0:
-            rail = [list(reversed(r)) for r in rail]
-        m.loft(rail, sharp=(0, 1, 2))
+        m.loft(rail if s > 0 else [list(reversed(r)) for r in rail], sharp=(0, 1, 2))
     for x in (30.3, 36.5):
-        dome(m, x, 0, top(x) - 0.06, 0.7, 0.33, 0.34)
+        dome(m, x, 0, crown(x) - 0.06, 0.7, 0.33, 0.34)
     return m
 
 
@@ -196,11 +228,6 @@ lead = curve([(1.6, 25.2), (2.5, 25.9), (3.2, 27.1), (3.9, 28.3), (4.6, 28.7), (
 crest = curve([(1.6, 6.75), (2.5, 6.6), (3.2, 6.3), (3.9, 5.75), (4.8, 5.2), (6.5, 4.95), (10, 4.6), (18.4, 4.35)])
 belly = curve([(1.6, 2.35), (4.5, 2.45), (18.4, 2.45)])
 TRAIL = 47.2
-
-
-def thick(u):
-    """Thickness along the chord, 0 to 1 and back, blunt at the front (NACA four-digit)."""
-    return max(0.0, 0.2969 * sqrt(max(u, 0)) - 0.1260 * u - 0.3516 * u**2 + 0.2843 * u**3 - 0.1036 * u**4) * 10
 
 
 def wing_point(y, x, upper):
@@ -390,28 +417,6 @@ def radome():
 
 
 # ---------------------------------------------------------------- tail
-FIN_TOP = 14.75
-fin_lead = curve([(6.5, 57.5), (7.6, 62), (8.6, 65.5), (10.5, 69.6), (11.95, 72.3), (14.17, 76.5), (14.75, 77.6)])
-HINGE_HALF = 0.46
-
-
-def fin():
-    m = Mesh()
-    rings, n = [], 24
-    for z in spread(6.5, FIN_TOP, 24):
-        a, b = fin_lead(z), hinge(z)
-        w = curve([(6.5, 0.5), (9, 0.9), (12, 0.95), (FIN_TOP, 0.9)])(z)
-        side = []
-        for i in range(n + 1):
-            u = 1 - cos(pi / 2 * i / n)
-            side.append((lerp(a, b, u), max(w * min(1, thick(u * 0.75)), 0.015 if i else 0), z))
-        end = side[-1][1]
-        side = [(x, y * lerp(1, min(1, HINGE_HALF / end), i / n), zz) for i, (x, y, zz) in enumerate(side)]
-        rings.append(list(reversed([(x, -y, zz) for x, y, zz in side[1:]])) + side)
-    m.loft(rings, sharp=(0, 2 * n))
-    return m
-
-
 def rudder(z0, z1):
     zm = (z0 + z1) / 2
     d = hypot(SLOPE, 1)
@@ -419,10 +424,10 @@ def rudder(z0, z1):
     back = line([(1.66, 78.6), (2.1, 78.9), (14.7, 88.2)])
     rings = []
     for z in spread(z0, z1, 11):
-        a = hinge(z) + 0.42
+        a = hinge(z) + 0.36
         b = back(z)
         w = HINGE_HALF - 0.03
-        nose = [(a - 0.36 * cos(t), w * sin(t), z) for t in spread(0, pi / 2, 7)]
+        nose = [(a - 0.31 * cos(t), w * sin(t), z) for t in spread(0, pi / 2, 7)]
         tail = [(lerp(a, b, u), lerp(w, 0.02, u), z) for u in spread(0.15, 1, 7)]
         s = nose + tail
         rings.append(list(reversed([(x, -y, zz) for x, y, zz in s[1:]])) + s)
@@ -531,7 +536,7 @@ def orient(m):
 # ---------------------------------------------------------------- the whole craft
 def parts():
     """Every separate part by name. Names match the parts list in the Inspect view."""
-    p = {'hull': hull(), 'cockpit': cockpit(), 'fin': fin(), 'rudder_lower': rudder(1.75, 7.0), 'rudder_upper': rudder(7.08, 13.1),
+    p = {'hull': hull(), 'cockpit': cockpit(), 'rudder_lower': rudder(1.75, 7.0), 'rudder_upper': rudder(7.08, 13.1),
          'pylon': pylon(), 'radome': radome(), 'pod': pod(), 'aerials': aerials()}
     both = {'wing': wing(), 'flap_inner': flap(4.0, 10.1), 'flap_outer': flap(10.2, 17.95), 'float': float_plate(),
             'stub': stub(), 'stabiliser': stabiliser(), 'elevator': elevator()}
