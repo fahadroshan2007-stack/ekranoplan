@@ -48,7 +48,8 @@ def cloud(seconds, speed, tips, tail, length=240.0, voxel=0.45, power=1.0, gust=
     a, b = raw(1, 3.6), raw(2, 3.6)
     big = look(a, run * 0.8, ys, zs, BOX * 1.55)
     small = np.abs(look(b, run + 7.7, ys + 3.1, zs * 1.1 + 5.0, BOX * 0.62))     # creases, which give the cauliflower look
-    lumps = 0.62 * big + 0.9 * (small - 0.75)
+    fine = look(b, run + 1.3, ys + 9.0, zs + 2.0, BOX * 0.24)
+    lumps = 0.62 * big + 0.9 * (small - 0.75) + 0.30 * fine
     X, Y, Z = xs[:, None, None], ys[None, :, None], zs[None, None, :]
     up = np.maximum(Z, 0)
     fade = step(X, front - length, front - length * 0.55)              # gone before the end of the block, so no wall shows
@@ -61,7 +62,7 @@ def cloud(seconds, speed, tips, tail, length=240.0, voxel=0.45, power=1.0, gust=
         sway = 0.10 * w * np.sin(run / 13.0)[:, None, None]
         q = np.sqrt(((Y - y0 - np.sign(y0) * spread * s - sway) / w) ** 2 + (up / h) ** 2)
         body = 1 - q + ragged * lumps * step(s, 0, 14)
-        d = step(body, 0.0, 0.42) * (0.30 + 0.70 * np.exp(-up / (0.35 * h)))
+        d = step(body, 0.0, 0.34) * (0.30 + 0.70 * np.exp(-up / (0.35 * h)))
         return d * step(s, 0.0, 2.5) * np.exp(-s / 150) * thick
     for x0, y0 in tips:
         out = np.maximum(out, trail(x0, y0, 5.8, 9.5, 42, power, 0.02, 0.38))
@@ -75,6 +76,62 @@ def cloud(seconds, speed, tips, tail, length=240.0, voxel=0.45, power=1.0, gust=
     out *= fade * step(Z, -0.6, 0.0)
     out[out < 0.004] = 0
     return out, (float(xs[0]), float(ys[0]), float(zs[0])), voxel
+
+
+
+def soften(d, times=1):
+    for _ in range(times):
+        for axis in range(3):
+            d = (np.roll(d, 1, axis) + 2 * d + np.roll(d, -1, axis)) / 4
+    return d
+
+
+def strike(age, hits, seed=11, voxel=0.24, lasts=0.8, drift=17.0):
+    """Water thrown up where the craft hits a crest, as jets that arc, tear apart and fall back.
+
+    hits: (x, y, length of hull that hits, outward sign, speed, share). Returns the density, the first cell, the cell size,
+    and the fastest drops at the ends of the jets as (x, y, z).
+    """
+    r = np.random.default_rng(seed)
+    pts, weight, tips = [], [], []
+    for x0, y0, run, out, speed, share in hits:
+        jets = int(260 * share)
+        n = 1300
+        turn = r.normal(0.15, 0.42, jets)[:, None]                     # mostly straight out from the side, some forwards
+        rise = r.uniform(0.35, 1.25, jets)[:, None]
+        push = speed * r.power(1.6, jets).clip(0.25)[:, None]
+        born = r.uniform(0, lasts, jets)[:, None]
+        along = born / lasts * run + r.normal(0, 0.8, jets)[:, None]     # the crest runs back along the hull
+        a = age - born - r.uniform(0, 0.16, (jets, n))
+        slow = r.uniform(0.12, 1.0, (jets, n)) ** 0.7                    # a jet stretches because its water leaves at different speeds
+        thin = 0.07 + 0.42 * np.maximum(a, 0) * (1.2 - slow)
+        travel = (1 - np.exp(-0.9 * np.maximum(a, 0))) / 0.9
+        v = push * slow
+        x = x0 - along - (drift - v * np.sin(turn) * 0.8) * travel + r.normal(0, 1, (jets, n)) * thin
+        y = y0 + out * v * np.cos(turn) * np.cos(rise) * travel + r.normal(0, 1, (jets, n)) * thin
+        z = v * np.sin(rise) * travel - 4.4 * np.maximum(a, 0) ** 2 + r.normal(0, 1, (jets, n)) * thin
+        ok = (a > 0) & (z > -0.4)
+        pts.append(np.stack([x[ok], y[ok], z[ok]], 1))
+        weight.append(np.exp(-0.75 * a[ok]))
+        far = ok & (slow > 0.9)
+        tips.append(np.stack([x[far], y[far], z[far]], 1))
+    p, w = np.concatenate(pts), np.concatenate(weight)
+    if len(p) < 10:
+        return None
+    lo = np.floor(p.min(0) / voxel - 3) * voxel
+    shape = np.ceil((p.max(0) - lo) / voxel + 3).astype(int)
+    i = ((p - lo) / voxel).astype(int)
+    d = np.bincount(np.ravel_multi_index(i.T, shape), w, int(np.prod(shape))).reshape(shape).astype(np.float32)
+    d = 0.6 * soften(d, 1) + 0.4 * soften(d, 5)                        # dense cores with thinner mist around them
+    cells = [lo[k] + np.arange(shape[k]) * voxel for k in range(3)]
+    torn = look(raw(3, 3.0), cells[0] + drift * age, cells[1], cells[2], 14.0) + 0.6 * look(raw(2, 3.6), cells[0] + drift * age, cells[1], cells[2], 6.0)
+    d = d * np.exp(0.9 * torn) * step(cells[2], -0.4, 0.2)
+    d = 0.9 * (1 - np.exp(-d * 0.055))
+    d[d < 0.012] = 0
+    return d.astype(np.float32), tuple(float(v) for v in lo), voxel, np.concatenate(tips)
+
+
+BOW = [(31, 2.4, 15, 1, 25.0, 1.0), (31, -2.4, 15, -1, 25.0, 1.0), (9, 18.9, 6, 1, 15.0, 0.3), (9, -18.9, 6, -1, 15.0, 0.3)]
 
 
 if __name__ == '__main__':

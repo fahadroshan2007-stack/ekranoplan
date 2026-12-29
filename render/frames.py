@@ -66,15 +66,15 @@ def rough(scene, s):
     c = camera(scene, 'test-rough')
     root, parts = build.km()
     place(root, c['craft'])
-    sea.sky(scene, 'overcast_soil_puresky', 150, sun=0.45)
+    sea.sky(scene, 'overcast_soil_puresky', -70, sun=0.8)
+    scene.view_settings.exposure = -1.15
     sea.ocean(scene, 3.4, s, wind=15, chop=1.25, drift=45, foam=0.14, wake=sea.painted(0, -24, 0.7))
     sea.leave_wake(scene, s, 45, level=0.4, power=1.0, gust=1.6, tip=0, tail=-24)
     for side in ('port', 'starboard'):
         for i in range(1, 5):
             build.turn(parts[f'nozzle_{i}_{side}'], radians(14))
-    hit = s + 0.55
-    sea.spray(scene, [sea.burst((26, k * 3.2, 0.8), hit, 11 + k, forward=-16, spread=k * 1.25) for k in (-1, 1)]
-              + [sea.burst((8, k * 18.4, 0.6), hit - 0.2, 21 + k, 90, 16000, 10, -16) for k in (-1, 1)])
+            build.turn(parts[f'fan_{i}_{side}'], s * 19)
+    sea.splash(scene, s, s + 0.55, 0.4)
 
 
 def lineup(scene, s):

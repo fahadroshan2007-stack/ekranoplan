@@ -93,18 +93,21 @@ def facets(n, own, near):
     """Far away, waves are smaller than a pixel. Tilting the surface at random there keeps the sea dark and textured up to the horizon."""
     t = n.t
     tex, less, tilt, sum_, unit, mix = (t.nodes.new('ShaderNode' + k) for k in ('TexNoise', 'VectorMath', 'VectorMath', 'VectorMath', 'VectorMath', 'Mix'))
-    tex.inputs['Scale'].default_value, tex.inputs['Detail'].default_value = 0.35, 5
-    n.put(tex.inputs['Vector'], own)
+    tex.inputs['Scale'].default_value, tex.inputs['Detail'].default_value = 0.9, 6
+    size = t.nodes.new('ShaderNodeMapping')                           # crests are longer than they are wide
+    size.inputs['Scale'].default_value = (1.0, 0.45, 1.0)
+    n.put(size.inputs['Vector'], own)
+    n.put(tex.inputs['Vector'], size.outputs[0])
     less.operation, tilt.operation, sum_.operation, unit.operation = 'SUBTRACT', 'MULTIPLY', 'ADD', 'NORMALIZE'
     n.put(less.inputs[0], tex.outputs['Color'])
     less.inputs[1].default_value = (0.5, 0.5, 0.5)
     n.put(tilt.inputs[0], less.outputs[0])
-    tilt.inputs[1].default_value = (1.5, 1.5, 0.0)
+    tilt.inputs[1].default_value = (1.3, 0.8, 0.0)
     n.put(sum_.inputs[0], tilt.outputs[0])
     sum_.inputs[1].default_value = (0, 0, 1)
     n.put(unit.inputs[0], sum_.outputs[0])
     mix.data_type = 'VECTOR'
-    n.put(mix.inputs[0], n.ramp(t.nodes.new('ShaderNodeLightPath').outputs['Ray Length'], 180.0, 520.0))
+    n.put(mix.inputs[0], n.ramp(t.nodes.new('ShaderNodeLightPath').outputs['Ray Length'], 450.0, 1500.0))
     n.put(mix.inputs[4], near)
     n.put(mix.inputs[5], unit.outputs[0])
     return mix.outputs[1]
@@ -122,7 +125,11 @@ def water(scene, flow=0.0, wake=None, level=0.0, crests=False):
     own = join.outputs[0]
     foam = n.attr('foam')
     lace = n.math('MULTIPLY', n.ramp(n.noise(own, 0.9, 5.0), 0.42, 0.62), n.ramp(n.noise(own, 5.0, 3.0), 0.3, 0.6))
-    white = n.math('MULTIPLY', n.ramp(foam, 0.02, 0.5), n.math('ADD', lace, n.ramp(foam, 0.35, 0.9))) if crests else 0.0    # calm water has no whitecaps
+    white = 0.0                                                      # calm water has no whitecaps
+    if crests:                                                       # crests break in ragged patches with streaks trailing off them
+        ragged = n.math('ADD', n.math('SUBTRACT', n.noise(own, 0.30, 7.0), 0.5), n.math('MULTIPLY', n.math('SUBTRACT', n.noise(own, 2.2, 5.0), 0.5), 0.9))
+        edge = n.math('ADD', foam, n.math('MULTIPLY', ragged, 1.7))
+        white = n.math('MULTIPLY', n.math('MULTIPLY', n.ramp(edge, 0.30, 0.95), n.ramp(foam, 0.02, 0.25)), n.math('ADD', n.math('MULTIPLY', lace, 0.8), n.ramp(edge, 0.75, 1.25)))
     rough = 0.0
     if wake:
         streak = n.noise(own, 0.55, 6.0, (0.16, 1.0, 1.0))
@@ -280,30 +287,6 @@ def plume(at, seconds, seed, speed=90.0, count=240, life=1.5, rise=5.0, width=1.
     return puffs, beads
 
 
-def burst(at, age, seed, count=170, drops=40000, speed=13.0, forward=-12.0, spread=1.0):
-    """Water thrown up when the hull strikes a crest. `age` is seconds since it struck."""
-    r = random.Random(seed)
-    puffs, beads = [], []
-    if age <= 0:
-        return puffs, beads
-    for i in range(count + drops):
-        bead = i >= count
-        turn, up = r.uniform(-1, 1) * 1.25, 0.35 + 0.65 * r.random()
-        v = speed * (0.35 + 0.65 * r.random()) * (1.0 if bead else 0.8)
-        drag = (1 - exp(-1.1 * age)) / 1.1
-        x = at[0] + (v * cos(turn) * 0.45 + forward) * drag + r.gauss(0, 0.6)
-        y = at[1] + v * sin(turn) * spread * drag + r.gauss(0, 0.5)
-        z = at[2] + v * up * drag - 4.9 * age * age * (1 if bead else 0.55)
-        if z < 0.05:
-            continue
-        if bead:
-            beads.append((x, y, z, 0.008 + 0.045 * r.random() ** 4, 1.0))
-        else:
-            size = (0.5 + 2.6 * sqrt(age)) * (0.4 + 1.1 * r.random())
-            puffs.append((x, y, z, size, 0.62 * exp(-1.1 * age)))
-    return puffs, beads
-
-
 def spray(scene, sources):
     puffs, beads = [], []
     for p, b in sources:
@@ -315,22 +298,39 @@ def spray(scene, sources):
         points(scene, 'Drops', beads, Nodes('drops').set(Base_Color=(0.9, 0.95, 0.96, 1), Roughness=0.15).mat)
 
 
-def leave_wake(scene, seconds, speed, level=0.0, voxel=0.45, power=1.0, gust=1.0, tip=4.0, tail=-22.0, thickness=1.3):
-    """The spray cloud behind the craft as a real volume that light passes through."""
+def leave_wake(scene, seconds, speed, level=0.0, voxel=0.45, power=1.0, gust=1.0, tip=4.0, tail=-22.0):
+    """The spray cloud behind the craft."""
+    fog(scene, 'wake', seconds, *trails.cloud(seconds, speed, [(tip, -18.4), (tip, 18.4)], tail, voxel=voxel, power=power, gust=gust), level)
+
+
+def splash(scene, seconds, age, level=0.0, drops=45000):
+    """The bow and floats hitting a crest `age` seconds ago: torn jets of water with loose drops at their ends."""
+    got = trails.strike(age, trails.BOW) if age > 0 else None
+    if not got:
+        return
+    d, at, v, ends = got
+    fog(scene, 'splash', seconds, d, at, v, level, 2.2)
+    r = np.random.default_rng(5)
+    ends = ends[r.choice(len(ends), min(drops, len(ends)), replace=False)]
+    size = 0.008 + 0.04 * r.random(len(ends)) ** 4
+    spray(scene, [([], [(float(p[0]), float(p[1]), float(p[2]) + level, float(q), 1.0) for p, q in zip(ends, size)])])
+
+
+def fog(scene, name, seconds, d, at, v, level=0.0, thickness=1.3):
+    """A block of densities as a real volume that light passes through."""
     try:
         import openvdb as vdb
     except ImportError:
         import pyopenvdb as vdb
-    d, at, v = trails.cloud(seconds, speed, [(tip, -18.4), (tip, 18.4)], tail, voxel=voxel, power=power, gust=gust)
     grid = vdb.FloatGrid()
     grid.copyFromArray(d, tolerance=0.002)
     grid.name, grid.gridClass = 'density', vdb.GridClass.FOG_VOLUME
     grid.transform = vdb.createLinearTransform([[v, 0, 0, 0], [0, v, 0, 0], [0, 0, v, 0], [at[0], at[1], at[2] + level, 1]])
-    path = Path(tempfile.gettempdir()) / f'wake-{os.getpid()}-{round(seconds * 1000)}.vdb'
+    path = Path(tempfile.gettempdir()) / f'{name}-{os.getpid()}-{round(seconds * 1000)}.vdb'
     vdb.write(str(path), grids=[grid])
-    data = bpy.data.volumes.new('Wake')
+    data = bpy.data.volumes.new(name)
     data.filepath = str(path)
-    m = bpy.data.materials.new('wake')
+    m = bpy.data.materials.new(name)
     m.use_nodes = True
     t = m.node_tree
     t.nodes.clear()
@@ -338,7 +338,7 @@ def leave_wake(scene, seconds, speed, level=0.0, voxel=0.45, power=1.0, gust=1.0
     den, thick, scatter, glow, dim, add, out = (new('ShaderNode' + k) for k in ('Attribute', 'Math', 'VolumeScatter', 'Emission', 'Math', 'AddShader', 'OutputMaterial'))
     den.attribute_name = 'density'
     thick.operation = dim.operation = 'MULTIPLY'
-    thick.inputs[1].default_value, dim.inputs[1].default_value = thickness, 0.34 * WHITE / 2
+    thick.inputs[1].default_value, dim.inputs[1].default_value = thickness, 0.24 * WHITE / 2
     scatter.inputs['Color'].default_value, scatter.inputs['Anisotropy'].default_value = (0.985, 0.988, 0.99, 1), 0.25
     glow.inputs[0].default_value = (0.88, 0.95, 1.0, 1)              # stands in for the light that bounces many times inside thick spray
     link(den.outputs['Fac'], thick.inputs[0])
@@ -349,9 +349,9 @@ def leave_wake(scene, seconds, speed, level=0.0, voxel=0.45, power=1.0, gust=1.0
     link(glow.outputs[0], add.inputs[1])
     link(add.outputs[0], out.inputs['Volume'])
     data.materials.append(m)
-    ob = bpy.data.objects.new('Wake', data)
+    ob = bpy.data.objects.new(name, data)
     scene.collection.objects.link(ob)
-    print('WAKE', d.shape, round(float((d > 0).mean()), 3))
+    print('WAKE', name, d.shape, round(float((d > 0).mean()), 3))
     return ob
 
 

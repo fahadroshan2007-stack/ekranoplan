@@ -1,6 +1,6 @@
 {
   "release": "look-tests",
-  "keep": false,
+  "keep": false, "round": 3,
   "jobs": [
     {
       "by": "blender",

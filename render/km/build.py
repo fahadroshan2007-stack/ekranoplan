@@ -97,8 +97,12 @@ def digits(n, x, y, z):
     u = n.math('MULTIPLY', n.math('SUBTRACT', x, shape.LENGTH / 2 - 74.0), n.math('SUBTRACT', 0.0, n.math('SIGN', y)))
     v = n.math('SUBTRACT', z, 8.25)
     box = lambda a, b, c, d: n.math('MULTIPLY', n.band(u, a, b, 0.02), n.band(v, c, d, 0.02))
-    zero = n.math('SUBTRACT', box(-2.05, -0.15, -0.85, 0.85), box(-1.48, -0.72, -0.48, 0.48))
-    four = n.math('MAXIMUM', box(1.14, 1.78, -0.85, 0.85), n.math('MAXIMUM', box(0.15, 2.05, -0.48, -0.02), box(0.15, 0.74, -0.2, 0.85)))
+    corner = n.math('ADD', n.math('ABSOLUTE', n.math('ADD', u, 1.10)), n.math('ABSOLUTE', v))
+    zero = n.math('MULTIPLY', n.math('SUBTRACT', box(-2.05, -0.15, -0.85, 0.85), box(-1.32, -0.88, -0.50, 0.50)), n.ramp(corner, 1.52, 1.55, 1.0, 0.0))
+    slope = n.math('SUBTRACT', v, n.math('MULTIPLY', n.math('SUBTRACT', u, 0.12), 1.05))       # the slanted left side of the 4
+    wedge = n.math('MULTIPLY', box(0.12, 1.2, -0.50, 0.85), n.ramp(slope, -0.10, -0.07, 1.0, 0.0))
+    hole = n.math('MULTIPLY', box(0.62, 1.02, -0.06, 0.45), n.ramp(slope, -0.58, -0.55, 1.0, 0.0))
+    four = n.math('MAXIMUM', n.math('SUBTRACT', wedge, hole), n.math('MAXIMUM', box(1.02, 1.72, -0.85, 0.85), box(0.12, 2.05, -0.50, -0.06)))
     return n.math('MAXIMUM', zero, four)
 
 
@@ -155,12 +159,16 @@ def paint(name='paint'):
     side = m('SUBTRACT', 1.0, top)
     low = n.ramp(z, 1.5, 4.6, 1.0, 0.0)                                # how close to the sea
 
-    c = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#928f8c'), rgb('#aaa6a1'))
+    c = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#858380'), rgb('#a29e99'))
     c = n.mix(n.ramp(one, 0.0, 1.0, 0.0, 0.34), c, rgb('#bdb8b1'))      # every sheet took the paint and the weather a little differently
-    c = n.mix(n.ramp(one, 0.92, 0.925, 0.0, 0.20), c, rgb('#5f6062'))   # a few were replaced
+    c = n.mix(n.ramp(one, 0.90, 0.905, 0.0, 0.30), c, rgb('#5f6062'))   # a few were replaced
     c = n.mix(m('MULTIPLY', small, n.ramp(two, 0.80, 1.0, 0.0, 0.18)), c, rgb('#66625e'))
-    c = n.mix(m('MULTIPLY', n.ramp(blots, 0.50, 0.74), 0.24), c, rgb('#64605b'))
-    c = n.mix(m('MULTIPLY', n.ramp(streaks, 0.47, 0.76), 0.38), c, rgb('#5c5853'))
+    c = n.mix(m('MULTIPLY', n.ramp(blots, 0.49, 0.72), 0.36), c, rgb('#64605b'))
+    c = n.mix(m('MULTIPLY', n.ramp(streaks, 0.46, 0.74), 0.50), c, rgb('#5c5853'))
+    stain = m('MULTIPLY', n.ramp(n.noise(rest, 1.0, 6.0, (0.07, 0.75, 0.75)), 0.47, 0.66), n.ramp(n.noise(rest, 1.0, 6.0, (0.22, 4.5, 4.5)), 0.36, 0.62))
+    c = n.mix(m('MULTIPLY', m('MULTIPLY', stain, top), 0.62), c, rgb('#4a4743'))      # long dark stains across the wing, as in the 1970s photographs
+    if name == 'fin':
+        c = n.mix(m('MULTIPLY', n.ramp(aft, 66.0, 73.0), 0.42), c, rgb('#5b5e61'))       # the fin was a darker grey than the hull
     c = n.mix(m('MULTIPLY', n.ramp(fine_streaks, 0.52, 0.72), 0.30), c, rgb('#c6c2bb'))
     teal = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#5a6e70'), rgb('#748889'))
     teal = n.mix(n.ramp(one, 0.0, 1.0, 0.0, 0.30), teal, rgb('#7f908f'))
@@ -183,15 +191,15 @@ def paint(name='paint'):
     soot = m('MULTIPLY', soot, n.ramp(fine_streaks, 0.25, 0.62, 0.35, 1.0))
     c = n.mix(m('MULTIPLY', soot, 0.50), c, rgb('#2e2b28'))
 
-    c = n.mix(m('MULTIPLY', m('MULTIPLY', n.ramp(runs, 0.53, 0.82), side), 0.32), c, rgb('#4b4640'))
+    c = n.mix(m('MULTIPLY', m('MULTIPLY', n.ramp(runs, 0.52, 0.78), side), 0.46), c, rgb('#4b4640'))
     rust = m('MULTIPLY', m('MULTIPLY', n.ramp(runs, 0.58, 0.74), n.ramp(blots, 0.52, 0.66)), m('MULTIPLY', side, low))
     c = n.mix(m('MULTIPLY', rust, 0.65), c, rgb('#6b4029'))
     salt = m('MULTIPLY', m('MULTIPLY', n.ramp(n.noise(rest, 1.0, 7.0, (2.1, 2.1, 0.35)), 0.53, 0.70), n.ramp(speck, 0.35, 0.6)), low)
     c = n.mix(m('MULTIPLY', salt, 0.42), c, rgb('#c9cdca'))
     chips = m('MULTIPLY', n.ramp(m('ADD', speck, m('MULTIPLY', n.ramp(edge, 0.0, 0.12, 1.0, 0.0), 0.10)), 0.70, 0.73), n.ramp(blots, 0.50, 0.58))
     c = n.mix(chips, c, rgb('#b9babb'))
-    c = n.mix(m('MULTIPLY', grime, 0.24), c, rgb('#45413c'))
-    c = n.mix(m('MULTIPLY', joint, 0.42), c, rgb('#33312f'))
+    c = n.mix(m('MULTIPLY', grime, 0.36), c, rgb('#45413c'))
+    c = n.mix(m('MULTIPLY', joint, 0.52), c, rgb('#33312f'))
     c = n.mix(m('MULTIPLY', rivets, 0.30), c, rgb('#5a5753'))
     port = 0.0
     if name == 'paint':
@@ -202,12 +210,12 @@ def paint(name='paint'):
         c = n.mix(port, c, rgb('#12161a'))
 
     dull = m('ADD', m('MULTIPLY', n.ramp(streaks, 0.45, 0.75), 0.16), m('ADD', m('MULTIPLY', n.ramp(blots, 0.45, 0.7), 0.14), m('MULTIPLY', soot, 0.25)))
-    rough = m('ADD', m('ADD', n.ramp(one, 0.0, 1.0, 0.27, 0.41), dull), m('MULTIPLY', salt, 0.2))
-    metal = m('MAXIMUM', m('MULTIPLY', chips, 0.9), 0.32)
+    rough = m('ADD', m('ADD', n.ramp(one, 0.0, 1.0, 0.33, 0.48), dull), m('MULTIPLY', salt, 0.2))
+    metal = m('MAXIMUM', m('MULTIPLY', chips, 0.9), 0.25)
     dents = n.noise(rest, 0.9, 2.0)                                    # thin sheet pulls in between its frames and never lies quite flat
     height = m('ADD', m('MULTIPLY', n.ramp(pillow, 0.0, 0.40), 0.40), m('ADD', m('MULTIPLY', dents, 1.1), m('MULTIPLY', joint, -0.45)))
     height = m('ADD', height, m('ADD', m('MULTIPLY', rivets, 0.22), m('ADD', m('MULTIPLY', speck, 0.05), m('MULTIPLY', port, -1.5))))
-    n.set(Base_Color=c, Roughness=rough, Metallic=metal, Normal=n.bump(height, 0.40, 0.014))
+    n.set(Base_Color=c, Roughness=rough, Metallic=metal, Normal=n.bump(height, 0.50, 0.015))
     return n.mat
 
 
