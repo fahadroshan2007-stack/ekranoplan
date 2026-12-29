@@ -725,7 +725,7 @@ def crash(scene, f, n, hit, stop, speed, path, swing, eye, lens, spot, sway, sea
     root, _ = craft(scene, up, pitch, roll, cruise=cruise * (1 - seg(past, 0.0, 0.5)), front=front, spin=s, turning=1 if cruise else 0)
     foam = seg(past, 0.0, 0.25) * (1 - 0.55 * seg(past, stop, stop + 2.5))
     froth = {'trails': [(47, 0.0, 9.0, 0.05, foam), (24, 0.0, 19.0, 0.05, 0.75 * foam),
-                        (68, 0.0, 15.0, 0.02, 0.8 * foam * ease(seg(past, 0.75 * stop, 1.15 * stop)))], 'blast': (-9000.0, 1.0)}
+                        (68, 0.0, 15.0, 0.02, 0.5 * foam * ease(seg(past, 0.75 * stop, 1.15 * stop)))], 'blast': (-9000.0, 1.0)}
     sea.ocean(scene, sea_height, s, wind=8, chop=1.0, slid=at, seed=seed, centre=(0, 0), tiles=5, wake=froth if foam > 0.02 else None)
 
     k = ease(seg(s, *swing))
@@ -745,7 +745,7 @@ def crash(scene, f, n, hit, stop, speed, path, swing, eye, lens, spot, sway, sea
         sea.EYE[:] = [(tuple(cam.matrix_world.translation), 13)]
         share = lambda q: np.clip(going(q) / speed[-1][1], 0, 1)       # the faster it ploughs, the more water it throws
         burst = lambda when, lasts: lambda q: np.where(q > hit + when, np.exp(-np.maximum(q - hit - when, 0) / lasts), 0)
-        bow = lambda q: np.where(q > hit, np.maximum(np.exp(-np.maximum(q - hit, 0) / 0.18), 0.75 * share(q) ** 0.8), 0) * (share(q) > 0.03)
+        bow = lambda q: np.where(q > hit, np.maximum(np.exp(-np.maximum(q - hit, 0) / 0.18), 0.75 * share(q) ** 1.35), 0) * (share(q) > 0.03)
         flat = 0.26 * stop                                             # the belly comes down after the nose
         hits = [dict(x=44, y=1.4 * w, out=w, speed=36, rise=50, spread=62, run=9, carry=0.45, power=bow) for w in (-1, 1)]
         hits += [dict(x=45, y=0.5 * w, out=w, speed=27, rise=80, spread=34, run=6, carry=0.5, power=lambda q: 0.8 * bow(q)) for w in (-1, 1)]      # straight up off the stem, so the two sides join
