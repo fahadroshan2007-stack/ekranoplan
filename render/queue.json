@@ -1,111 +1,15 @@
 {
- "release": "p5-loops",
+ "release": "p5-ink",
  "keep": true,
  "jobs": [
   {
    "by": "three",
    "name": "ink-0",
-   "items": "3.1:45-116",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-1",
-   "items": "3.2:55-126",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-2",
-   "items": "3.3:40-111",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-3",
-   "items": "4.1:50-121",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-4",
-   "items": "4.2:80-151",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-5",
-   "items": "4.3:50-121",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-6",
-   "items": "5.1d:35-106",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-7",
-   "items": "5.2:60-131",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-8",
-   "items": "5.3:70-141",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-9",
-   "items": "9.1:40-111",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-10",
-   "items": "9.2:50-121",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-11",
-   "items": "9.3:50-121",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-12",
-   "items": "10.3:20-91",
+   "items": "5.3:1-24",
    "samples": 1,
    "width": 1920,
    "draft": false
   }
  ],
- "reserved": 24.0
+ "reserved": 0.3
 }
