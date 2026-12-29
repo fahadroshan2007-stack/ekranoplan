@@ -262,7 +262,7 @@ def shot(name, f):
         k = ease(seg(p, 0.25, 0.9))
         a, w = old_paper(load('paper-fly', 0, 'three'), f, 0.8 * (1 - k)), ease(seg(p, 0, 0.4))
         if w < 1:
-            a = news(load('8.3', FRAMES['8.3'])) * (1 - w) + a * w
+            a = rise(w, a, news(load('8.3', FRAMES['8.3'])))               # the sheet comes up over the floating craft
         return a * (1 - k) + load('9.1', 0, 'three') * k
     if name == 'T10-11':
         return rise(ease(p), load('fly', 0), load('paper-fly', 0, 'three'))
@@ -310,7 +310,7 @@ def main(a, b, *want):
         with ProcessPoolExecutor(3) as pool:
             return list(pool.map(loop, [(src, out, n) for n in (want[1:] or [*LENGTH, *DRAWN])]))
     plain = [m.groups() for q in sorted(src.glob('*.png')) if (m := re.match(r'(?:blender|three)-(.+)-(\d{4})\.png$', q.name)) and not m[1].startswith(('paper', 'rest', 'fly', 'spray', '8.3'))]
-    made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (9, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (8, 40, 56, 72, 96, 160)), ('T8-9', (0, 4, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
+    made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (9, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (8, 40, 56, 72, 96, 160)), ('T8-9', (0, 3, 5, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
     jobs = [(src, out, n, f) for n, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2' and int(f) <= (LENGTH | DRAWN).get(n, 9999)] + made) if not want or n in want]
     with ProcessPoolExecutor(4) as pool:
         list(pool.map(one, jobs))
