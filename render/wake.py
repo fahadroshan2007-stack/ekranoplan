@@ -117,7 +117,7 @@ def along(v, seed, size):
     return r[i % 4096] * (1 - f) + r[(i + 1) % 4096] * f
 
 
-def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=14, beads=100, step_t=1 / 240):
+def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, beads=170, step_t=1 / 240):
     """Water thrown up wherever the craft hits the sea.
 
     Every drop leaves the hull at one moment, flies as gravity and air drag say, and stays with the water while the craft runs on.
@@ -145,16 +145,16 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=14,
         a = (now - born[rows])[:, None]
         hit = power[rows][:, None]
         reach = 0.55 + 0.75 * along(slid[rows] + 3.1 * r[:, 0], seed + 40 + index, 1.7)[:, None]      # the edge of the sheet breaks into fingers
-        reach = reach * (0.72 + 0.36 * r[:, 1:2])
+        reach = reach * (0.55 + 0.6 * r[:, 1:2] ** 1.5)      # a few jets go much further than the rest
         lift = np.radians(q.get('rise', 50) + 30 * (r[:, 2:3] - 0.5) + 16 * (along(slid[rows], seed + 60 + index, 5.0)[:, None] - 0.5))
         fan = np.radians(60 * (r[:, 3:4] - 0.5))
         u, g1, g2, g3, kind = (r[:, 6 + k * beads:6 + (k + 1) * beads] for k in range(5))
         slow = 0.06 + 0.94 * u ** 0.75                                 # a jet stretches because its water leaves at different speeds
         v = q['speed'] * np.sqrt(hit) * reach * slow
-        mist = kind < 0.4
+        mist = kind < 0.22
         drag = np.where(mist, 1.5, 0.35)
         go = (1 - np.exp(-drag * a)) / drag
-        wide = 0.10 + np.where(mist, 1.05, 0.40) * a * (0.35 + 0.65 * slow)
+        wide = 0.07 + np.where(mist, 0.95, 0.20) * a * (0.35 + 0.65 * slow)
         bell = lambda g: np.log(np.clip(g, 1e-3, 1 - 1e-3) / (1 - np.clip(g, 1e-3, 1 - 1e-3))) * 0.55
         carried = q.get('carry', 0.12) * q['speed'] * slow
         x = q['x'] - q.get('run', 4) * r[:, 4:5] - (slid_now - slid[rows])[:, None] + (v * np.cos(lift) * np.sin(fan) + carried) * go + bell(g1) * wide
@@ -179,12 +179,12 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=14,
     i = ((p - lo) / voxel).astype(int)
     d = np.bincount(np.ravel_multi_index(i.T, shape), w, int(np.prod(shape))).reshape(shape).astype(np.float32)
     d *= (0.24 / voxel) ** 3 * 540000 / (jets * beads / step_t)        # the same thickness whatever the cell size or number of drops
-    d = 0.7 * soften(d, 1) + 0.3 * soften(d, 4)
+    d = 0.85 * soften(d, 1) + 0.15 * soften(d, 4)
     cells = [lo[k] + np.arange(shape[k]) * voxel for k in range(3)]
     torn = look(raw(3, 3.0), cells[0] + slid_now, cells[1], cells[2], 11.0) + 0.6 * look(raw(2, 3.6), cells[0] + slid_now, cells[1], cells[2], 5.0)
-    d = d * np.exp(0.8 * torn) * step(cells[2], -0.5, 0.15)
-    d = 0.95 * (1 - np.exp(-d * 0.16))
-    d[d < 0.010] = 0
+    d = d * np.exp(1.1 * torn) * step(cells[2], -0.5, 0.15)
+    d = 0.95 * (1 - np.exp(-np.maximum(d - 0.12, 0) * 0.30))           # thin haze is dropped, so the edges stay those of water
+    d[d < 0.012] = 0
     return d.astype(np.float32), tuple(float(v) for v in lo), voxel, np.concatenate(drops)
 
 

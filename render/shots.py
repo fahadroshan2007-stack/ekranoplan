@@ -657,14 +657,14 @@ def tour(i):
 BACK = np.arange(0, 32) / 12                                          # how far back the sea's height is remembered, in seconds
 
 
-def slams(scene, t, gone, surface, times, bottom, ramp=lambda q: 1.0, speed=23.0):
+def slams(scene, t, gone, surface, times, bottom, ramp=lambda q: 1.0, speed=33.0):
     """Every wave that reaches the hull or a float is thrown up where it hits, and then left behind."""
     def power(row, low):
-        pen = np.clip((surface.past[row] - bottom - low) / 1.2, 0, 1)
+        pen = np.clip((surface.past[row] - bottom - low + 0.55) / 1.1, 0, 1)
         return lambda q: np.interp(q, times, pen) * ramp(q)
-    hits = [dict(x=31, y=2.2 * s, out=s, speed=speed, rise=50, run=7, power=power(0, 0.0)) for s in (-1, 1)]
-    hits += [dict(x=14, y=2.6 * s, out=s, speed=0.6 * speed, rise=38, run=12, power=power(1, 0.2)) for s in (-1, 1)]
-    hits += [dict(x=10, y=18.9 * s, out=s, speed=0.75 * speed, rise=48, run=5, power=power(2 + (s > 0), 0.1)) for s in (-1, 1)]
+    hits = [dict(x=31, y=2.2 * s, out=s, speed=speed, rise=56, run=8, carry=0.25, power=power(0, 0.0)) for s in (-1, 1)]
+    hits += [dict(x=14, y=2.6 * s, out=s, speed=0.62 * speed, rise=44, run=12, power=power(1, 0.2)) for s in (-1, 1)]
+    hits += [dict(x=10, y=18.9 * s, out=s, speed=0.8 * speed, rise=54, run=5, power=power(2 + (s > 0), 0.1)) for s in (-1, 1)]
     print('SLAM bow', np.round(hits[0]['power'](times), 2).tolist())
     sea.splash(scene, t, gone, hits, surface.at(20, 0, 6) * 0.5, voxel=thick(0.22))
 
@@ -684,7 +684,7 @@ def s7_1(scene, p, t, more=0.0):
     times = np.sort(t - BACK)
     surface = sea.ocean(scene, height, t, wind=14, chop=lerp(0.9, 1.25, e), slid=slid, foam=0.16 * seg(e, 0.35, 1), centre=(0, 0), tiles=5, wake=painted(lerp(1, 0.6, e)), meet=(12, end, going(end)), past=(times, [going(q) for q in times], PLACES))
     crest = float(np.percentile(surface.pts[:, 2], 99.6))            # height of the biggest crests, the same for the whole shot
-    up = lerp(FLY, crest - 1.7, seg(e, 0.35, 1)) + 0.35 * e * sin(t * W0) + heave(1 - e)[0]      # low enough that those crests meet the hull
+    up = lerp(FLY, crest - 2.3, seg(e, 0.35, 1)) + 0.35 * e * sin(t * W0) + heave(1 - e)[0]      # low enough that those crests meet the hull
     root, _ = craft(scene, up, 0.6 + 1.6 * e * sin(t * W0 + 0.5) + heave(1 - e)[1], 1.8 * e * sin(t * W0 - 0.8) + heave(1 - e)[2], cruise=1, spin=t, front=0.25 * e)
     for s in (-1, 1):
         sea.cushion(root, s, lerp(1.0, 0.75, e), -up, torn=e, slid=slid)
@@ -723,9 +723,9 @@ def s7_2(scene, p, t, more=0.0):
         whole = np.array([sum(pace(i / n7) for i in range(k)) / FPS for k in range(n7 + 1)])
         gone = lambda q: np.where(np.asarray(q) < n7 / FPS, np.interp(q, np.arange(n7 + 1) / FPS, whole), whole[-1] + pace(1) * (np.asarray(q) - n7 / FPS))
         first = lambda after, k: lambda q: np.where(q > struck + after, k + (1 - k) * np.exp(-np.maximum(q - struck - after, 0) / 0.16), 0)
-        hits = [dict(x=38, y=1.6 * s, out=s, speed=29, rise=56, run=12, carry=0.3, power=first(0, 0.45)) for s in (-1, 1)]
-        hits += [dict(x=18, y=2.6 * s, out=s, speed=21, rise=46, run=16, carry=0.25, power=first(0.05, 0.3)) for s in (-1, 1)]
-        hits += [dict(x=9, y=18.9 * s, out=s, speed=21, rise=52, run=9, carry=0.2, power=first(0.06, 0.35)) for s in (-1, 1)]
+        hits = [dict(x=38, y=1.6 * s, out=s, speed=42, rise=60, run=12, carry=0.3, power=first(0, 0.45)) for s in (-1, 1)]
+        hits += [dict(x=18, y=2.6 * s, out=s, speed=31, rise=50, run=16, carry=0.25, power=first(0.05, 0.3)) for s in (-1, 1)]
+        hits += [dict(x=9, y=18.9 * s, out=s, speed=31, rise=56, run=9, carry=0.2, power=first(0.06, 0.35)) for s in (-1, 1)]
         sea.splash(scene, t, gone, hits, 0.0, voxel=thick(0.22), life=1.5, foam=0.5)
     mark('ceiling', (-60, 0, 13), (62, 0, 13))
     mark('lift', 9, 0, up + 8)
@@ -1042,10 +1042,10 @@ def s8_3(scene, p, t, more=0.0):
     craft(scene, up, pitch, roll, turning=0)
     if struck < now < struck + 2.6 and more == 0:
         blow = lambda after, lasts: lambda v: np.where(v > struck + after, np.exp(-np.maximum(v - struck - after, 0) / lasts), 0)
-        hits = [dict(x=24, y=2.6 * s, out=s, speed=31, rise=60, run=46, carry=0.3, power=blow(0, 0.13)) for s in (-1, 1)]      # the belly slaps down along its length
-        hits += [dict(x=33, y=2.0 * s, out=s, speed=25, rise=50, run=10, carry=0.35, power=blow(0.06, 0.42)) for s in (-1, 1)]   # the bow keeps ploughing until it stops
-        hits += [dict(x=10, y=18.9, out=1, speed=27, rise=58, run=14, carry=0.3, power=blow(0, 0.2)), dict(x=10, y=-18.9, out=-1, speed=22, rise=54, run=12, carry=0.3, power=blow(0.12, 0.2))]
-        hits += [dict(x=-24, y=0.8 * s, out=s, speed=20, rise=76, run=9, carry=0.2, power=blow(0.3, 0.12)) for s in (-1, 1)]     # water closing behind the tail jumps up
+        hits = [dict(x=24, y=2.6 * s, out=s, speed=46, rise=62, run=46, carry=0.3, power=blow(0, 0.13)) for s in (-1, 1)]      # the belly slaps down along its length
+        hits += [dict(x=33, y=2.0 * s, out=s, speed=38, rise=56, run=10, carry=0.35, power=blow(0.06, 0.42)) for s in (-1, 1)]   # the bow keeps ploughing until it stops
+        hits += [dict(x=10, y=18.9, out=1, speed=42, rise=62, run=14, carry=0.3, power=blow(0, 0.2)), dict(x=10, y=-18.9, out=-1, speed=36, rise=58, run=12, carry=0.3, power=blow(0.12, 0.2))]
+        hits += [dict(x=-24, y=0.8 * s, out=s, speed=30, rise=78, run=9, carry=0.2, power=blow(0.3, 0.12)) for s in (-1, 1)]     # water closing behind the tail jumps up
         sea.splash(scene, now, gone, hits, 0.0, voxel=thick(0.24), life=2.6, foam=0.7, step_t=1 / 200)
     hold(1 + 2.2 * seg(p, 0.17, 0.2) * (1 - seg(p, 0.25, 0.5)), 2.5 * seg(p, 0.17, 0.2) * (1 - seg(p, 0.22, 0.45)))
     pose(scene, HOME)
@@ -1077,7 +1077,7 @@ def s11_c(scene, p, t, more=0.0):
     slid = 55 * t
     surface = sea.ocean(scene, height, t, wind=14, chop=1.2, slid=slid, foam=0.16 * w, centre=(0, 0), tiles=5, wake=painted(1 - 0.4 * w), meet=(12, 0.5, 27.5), past=(np.sort(t - BACK), np.sort(t - BACK) * 55, PLACES))
     crest = float(np.percentile(surface.pts[:, 2], 99.6))
-    up = max(FLY, crest - 1.6) if w < 0.4 else crest - 1.6
+    up = lerp(FLY, crest - 2.2, seg(w, 0.2, 0.6))
     root, _ = craft(scene, up, 0.8 + 1.6 * w * sin(t * 4), 1.5 * w * sin(t * 3), cruise=1, spin=t)
     for s in (-1, 1):
         sea.cushion(root, s, lerp(1, 0.75, w), -up, torn=w, slid=slid)

@@ -395,7 +395,7 @@ def water_drops():
     return m or Nodes('drops').set(Base_Color=(0.9, 0.95, 0.96, 1), Roughness=0.15).mat
 
 
-def splash(scene, now, gone, sources, level=0.0, drops=90000, voxel=0.22, thickness=2.4, **more):
+def splash(scene, now, gone, sources, level=0.0, drops=170000, voxel=0.22, thickness=3.4, **more):
     """Water thrown up by the hull and floats: see wake.thrown."""
     got = trails.thrown(now, gone, sources, voxel=voxel, **more)
     if not got:
@@ -404,7 +404,7 @@ def splash(scene, now, gone, sources, level=0.0, drops=90000, voxel=0.22, thickn
     fog(scene, 'splash', now, d, at, v, level, thickness)
     r = np.random.default_rng(5)
     loose = loose[r.choice(len(loose), min(drops, len(loose)), replace=False)]
-    size = 0.008 + 0.045 * r.random(len(loose)) ** 4
+    size = 0.018 + 0.065 * r.random(len(loose)) ** 3
     spray(scene, [([], [(float(p[0]), float(p[1]), float(p[2]) + level, float(q), 1.0) for p, q in zip(loose, size)])])
 
 
