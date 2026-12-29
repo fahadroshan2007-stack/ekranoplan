@@ -11,6 +11,8 @@ Written 29 Dec 2026, about 19:30 UTC. "Owner" means the person this site is bein
 
 A separate check runs at 3:30 AM and stays read-only if `main` has a commit under 60 minutes old. Push work regularly.
 
+Cloud checks, 29 Dec: `p4-11` download passed (no missing files), 60 GB free, Node 22, numpy and Pillow already installed. Push to the session branch `main-2mmmtj` is being tested; a push to `main` needs the owner's permission.
+
 ## Owner's rules
 
 - Gates 1 to 3 are approved. Gate 4 (publishing) is not. Stop at every gate until the owner approves. Do not publish the site.
