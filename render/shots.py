@@ -799,7 +799,7 @@ def s7_3(scene, p, t, more=0.0):
     scale = exp(lerp(log(10.2), log(0.034), z))
     q = ease(seg(p, 0.08, 0.66))
     light(scene, 0.0, -120)
-    near = scale > 0.25
+    near, far = scale > 0.05, scale < 0.25                         # the two seas overlap here, and the far one fades in over the near one
     hold(lerp(1, 0.25, z), 0.8 * (1 - z))
     slid = 119 * t
     if near:
@@ -813,9 +813,9 @@ def s7_3(scene, p, t, more=0.0):
         paint = {'ship': build.simple('shiphull', '#7c3329', 0.7), 'hatch': build.simple('hatch', '#5b7f86', 0.7), 'white': build.simple('shipwhite', '#e6e6e0', 0.5), 'red': build.simple('funnel', '#a8371f', 0.6), 'paint': build.simple('deck', '#8b5a4a', 0.8), 'dark': build.simple('shipdark', '#333333', 0.7)}
         thing('Ship', others.ship(), paint, (330, 0, -0.5), pi)
         mark('ship', 330 + 64, 0, 0)
-    else:
-        bpy.ops.mesh.primitive_plane_add(size=160000)
-        bpy.context.object.data.materials.append(far_water())
+    if far:
+        bpy.ops.mesh.primitive_plane_add(size=160000, location=(0, 0, 1.5 if near else 0))
+        bpy.context.object.data.materials.append(far_water(ease(seg(-log(scale), -log(0.25), -log(0.055)))))
         R = 8240.0
         mid = (1.72 * R, R)
         turn = radians(29)                                         # stands the island upright beside the turn
@@ -829,12 +829,12 @@ def s7_3(scene, p, t, more=0.0):
     from_above(scene, scale, (0, 0), (lerp(999, 790, q), lerp(500, 735, q)), exp(lerp(log(85), log(19), z)))
 
 
-def far_water():
+def far_water(seen=1.0):
     n = Nodes('far')
     at = n.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
     c = n.mix(n.ramp(n.noise(at, 0.00022, 9.0), 0.30, 0.70), rgb('#05181f'), rgb('#0a262f'))
     c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.0011, 8.0, (1.0, 0.25, 1.0)), 0.52, 0.72), 0.14), c, rgb('#1d424b'))
-    n.set(Base_Color=c, Roughness=0.6, Specular_IOR_Level=0.25, Normal=n.bump(n.noise(at, 0.006, 8.0), 0.5, 60.0))
+    n.set(Base_Color=c, Roughness=0.6, Specular_IOR_Level=0.25, Normal=n.bump(n.noise(at, 0.006, 8.0), 0.5, 60.0), Alpha=seen)
     return n.mat
 
 
@@ -971,7 +971,9 @@ def s7_4(scene, p, t, more=0.0):
     level = 0.0
     if not macro:
         surface = sea.ocean(scene, 0.20, t, wind=5, slid=gone, centre=(FANX + off - 80, 0), tiles=3)
-        level = surface.at(FANX + off, GY, 0.6)
+        pts = surface.pts
+        by = pts[(np.abs(pts[:, 1] - GY) < 0.5) & (pts[:, 0] < FANX + off + 0.3) & (pts[:, 0] > FANX + off - 1.0), 2]
+        level = float(by.max()) if by.size else surface.at(FANX + off, GY, 0.6)       # above the highest water between the lens and the grain, so no crest covers it for one frame
     at = Vector((FANX + off, GY + lerp(0, 0.10, ride), lerp(level + 0.036, axis.z, climb)))
     if ride > 0:
         at = at.lerp(blade + 0.30 * face + Vector((0.02, 0, 0.05)), ride)
@@ -1151,13 +1153,13 @@ def cruising(scene, t=2.0):
 def s11_s(scene, p, t, more=0.0):
     """Drag to turn: one full turn around the craft."""
     cruising(scene)
-    pose(scene, dict(to=(0, 0, 8.5), yaw=27 + 360 / SPIN * round(t * FPS), tilt=9, dist=162, lens=43, spot=(1000, 470), slide=0))
+    pose(scene, dict(to=(0, 0, 8.5), yaw=27 + 360 / SPIN * round(t * FPS), tilt=9, dist=190, lens=43, spot=(1000, 470), slide=0))
 
 
 # in the order of the list on the page: what to look at, from where, and how close
-PARTS = [('hull', (4, 0, 5), 14, 2.5, 118, 43), ('wings', (0, -9, 6), 42, 30, 62, 43), ('flaps', (-10, -10, 5), -38, 24, 40, 43), ('floats', (-3, -18.4, 3.4), 24, 7, 36, 43),
-         ('front', (31, -7.6, 9), 52, 9, 30, 43), ('nozzles', (27, -7.6, 9), -34, 5, 26, 43), ('cruise', (-31, 0, 14.2), 34, 6, 28, 43), ('fin', (-37, 0, 14), 8, 3, 46, 43),
-         ('rudder', (-43, 0, 7.5), -32, 5, 36, 43), ('stab', (-41, 0, 21), -48, 24, 60, 43), ('elevators', (-45, -8, 22), -62, 18, 36, 43)]
+PARTS = [('hull', (2, 0, 6), 18, 4, 185, 43), ('wings', (8, 0, 5), 40, 36, 108, 43), ('flaps', (0, -9, 5), -46, 26, 58, 43), ('floats', (6, -18.4, 3.4), 24, 7, 46, 43),
+         ('front', (32, -7.6, 9.5), 50, 9, 38, 43), ('nozzles', (32, -7.6, 9.5), -40, 9, 38, 43), ('cruise', (-31, 0, 14.6), 34, 6, 38, 43), ('fin', (-36, 0, 13), 10, 3, 68, 43),
+         ('rudder', (-39, 0, 9.5), -32, 5, 50, 43), ('stab', (-40, 0, 21), -48, 24, 80, 43), ('elevators', (-43, -6, 21.5), -62, 18, 48, 43)]
 
 
 def s11_p(scene, p, t, more=0.0):
