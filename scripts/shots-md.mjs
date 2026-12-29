@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import { SHOTS, CHAPTERS, INSPECT_SETS } from '../src/shots.ts';
 
-const LIMIT = { blender: 1800, three: 1400 };
+const LIMIT = { blender: 2050, three: 1400 };
 const words = (s) => (s.trim() ? s.trim().split(/\s+/).length : 0);
 const per = {}, tot = { blender: 0, three: 0 }, bad = [];
 const add = (k, r, n) => { (per[k] ??= { blender: 0, three: 0 })[r] += n; tot[r] += n; };

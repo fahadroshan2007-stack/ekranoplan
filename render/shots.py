@@ -4,7 +4,7 @@ p runs from 0 to 1 while the visitor scrolls. After that the shot holds and `mor
 The camera places its target on a chosen spot of a 1600 x 900 picture, so the left third stays free for the text.
 """
 import os
-from math import asin, atan2, cos, exp, log, pi, radians, sin, sqrt
+from math import asin, atan2, cos, degrees, exp, log, pi, radians, sin, sqrt
 from pathlib import Path
 
 import bpy
@@ -696,40 +696,86 @@ def s7_1(scene, p, t, more=0.0):
     pose(scene, HOME)
 
 
+SLOW = 12                                                              # frames a second in the idle loop of a floating craft: it bobs slowly, so fewer frames cover a whole swell
+BOB = 2 * pi / 5                                                       # one swell every five seconds, which is one loop of 60 frames
+
+
+def crash(scene, f, n, hit, stop, speed, path, swing, eye, lens, spot, sway, sea_height, seed, cruise=0.0, front=0.0, ease_in=None):
+    """The craft dives in ahead of a camera that waits on the water beside its path, ploughs up to it, stops, and floats like a buoy.
+
+    f: frame, n: last frame before the idle loop. hit: seconds until the nose touches. stop: seconds it takes to stop. speed: list of (seconds, metres a second) up to the hit.
+    path: (up, pitch, roll) keys, in seconds after the hit. swing: seconds between which the camera leaves the side view for its place on the water.
+    eye: metres ahead of the nose where it stops, metres to starboard, height above the water.
+    """
+    s = min(f, n) / FPS + max(0, f - n) / SLOW
+    grid = np.arange(-3, n / FPS + 8, 1 / 96)
+    pace = np.interp(grid, [k for k, _ in speed], [v for _, v in speed])
+    after = np.clip((grid - hit) / stop, 0, 1)
+    pace = np.where(grid > hit, speed[-1][1] * (1 - after) ** 1.5, pace)
+    ran = np.concatenate([[0], np.cumsum((pace[1:] + pace[:-1]) / 2 / 96)])
+    ran = ran - ran[-1]                                                # 0 where it comes to rest
+    gone = lambda q: np.interp(q, grid, ran)
+    going = lambda q: np.interp(q, grid, pace)
+    past, at = s - hit, float(gone(s))
+    up, pitch, roll = (track(k, past) for k in path)
+    calm = ease(seg(past, 0.72 * stop, stop + 0.6))                    # from here the swell carries it
+    up += sway * calm * (0.50 * sin(BOB * s) + 0.16 * sin(2 * BOB * s + 1.0))
+    pitch += sway * calm * (1.1 * sin(BOB * s + 1.2) + 0.3 * sin(2 * BOB * s))
+    roll += sway * calm * (2.2 * sin(BOB * s + 2.3) + 0.6 * sin(2 * BOB * s + 0.4))
+    root, _ = craft(scene, up, pitch, roll, cruise=cruise * (1 - seg(past, 0.0, 0.5)), front=front, spin=s, turning=1 if cruise else 0)
+    foam = seg(past, 0.0, 0.25) * (1 - 0.55 * seg(past, stop, stop + 2.5))
+    froth = {'trails': [(47, 0.0, 9.0, 0.05, foam), (24, 0.0, 19.0, 0.05, 0.75 * foam)], 'blast': (-9000.0, 1.0)}
+    sea.ocean(scene, sea_height, s, wind=8, chop=1.0, slid=at, seed=seed, centre=(0, 0), tiles=5, wake=froth if foam > 0.02 else None)
+
+    k = ease(seg(s, *swing))
+    look = Vector((lerp(0.0, 20.0, k), 0, lerp(6.0, 5.0, k)))
+    place = Vector((46 + eye[0] - at, -eye[1], eye[2] + 0.30 * sin(BOB * s + 0.6) + 0.10 * sin(2 * BOB * s)))
+    d = place - look
+    far, yaw, tilt = d.length, degrees(atan2(d.x, -d.y)), degrees(asin(d.z / d.length))
+    size = lerp(HOME['lens'] / HOME['dist'], lens / far, k)            # how big the craft looks, eased, so the move never lurches
+    dist = exp(lerp(log(HOME['dist']), log(far), k))
+    jolt = seg(past, -0.03, 0.05) * (1 - ease(seg(past, 0.1, 1.3)))
+    wash = ease(seg(past, 0.55 * stop, 0.8 * stop)) * (1 - ease(seg(past, 0.9 * stop, stop + 1.2)))      # the wave reaching the camera
+    hold(1 + 1.5 * jolt + 1.6 * wash, 5 * jolt + 3 * wash)
+    cam = pose(scene, dict(to=tuple(look), yaw=lerp(0, yaw, k), tilt=lerp(0, tilt, k), dist=dist, lens=size * dist, spot=(lerp(HOME['spot'][0], spot[0], k), lerp(HOME['spot'][1], spot[1], k)), slide=1 - k))
+
+    if past > 0:
+        sea.EYE[:] = [(tuple(cam.matrix_world.translation), 13)]
+        share = lambda q: np.clip(going(q) / speed[-1][1], 0, 1)       # the faster it ploughs, the more water it throws
+        burst = lambda when, lasts: lambda q: np.where(q > hit + when, np.exp(-np.maximum(q - hit - when, 0) / lasts), 0)
+        bow = lambda q: np.where(q > hit, np.maximum(np.exp(-np.maximum(q - hit, 0) / 0.18), 0.75 * share(q) ** 0.8), 0) * (share(q) > 0.03)
+        flat = 0.26 * stop                                             # the belly comes down after the nose
+        hits = [dict(x=44, y=1.4 * w, out=w, speed=36, rise=58, run=9, carry=0.45, power=bow) for w in (-1, 1)]
+        hits += [dict(x=30, y=2.6 * w, out=w, speed=34, rise=50, run=34, carry=0.35, power=burst(flat, 0.16)) for w in (-1, 1)]
+        hits += [dict(x=11, y=18.9 * w, out=w, speed=30, rise=56, run=13, carry=0.35, power=burst(flat + (0.0 if w * roll >= 0 else 0.12), 0.24)) for w in (-1, 1)]
+        hits += [dict(x=-20, y=1.0 * w, out=w, speed=24, rise=66, run=24, carry=0.3, power=burst(flat + 0.25, 0.16)) for w in (-1, 1)]
+        sea.splash(scene, s, gone, hits, 0.0, voxel=thick(0.16), thickness=3.4, life=2.6, foam=0.5, jets=12, beads=170, step_t=1 / 200, blur=1 / 48)
+    return s, past, up
+
+
 def s7_2(scene, p, t, more=0.0):
-    """Nose up, out of the cushion, hang, fall."""
+    """Nose up, out of the cushion, hang. Then the camera swings round to the water ahead, and the craft dives in and stops in front of it."""
+    f, n = round(t * FPS), SHOTS['7.2'][1]
     light(scene, 0.0, -100)
-    rise, fall = ease(seg(p, 0.05, 0.48)), seg(p, 0.52, 0.80) ** 1.8
-    up = FLY + rise * 24 - fall * 24.5
-    pitch, roll = 24 * rise - 33 * fall, 16 * fall
-    n7 = 75
-    pace = lambda q: lerp(112, 58, ease(seg(q, 0.05, 0.48))) - 22 * seg(q, 0.76, 0.95)      # climbing costs it its speed
-    slid = sum(pace(i / n7) for i in range(round(p * n7))) / FPS + pace(1) * more
-    hold(1 + 0.9 * fall, 0.8 + 1.4 * seg(p, 0.18, 0.32) * (1 - seg(p, 0.54, 0.62)) + 2.2 * seg(p, 0.74, 0.78) * (1 - 0.6 * seg(p, 0.85, 1)))
-    surface = sea.ocean(scene, 0.6, t, wind=6, slid=slid, centre=(0, 0), tiles=5, wake=painted(1 - seg(rise, 0.05, 0.5)))
-    root, _ = craft(scene, up, pitch, roll, cruise=1, front=seg(p, 0.18, 0.32) * (1 - seg(p, 0.54, 0.62)), spin=t, elevator=-14 * (1 - fall) * seg(p, 0, 0.1))
-    root.location.x = -4 * fall
+    s = min(f, n) / FPS + max(0, f - n) / SLOW
+    rise = ease(seg(s, 0.1, 1.55))
+    hit = 3.4
+    path = ([(-3.4, FLY), (-3.3, FLY), (-1.75, FLY + 24), (-1.45, FLY + 24.5), (-0.7, 19.0), (0, 9.4), (0.3, 5.2), (0.75, 0.4), (1.2, -3.4), (1.9, -1.7), (2.6, -2.8), (3.3, REST)],
+            [(-3.4, 0), (-3.3, 0), (-1.85, 24), (-1.5, 21), (-0.7, -2), (0, -13), (0.3, -15), (0.75, -9), (1.2, -2.0), (1.9, 2.2), (2.6, -0.8), (3.3, 0)],
+            [(-3.4, 0), (-1.8, 0), (-0.8, 8), (0, 15), (0.6, 11), (1.3, -5), (2.1, 3), (2.9, -1), (3.4, 0)])
+    slow = [(-3, 112), (0.1, 112), (1.5, 74), (hit, 62)]
+    s, past, up = crash(scene, f, n, hit, 2.7, slow, path, (1.45, 3.2), (21, 9.5, 3.0), 27, (1060, 455), 1.0, 0.8, 3, cruise=1.0, front=seg(s, 0.9, 1.4) * (1 - seg(s, 2.6, 3.1)))
     if rise < 0.97:
         flat = bpy.data.objects.new('Flat', None)                      # the cushion stays on the water while the craft leaves it
         scene.collection.objects.link(flat)
         flat.location = (0, 0, min(up, 5.5))
-        for s in (-1, 1):
-            sea.cushion(flat, s, (1 - rise) ** 1.3, -min(up, 5.5))
+        for w in (-1, 1):
+            sea.cushion(flat, w, (1 - rise) ** 1.3, -min(up, 5.5))
     power = 1 - seg(rise, 0.02, 0.45)
     if power > 0.05:
-        sea.leave_wake(scene, slid, voxel=thick(0.45), power=power, gust=power, tip=TIP - 90 * seg(rise, 0, 0.45), tail=TAIL - 90 * seg(rise, 0, 0.45))
-    struck = 0.765 * n7 / FPS                                          # the nose goes in first, then the floats and the belly, and it ploughs on
-    if t > struck:
-        whole = np.array([sum(pace(i / n7) for i in range(k)) / FPS for k in range(n7 + 1)])
-        gone = lambda q: np.where(np.asarray(q) < n7 / FPS, np.interp(q, np.arange(n7 + 1) / FPS, whole), whole[-1] + pace(1) * (np.asarray(q) - n7 / FPS))
-        first = lambda after, k: lambda q: np.where(q > struck + after, k + (1 - k) * np.exp(-np.maximum(q - struck - after, 0) / 0.16), 0)
-        hits = [dict(x=38, y=1.6 * s, out=s, speed=42, rise=60, run=12, carry=0.3, power=first(0, 0.45)) for s in (-1, 1)]
-        hits += [dict(x=18, y=2.6 * s, out=s, speed=31, rise=50, run=16, carry=0.25, power=first(0.05, 0.3)) for s in (-1, 1)]
-        hits += [dict(x=9, y=18.9 * s, out=s, speed=31, rise=56, run=9, carry=0.2, power=first(0.06, 0.35)) for s in (-1, 1)]
-        sea.splash(scene, t, gone, hits, 0.0, voxel=thick(0.22), life=1.5, foam=0.5)
+        sea.leave_wake(scene, 112 * s, voxel=thick(0.45), power=power, gust=power, tip=TIP - 90 * seg(rise, 0, 0.45), tail=TAIL - 90 * seg(rise, 0, 0.45))
     mark('ceiling', (-60, 0, 13), (62, 0, 13))
     mark('lift', 9, 0, up + 8)
-    pose(scene, HOME)
 
 
 def s7_3(scene, p, t, more=0.0):
@@ -1024,31 +1070,14 @@ def haze(n, far):
 
 # ---------------------------------------------------------------- chapter 8, the look changes and Inspect
 def s8_3(scene, p, t, more=0.0):
-    """Nose too high, a stall to the left, a hard landing at speed, then about a week afloat, a little lower every day."""
+    """Nose too high, a stall to the left, a dive into the sea ahead of the camera. It stops right in front of the lens and floats there."""
+    f, n = round(t * FPS), SHOTS['8.3'][1]
     light(scene, 0.75, -60)
-    n, rate = 62, 2.4                                                  # the fall and the splash play faster than life, then a week goes by
-    fall, q = seg(p, 0, 0.19), ease(seg(p, 0.52, 1))
-    now = (p * n / FPS + more) * rate
-    struck = 0.175 * n / FPS * rate
-    pace, stop = 74.0, 0.42                                            # metres a second at the hit, and how quickly the water stops it
-    gone = lambda v: np.where(np.asarray(v) < struck, pace * (np.asarray(v) - struck), pace * stop * (1 - np.exp(-np.maximum(np.asarray(v) - struck, 0) / stop)))
-    if fall < 1:
-        up, pitch, roll = lerp(7.5, -2.0, fall**2), lerp(17, 1, fall**1.6), lerp(1, 13, fall)
-    else:
-        hit = seg(p, 0.19, 0.32)
-        bob = 0.9 * sin(9 * hit) * (1 - hit)                           # it digs in, then lifts again
-        up, pitch, roll = lerp(lerp(-2.0, -3.0, ease(hit)) - bob, -15.5, q), lerp(lerp(1, -0.6, hit) - 2 * bob, -5.5, q), lerp(lerp(13, 8, ease(hit)), 15, q)
-    sea.ocean(scene, 0.5, t, wind=6, slid=float(gone(now)), centre=(0, 0), tiles=5)
-    craft(scene, up, pitch, roll, turning=0)
-    if struck < now < struck + 2.6 and more == 0:
-        blow = lambda after, lasts: lambda v: np.where(v > struck + after, np.exp(-np.maximum(v - struck - after, 0) / lasts), 0)
-        hits = [dict(x=24, y=2.6 * s, out=s, speed=46, rise=62, run=46, carry=0.3, power=blow(0, 0.13)) for s in (-1, 1)]      # the belly slaps down along its length
-        hits += [dict(x=33, y=2.0 * s, out=s, speed=38, rise=56, run=10, carry=0.35, power=blow(0.06, 0.42)) for s in (-1, 1)]   # the bow keeps ploughing until it stops
-        hits += [dict(x=10, y=18.9, out=1, speed=42, rise=62, run=14, carry=0.3, power=blow(0, 0.2)), dict(x=10, y=-18.9, out=-1, speed=36, rise=58, run=12, carry=0.3, power=blow(0.12, 0.2))]
-        hits += [dict(x=-24, y=0.8 * s, out=s, speed=30, rise=78, run=9, carry=0.2, power=blow(0.3, 0.12)) for s in (-1, 1)]     # water closing behind the tail jumps up
-        sea.splash(scene, now, gone, hits, 0.0, voxel=thick(0.24), life=2.6, foam=0.7, step_t=1 / 200)
-    hold(1 + 2.2 * seg(p, 0.17, 0.2) * (1 - seg(p, 0.25, 0.5)), 2.5 * seg(p, 0.17, 0.2) * (1 - seg(p, 0.22, 0.45)))
-    pose(scene, HOME)
+    hit = 2.2
+    path = ([(-2.2, 13), (-1.35, 19), (-0.6, 14.5), (0, 8.6), (0.3, 4.4), (0.75, 0.2), (1.25, -3.8), (2.0, -1.5), (2.8, -2.9), (3.6, REST - 0.2), (4.6, REST - 0.5)],
+            [(-2.2, 14), (-1.5, 16), (-0.6, -1), (0, -12), (0.3, -14.5), (0.75, -8.5), (1.25, -1.5), (2.0, 2.6), (2.8, -1.0), (3.6, 0.2), (4.6, -0.6)],
+            [(-2.2, 1), (-1.2, 6), (0, 17), (0.6, 13), (1.35, -6), (2.2, 4), (3.0, 0), (3.8, 1.8)])
+    crash(scene, f, n, hit, 3.1, [(-3, 76), (hit, 72)], path, (0.35, 2.0), (18, 8.5, 2.5), 27, (1060, 455), 1.25, 1.1, 5)
 
 
 def rest_home(scene, p, t, more=0.0):
@@ -1100,7 +1129,7 @@ def spray_test(scene, p, t, more=0.0):
 
 # shot: (function, frames of movement)
 SHOTS = {'1.1': (s1_1, 55), '1.3': (s1_3, 30), '2.1': (s2_1, 30), '2.2': (s2_2, 30), **{f'6.{i + 1}': (tour(i), FRAMES6[i]) for i in range(7)},
-         '7.1': (s7_1, 70), '7.2': (s7_2, 75), '7.3': (s7_3, 65), '7.4': (s7_4, 130), '7.5': (s7_5, 65), '7.6': (s7_6, 65), '8.3': (s8_3, 62),
+         '7.1': (s7_1, 70), '7.2': (s7_2, 156), '7.3': (s7_3, 65), '7.4': (s7_4, 130), '7.5': (s7_5, 65), '7.6': (s7_6, 65), '8.3': (s8_3, 160),
          'rest': (rest_home, 1), 'fly': (fly_home, 1), '11.a': (s11_a, 1), '11.c': (s11_c, 90), 'spray': (spray_test, 24)}
 
 
@@ -1127,7 +1156,7 @@ def play(scene, name, f):
     more = max(0, f - n) / FPS
     t = f / FPS
     HAND.clear()
-    on = 0.0 if name in ('1.1', '1.3', '2.2', 'rest', 'fly', '11.a', '11.c', 'spray') else {'2.1': 0.8, '8.3': 0.7}.get(name, 1.0)
+    on = 0.0 if name in ('1.1', '1.3', '2.2', 'rest', 'fly', '11.a', '11.c', 'spray') else {'2.1': 0.8}.get(name, 1.0)
     HAND.update(t=t + (sum(FRAMES6[:int(name[2]) - 1]) / FPS if name.startswith('6.') else 0), sway=on, on=on)
     if fn.__code__.co_argcount == 4:
         fn(scene, p, t, more)

@@ -117,7 +117,7 @@ def along(v, seed, size):
     return r[i % 4096] * (1 - f) + r[(i + 1) % 4096] * f
 
 
-def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, beads=170, step_t=1 / 240):
+def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, beads=170, step_t=1 / 240, blur=0.0):
     """Water thrown up wherever the craft hits the sea.
 
     Every drop leaves the hull at one moment, flies as gravity and air drag say, and stays with the water while the craft runs on.
@@ -125,6 +125,7 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, 
       x, y      where the hull meets the water (metres from the craft's origin), run: length of hull that hits at once
       out       side it is thrown to, 1 or -1. speed: metres a second of the fastest water. rise: angle above the water, degrees
       power     function of the times, 0 (clear of the water) to 1 (a full hit)
+    blur: seconds the shutter is open, which draws moving water out into streaks.
     Returns the density, the first cell, the cell size and the loose drops as (x, y, z, radius). None if the craft is clear of the water.
     """
     first, last = int(np.ceil((now - life) / step_t)), int(np.floor(now / step_t))
@@ -160,6 +161,11 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, 
         x = q['x'] - q.get('run', 4) * r[:, 4:5] - (slid_now - slid[rows])[:, None] + (v * np.cos(lift) * np.sin(fan) + carried) * go + bell(g1) * wide
         y = q['y'] + q['out'] * v * np.cos(lift) * np.cos(fan) * go + bell(g2) * wide
         z = (v * np.sin(lift) + 9.8 / drag) * go - 9.8 * a / drag + bell(g3) * wide * 0.8
+        if blur:
+            left = np.exp(-drag * a)
+            speed = ((v * np.cos(lift) * np.sin(fan) + carried) * left, q['out'] * v * np.cos(lift) * np.cos(fan) * left, (v * np.sin(lift) + 9.8 / drag) * left - 9.8 / drag)
+            when = (g3 * 4483 % 1 - 0.5) * blur
+            x, y, z = x + speed[0] * when, y + speed[1] * when, z + speed[2] * when
         w = hit * np.exp(-0.7 * a) * step(-a, -life, -0.6 * life)      # gone before its birth drops out of the count
         up = z > -0.25
         w = np.broadcast_to(w, z.shape)
@@ -171,7 +177,9 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, 
             weight.append(foam * w[down])
         pick, big = g1 * 7919 % 1, g2 * 6007 % 1                       # fixed for each drop, so none of them flickers
         loose = up & ~mist & (slow > 0.65) & (z > 0.1) & (pick < 0.40 * np.minimum(1, 1.6 * w))
-        drops.append(np.stack([x[loose], y[loose], z[loose], 0.016 + 0.065 * big[loose] ** 3], 1))
+        size = 0.016 + 0.065 * big[loose] ** 3
+        for back in ((-0.375, -0.125, 0.125, 0.375) if blur else (0,)):
+            drops.append(np.stack([c[loose] + (speed[i][loose] * back * blur if blur else 0) for i, c in enumerate((x, y, z))] + [size], 1))
     if not pts or sum(len(q) for q in pts) < 50:
         return None
     p, w = np.concatenate(pts), np.concatenate(weight)

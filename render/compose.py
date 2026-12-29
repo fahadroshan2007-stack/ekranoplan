@@ -16,9 +16,10 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = Path(__file__).parent
 W, H = 1600, 900
 LOOP, FADE = 30, 6                                                     # frames in an idle loop, and how many extra ones are faded over its start
-LENGTH = {'2.1': 30, '6.1': 80, '6.2': 65, '6.3': 80, '6.4': 80, '6.5': 90, '6.6': 95, '6.7': 110, '7.1': 70, '7.2': 75, '7.5': 65, '7.6': 65, '8.3': 62}      # shots that have one
+LONG = {'7.2': 60, '8.3': 60}                                          # a floating craft bobs slowly: 60 frames at 12 a second
+LENGTH = {'2.1': 30, '6.1': 80, '6.2': 65, '6.3': 80, '6.4': 80, '6.5': 90, '6.6': 95, '6.7': 110, '7.1': 70, '7.2': 156, '7.5': 65, '7.6': 65, '8.3': 160}      # shots that have one
 DRAWN, STEPS = {'3.1': 45, '3.2': 55, '3.3': 40, '4.1': 50, '4.2': 80, '4.3': 50, '5.1d': 35, '5.2': 60, '5.3': 70, '9.1': 40, '9.2': 50, '9.3': 50, '10.3': 20}, 24      # drawings repeat exactly after 24 frames, played at 8 a second
-FRAMES = {'1.1': 55, '1.3': 30, '2.1': 30, '2.2': 30, 'T2-3': 20, 'T5-6': 30, 'T7-8': 30, '8.3': 62, 'T8-9': 20, 'T10-11': 20}
+FRAMES = {'1.1': 55, '1.3': 30, '2.1': 30, '2.2': 30, 'T2-3': 20, 'T5-6': 30, 'T7-8': 30, '8.3': 160, 'T8-9': 20, 'T10-11': 20}
 src, out = Path(), Path()
 
 
@@ -120,19 +121,11 @@ def old_paper(a, frame, k):
     return np.clip(a + noise(300 + frame)[..., None] * 0.034 * k - 0.03 * k, 0, 1)
 
 
-def inked(a, frame, k=1.0, tones=None):
-    """Turn a rendered picture into a tinted drawing: tone in two inks, edges drawn over it."""
-    g = blur(grey(a), 1.0)
-    white = np.clip((g - 0.60) / 0.10, 0, 1) if tones else g * 0       # thrown water: brighter than any sky here, so it stays white on the page
-    q = tones or np.quantile(g, [0.01, 0.97])                          # a fixed range keeps the sky steady while a splash comes and goes
-    g = np.clip((g - q[0]) / (q[1] - q[0]), 0, 1)
-    dx, dy = np.abs(np.roll(g, -1, 1) - np.roll(g, 1, 1)), np.abs(np.roll(g, -1, 0) - np.roll(g, 1, 0))
-    line = np.clip((np.hypot(dx, dy) - 0.05) / 0.16, 0, 1) * (1 - 0.85 * np.clip(2.5 * blur(white, 3.0), 0, 1))
-    tone = np.clip(0.18 + 0.95 * g, 0, 1)
-    c = INK + (LINEN - INK) * tone[..., None]
-    c = c * (1 - 0.75 * line[..., None]) + INK * 0.75 * line[..., None]
-    c = c + (1.0 - c) * (0.92 * white * np.clip(0.55 + 4.5 * (g - 0.9), 0.55, 1))[..., None]
-    return old_paper(a * (1 - k) + c * k, frame, 0.6)
+def news(a):
+    """The colour of an old film print: most of the colour gone, a little cold."""
+    g = grey(a)[..., None]
+    c = a * 0.42 + g * np.array([0.965, 1.0, 1.02]) * 0.58
+    return np.clip((c - 0.5) * 1.06 + 0.5, 0, 1)
 
 
 DIGITS = {'0': [[(.5, 0), (.12, .22), (.08, .7), (.42, 1), (.82, .8), (.9, .3), (.5, 0)]], '1': [[(.25, .22), (.58, 0), (.52, 1)]], '2': [[(.1, .22), (.5, 0), (.86, .24), (.5, .62), (.08, 1), (.92, .96)]],
@@ -263,10 +256,13 @@ def shot(name, f):
     if name == '8.1' or name == '8.2':
         return old_paper(load(name, f, 'three'), f, 0.8)
     if name == '8.3':
-        return inked(load('8.3', f), f, tones=(0.10, 0.72))
+        k = ease(seg(f, 2, 20))                                        # the drawing floods, and the last flight is real
+        return news(load('8.3', f)) if k >= 1 else rise(k, news(load('8.3', f)), old_paper(load('8.2', 0, 'three'), f, 0.8))
     if name == 'T8-9':
         k = ease(seg(p, 0.25, 0.9))
-        a = old_paper(load('paper-fly', 0, 'three'), f, 0.8 * (1 - k))
+        a, w = old_paper(load('paper-fly', 0, 'three'), f, 0.8 * (1 - k)), ease(seg(p, 0, 0.4))
+        if w < 1:
+            a = news(load('8.3', FRAMES['8.3'])) * (1 - w) + a * w
         return a * (1 - k) + load('9.1', 0, 'three') * k
     if name == 'T10-11':
         return rise(ease(p), load('fly', 0), load('paper-fly', 0, 'three'))
@@ -290,7 +286,7 @@ def loop(job):
     global src, out
     src, out, name = job
     ink = name in DRAWN
-    n, long, fade = (DRAWN[name], STEPS, 0) if ink else (LENGTH[name], LOOP, FADE)
+    n, long, fade = (DRAWN[name], STEPS, 0) if ink else (LENGTH[name], LONG.get(name, LOOP), FADE)
     try:
         q = [shot(name, n + i) for i in range(long + fade)]
     except FileNotFoundError as e:
@@ -302,7 +298,7 @@ def loop(job):
     for i, im in enumerate(ims):
         im.save(out / f'{name}-loop-{i:02d}.webp', quality=76, method=4)
     small = [im.resize((960, 540), Image.LANCZOS) for im in ims]
-    small[0].save(out / f'{name}-loop.webp', save_all=True, append_images=small[1:], duration=125 if ink else 42, loop=0, quality=70, method=3)
+    small[0].save(out / f'{name}-loop.webp', save_all=True, append_images=small[1:], duration=125 if ink else 83 if name in LONG else 42, loop=0, quality=70, method=3)
     step = [float(np.abs(a - b).mean()) for a, b in zip(q[:long], q[1:long] + q[:1])]
     print(name, 'change per frame', round(sum(step[:-1]) / (long - 1), 4), 'at the join', round(step[-1], 4))
 
@@ -314,7 +310,7 @@ def main(a, b, *want):
         with ProcessPoolExecutor(3) as pool:
             return list(pool.map(loop, [(src, out, n) for n in (want[1:] or [*LENGTH, *DRAWN])]))
     plain = [m.groups() for q in sorted(src.glob('*.png')) if (m := re.match(r'(?:blender|three)-(.+)-(\d{4})\.png$', q.name)) and not m[1].startswith(('paper', 'rest', 'fly', 'spray', '8.3'))]
-    made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (9, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (6, 16, 24, 36, 62)), ('T8-9', (0, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
+    made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (9, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (8, 40, 56, 72, 96, 160)), ('T8-9', (0, 4, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
     jobs = [(src, out, n, f) for n, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2' and int(f) <= (LENGTH | DRAWN).get(n, 9999)] + made) if not want or n in want]
     with ProcessPoolExecutor(4) as pool:
         list(pool.map(one, jobs))

@@ -257,11 +257,11 @@ export const SHOTS: Shot[] = [
     exaggerated: true,
   },
   {
-    id: '7.2', ch: 7, look: 'sea', by: 'blender', f: 75, lp: 30,
+    id: '7.2', ch: 7, look: 'sea', by: 'blender', f: 156, lp: 60,
     h: 'Lift the nose and the floor is gone',
     t: 'When the nose comes up, the craft climbs. A few metres higher it leaves ground effect, the extra lift disappears and it stalls. In 1964 a strong wind lifted the SM-5. The pilot added power, it rose and stalled, and both men aboard were killed. In 1980 the KM itself was lost after its nose was pulled too high on take-off.',
-    from: 'Side view, level flight', to: 'Same height, craft above and falling',
-    moves: 'Nose rises, craft climbs out of the coloured cushion, hangs, then drops.', src: 'OMP',
+    from: 'Side view, level flight', to: 'On the water, right in front of the nose',
+    moves: 'Nose rises, the craft climbs out of the coloured cushion and hangs. The camera swings round to the water ahead. The craft dives in, ploughs up to the lens, stops and floats.', src: 'OMP',
     exaggerated: true,
   },
   {
@@ -319,11 +319,11 @@ export const SHOTS: Shot[] = [
     moves: 'Nothing moves. The sheet is empty except for the waterline.', src: 'W, M',
   },
   {
-    id: '8.3', ch: 8, look: 'mix', by: 'three', f: 62, fb: 62, lp: 30,
+    id: '8.3', ch: 8, look: 'sea', by: 'blender', f: 160, lp: 60,
     h: 'The KM goes ten months later',
     t: 'In December 1980 the KM’s nose was pulled too high on take-off, and power was cut when it should have been added. It stalled, rolled left and hit the water. The crew escaped unharmed. The craft is said to have floated for about a week before it went down. Nobody raised it.',
-    from: 'Side elevation, nose high', to: 'Same, craft below the waterline',
-    moves: 'The craft drops, settles, and sinks one step for each day of the week.', src: 'OMP, W',
+    from: 'Side elevation, nose high', to: 'On the water, right in front of the nose',
+    moves: 'The camera comes round to the water ahead of the craft. It dives in, ploughs up to the lens, stops, and stays there floating while the days are counted.', src: 'OMP, W',
     note: MOVED,
   },
   {

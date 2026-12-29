@@ -254,18 +254,20 @@ const SHOTS = {
   '5.1b': [30, (p) => sheet('sm2', 20.0, 11.5, 45, p, { middle: 616 })],
   '5.1c': [30, (p) => sheet('sm5', 18.0, 9.5, 45, p)],
   '5.1d': [35, (p, t) => {                                               // from the last sheet out to all three
-    view(); const u = Math.exp(lerp(Math.log(45), Math.log(14.4), ease(seg(p, 0, 0.6)))); lineup(u, 1512, { fill: 1 }); water(t, { amp: 0.08 }); put('person', { nose: at(1512 - 69 * u, 610 - 0.1 * u), size: u / S, yaw: 90 });
+    view(); const u = Math.exp(lerp(Math.log(45), Math.log(21.1), ease(seg(p, 0, 0.6)))), x = lerp(1512, 1526, seg(p, 0, 0.6)); lineup(u, x, { fill: 1 }); water(t, { amp: 0.08 }); put('person', { nose: at(x - 69.5 * u, 610 - 0.1 * u), size: u / S, yaw: 90 });
   }],
   '5.2': [60, (p, t) => {                                                // farther out, until the KM fits beside them
-    view(); const e = ease(seg(p, 0, 0.6)), u = Math.exp(lerp(Math.log(14.4), Math.log(5.9), e)), x = lerp(1512 + 100 * 14.4, 1532, e), d = seg(p, 0.35, 0.95);
-    lineup(u, x - 100 * u); put('person', { nose: at(x - 169 * u, 610 - 0.1 * u), size: u / S, yaw: 90 }); if (d > 0) put('km', { nose: at(x, 610 - REST * u), size: u / S, look: { wipe: d < 1 ? d : 9 } }); water(t, { amp: 0.09 });
+    view(); const e = ease(seg(p, 0, 0.6)), u = Math.exp(lerp(Math.log(21.1), Math.log(8.73), e)), x = 60 + 169.5 * u,      // the left end stays put, so the row always fills the picture
+      d = seg(p, 0.35, 0.95);
+    lineup(u, x - 100 * u); put('person', { nose: at(x - 169.5 * u, 610 - 0.1 * u), size: u / S, yaw: 90 }); if (d > 0) put('km', { nose: at(x, 610 - REST * u), size: u / S, look: { wipe: d < 1 ? d : 9 } }); water(t, { amp: 0.09 });
     mark('km', at(x - 92 * u, 610), at(x, 610)); mark('top', at(x - 80 * u, 610 - 20 * u));
   }],
   '5.3': [70, (p, t) => {
     const n = ease(seg(p, 0, 0.35)), e = ease(seg(p, 0.05, 0.5)); shade(n);
     // starts where 5.2 ended, then the tug comes into the picture ahead of the bow. World units are metres here
-    const u = lerp(5.9, 6.8, e), bow = lerp(1532, 1176, e); view({ dist: (320 * S) / u, spot: [bow - 46 * u, 610 - 6 * u] });
+    const u = lerp(8.73, 6.8, e), bow = lerp(1540, 1176, e); view({ dist: (320 * S) / u, spot: [bow - 46 * u, 610 - 6 * u] });
     const bare_ = seg(p, 0, 0.16); home(REST, { parts: bare }); if (bare_ < 1) home(REST, { parts: (k) => !bare(k), look: { fill: 1 - bare_, ink: 1 - bare_ } });
+    const row = 1 - seg(p, 0, 0.12); if (row > 0) for (const [k, m, , deep] of LINE) put(k, { nose: v3(-54 - m, 0, -deep), look: { fill: row, ink: row } });
     const xs = [42, 38, 31, 20, 2, -20, -30, -38, -44, -46], top = [3.6, 8.8, 10.6, 10.2, 10.4, 10.0, 13, 17.6, 17.6, 4], cov = seg(p, 0.12, 0.42);
     if (cov > 0) { const g = tarp(xs, top, REST); g.translate(0, lerp(9, 0, ease(cov)), 0); solid(g, { fill: cov, ink: cov }); }
     const stern = lerp(140, 70, ease(seg(p, 0.12, 0.62))), bob = 0.10 * Math.sin(t * W0);

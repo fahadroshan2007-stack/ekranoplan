@@ -10,13 +10,13 @@ const marks = (id, f) => { for (const by of ['blender', 'three']) { const p = jo
 const near = (m, k) => Object.fromEntries(Object.entries(m).map(([n, q]) => [n, q.map(([x, y]) => [999 + (x - 999) * k, 500 + (y - 500) * k])]));      // 1.3 is one render, enlarged a little in 2D
 const total = { '11.a': 1, '11.c': 90 };
 const font = readFileSync('node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2').toString('base64');
-const light = new Set(['linen']), lookOf = (s, p) => (s.look === 'linen' && (s.id !== '5.3' || p < 0.15)) || s.id.startsWith('8') || (s.id === 'T2-3' && p > 0.7) || (s.id === 'T5-6' && p > 0.35 && p < 0.6) || (s.id === 'T7-8' && p > 0.4) || s.id === 'T8-9' || (s.id === 'T10-11' && p < 0.5);
+const light = new Set(['linen']), lookOf = (s, p) => (s.look === 'linen' && (s.id !== '5.3' || p < 0.15)) || s.id === '8.1' || s.id === '8.2' || (s.id === '8.3' && p < 0.08) || (s.id === 'T2-3' && p > 0.7) || (s.id === 'T5-6' && p > 0.35 && p < 0.6) || (s.id === 'T7-8' && p > 0.4) || s.id === 'T8-9' || (s.id === 'T10-11' && p < 0.5);
 let count = 0;
 async function picture(s, name) {
   const f = +name.match(/-(\d{4})\.webp$/)[1], n = s.f || total[s.id] || 1, p = Math.min(1, f / n), img = readFileSync(join(pics, name)); count++;
   const where = n < 2 ? '' : p < 0.3 ? 'Start' : p > 0.9 ? 'End' : 'Middle';
   let over = ''; try { over = overlay(s.id, p, s.id === '1.3' ? near(marks('1.3', 0), 1 + 0.04 * p * p * (3 - 2 * p)) : marks(s.id, f)); } catch (e) { console.log('NO LABELS', s.id, f, e.message); }
-  return `<figure class="${lookOf(s, p) ? 'light' : 'dark'}"><div class="pic"><img alt="${s.h}${where ? `, ${where.toLowerCase()}` : ''}" loading="lazy" src="data:image/webp;base64,${img.toString('base64')}">${over}<div class="on"><h4>${s.h}</h4><p>${s.t || ''}</p></div></div>${where ? `<figcaption>${where}</figcaption>` : ''}</figure>`;
+  return `<figure class="${lookOf(s, p) ? 'light' : 'dark'}${s.id === '5.1d' || s.id === '5.2' ? ' bare' : ''}"><div class="pic"><img alt="${s.h}${where ? `, ${where.toLowerCase()}` : ''}" loading="lazy" src="data:image/webp;base64,${img.toString('base64')}">${over}<div class="on"><h4>${s.h}</h4><p>${s.t || ''}</p></div></div>${where ? `<figcaption>${where}</figcaption>` : ''}</figure>`;
 }
 const all = [...SHOTS, ...INSPECT_SETS.filter((s) => s.id !== '11.b').map((s) => ({ ...s, ch: 11, h: s.what, t: '', from: '', to: '', moves: s.how, look: 'sea' }))];
 let body = '', chapter = 0;
@@ -38,7 +38,7 @@ article{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap
 figcaption{font-size:14px;color:#2c424c;padding-top:4px}.words h3{font-size:22px;font-weight:700;margin-bottom:10px}.words h3 span{font-weight:300}.cam{font-size:14px;color:#2c424c;margin-top:12px;line-height:1.42}
 .on{display:none;position:absolute;inset:0 auto 0 0;width:54%;padding:9.5% 0 0 4.4%}.on h4{font-size:2.05cqw;margin-bottom:.6em;max-width:12.2em}.on p{font-size:1.02cqw;line-height:1.5;max-width:24.5em}.dark .on{color:#f1f4f0;background:linear-gradient(90deg,rgba(6,22,27,.9),rgba(6,22,27,.78) 42%,rgba(6,22,27,.32) 72%,transparent)}.light .on{background:linear-gradient(90deg,#c5d1d6 40%,rgba(197,209,214,.8) 52%,rgba(197,209,214,0) 68%)}.text .on{display:block}
 button{font:inherit;color:inherit;background:none;border:1px solid #14252d;padding:7px 14px;cursor:pointer}button[aria-pressed=true]{background:#14252d;color:#f1f4f0}button:focus-visible,textarea:focus-visible{outline:3px solid #ff5a1f;outline-offset:2px}
-.vote{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}textarea{display:none;width:100%;font:inherit;padding:8px;background:#d6e0e3;border:1px solid #14252d;color:inherit}.vote.fix textarea{display:block}
+.bare .on{background:none!important}.vote{margin-top:16px;display:flex;flex-wrap:wrap;gap:8px}textarea{display:none;width:100%;font:inherit;padding:8px;background:#d6e0e3;border:1px solid #14252d;color:inherit}.vote.fix textarea{display:block}
 .bar{position:fixed;inset:auto 0 0 0;background:#14252d;color:#f1f4f0;padding:12px clamp(16px,3vw,56px);display:flex;gap:14px;align-items:center;flex-wrap:wrap;z-index:5}.bar button{border-color:#f1f4f0}.bar button[aria-pressed=true]{background:#f1f4f0;color:#14252d}.bar span{margin-left:auto;font-variant-numeric:tabular-nums}
 @media(max-width:860px){article{grid-template-columns:1fr;gap:14px}.n3,.n4{grid-template-columns:1fr}}</style></head><body>
 <h1>KM stills, Gate 3</h1>${extra ? readFileSync(extra, 'utf8') : ''}${body}
