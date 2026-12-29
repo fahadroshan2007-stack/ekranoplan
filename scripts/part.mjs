@@ -5,11 +5,12 @@ import { SHOTS } from '../src/shots.ts';
 const [pics, raw, dest, ...ids] = process.argv.slice(2), four = (n) => String(n).padStart(4, '0');
 const marks = (id, f) => { const p = `${raw}/blender-${id}-${four(f)}.json`; return existsSync(p) ? JSON.parse(readFileSync(p, 'utf8')).marks ?? {} : {}; };
 const b64 = (f) => readFileSync(f).toString('base64');
-const shots = ids.map((id) => SHOTS.find((s) => s.id === id)), pack = [], over = [], loops = [];
+const shots = ids.map((id) => SHOTS.find((s) => s.id === id)), pack = [], over = [], loops = [], raws = [], RAW = 5;
 for (const s of shots) {
   pack.push(Array.from({ length: s.f + 1 }, (_, f) => b64(`${pics}/${s.id}-${four(f)}.webp`)));
+  raws.push(Array.from({ length: RAW }, (_, k) => b64(`${pics}/${s.id}-${four(s.f + 1 + k)}.webp`)));
   loops.push(Array.from({ length: s.lp }, (_, f) => b64(`${pics}/${s.id}-loop-${String(f).padStart(2, '0')}.webp`)));
-  over.push([...Array.from({ length: s.f + 1 }, (_, f) => overlay(s.id, f / s.f, marks(s.id, f))), ...Array.from({ length: s.lp }, (_, f) => overlay(s.id, 1, marks(s.id, s.f + f)))]);
+  over.push([...Array.from({ length: s.f + 1 }, (_, f) => overlay(s.id, f / s.f, marks(s.id, f))), ...Array.from({ length: RAW }, (_, f) => overlay(s.id, 1, marks(s.id, s.f + 1 + f))), ...Array.from({ length: s.lp }, (_, f) => overlay(s.id, 1, marks(s.id, s.f + f)))]);
 }
 const say = shots.map((s) => `<section><div class="say"><h2>${s.h}</h2><div class="body"><p>${s.t}</p>${(s.disputes ?? []).map((d) => `<div class="claims"><h3>${d.q}</h3>${d.a.map(([v, w]) => `<p><strong>${v}</strong><span>${w}</span></p>`).join('')}</div>`).join('')}${s.deep ? `<details><summary>Go deeper</summary><p>${s.deep}</p></details>` : ''}</div></div></section>`).join('');
 const css = `@font-face{font-family:'Archivo Variable';src:url(data:font/woff2;base64,${b64('node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2')}) format('woff2');font-weight:100 900;font-stretch:62% 125%}
@@ -22,22 +23,38 @@ h2{font-stretch:125%;text-wrap:balance;font-weight:700;font-size:clamp(26px,2.05
 summary{cursor:pointer;font-weight:600;display:inline-block;border-bottom:2px solid #ff5a1f;list-style:none}summary::-webkit-details-marker{display:none}details p{margin-top:.7em}
 button{position:fixed;right:var(--x);top:22px;font:inherit;font-size:15px;color:inherit;background:none;border:0;border-bottom:1px solid rgba(241,244,240,.34);padding:6px 0;cursor:pointer}:focus-visible{outline:3px solid #ff5a1f;outline-offset:3px}
 @media(max-width:800px){#view{bottom:auto;height:37svh}.scrim{display:none}.say{top:calc(37svh + 18px);width:auto;right:20px;max-height:calc(63svh - 30px)}button{top:8px;text-shadow:0 0 8px #000a}}`;
-const js = `const W=1600,H=900,PX=15,HOLD=.85,q=(s)=>document.querySelector(s),cv=q('canvas'),g=cv.getContext('2d',{alpha:false}),lay=q('#lay'),st=q('#stage'),secs=[...document.querySelectorAll('section')],says=[...document.querySelectorAll('.say')];
-const N=F.map(a=>a.length-1),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),seg=(v,a,b)=>clamp((v-a)/(b-a));let still=false,tops=[],hs=[],vh=1,y=scrollY,shown='',mode='',old=null,oldA=0,t=0,then=performance.now(),want=new Set();
-const all=F.map((a,i)=>a.concat(L[i])),mem=new Map(),busy=new Set();
-const get=(i,k)=>{const id=i+'/'+k;if(mem.has(id))return mem.get(id);if(!busy.has(id)&&busy.size<8){busy.add(id);const s=atob(all[i][k]),b=new Uint8Array(s.length);for(let j=0;j<s.length;j++)b[j]=s.charCodeAt(j);createImageBitmap(new Blob([b],{type:'image/webp'})).then(m=>{mem.set(id,m);busy.delete(id)},()=>busy.delete(id))}};
-function layout(){vh=innerHeight;let at=0;secs.forEach((e,i)=>{hs[i]=(still?0:N[i]*PX)+vh*HOLD;tops[i]=at;at+=hs[i];e.style.height=hs[i]+'px'});q('main').style.paddingBottom=vh+'px';const r=q('#view').getBoundingClientRect(),k=Math.max(r.width/W,r.height/H),w=W*k,h=H*k,fx=innerWidth<=800?1000:800;Object.assign(st.style,{width:w+'px',height:h+'px',left:Math.min(0,Math.max(r.width-w,r.width/2-fx*k))+'px',top:(r.height-h)/2+'px'});shown=''}
-function tick(now){const dt=Math.min(100,now-then);then=now;const to=clamp(scrollY,0,document.documentElement.scrollHeight-vh);y=still||Math.abs(to-y)>vh*3||Math.abs(to-y)<.4?to:y+(to-y)*(1-Math.exp(-dt/83));
-let i=tops.findIndex((a,k)=>y<a+hs[k]);if(i<0)i=N.length-1;const m=still?0:N[i]*PX,ly=Math.min(y-tops[i],hs[i]),f=Math.round(clamp(m?ly/m:1)*N[i]),idle=!still&&f===N[i]&&Math.abs(to-y)<1;if(idle)t+=dt;else t=0;
-const k=idle?N[i]+1+Math.floor(t/1000*24)%L[i].length:f,md=idle?'idle'+i:'run';
-if(md!==mode){if(mode&&!still){old=old||document.createElement('canvas');old.width=W;old.height=H;old.getContext('2d').drawImage(cv,0,0);oldA=1}mode=md}
-const near=new Set([i+'/'+k]);const im=get(i,k);for(let d=1;d<14;d++)for(const s of[1,-1]){let a=i,b=f+d*s;if(b>N[a]){if(a===N.length-1)continue;b-=N[a]+1;a++}if(b<0){if(!a)continue;a--;b+=N[a]+1}near.add(a+'/'+b);if(b>=0&&b<=N[a])get(a,b)}
-if(f>N[i]-16)for(let d=1;d<=L[i].length;d++){near.add(i+'/'+(N[i]+d));get(i,N[i]+d)}
-for(const[id,b]of mem)if(!near.has(id)&&mem.size>70){b.close();mem.delete(id)}
-if(im&&(shown!==i+'/'+k||oldA>0)){g.globalAlpha=1;g.drawImage(im,0,0,W,H);if(oldA>0){g.globalAlpha=oldA;g.drawImage(old,0,0);oldA=Math.max(0,oldA-dt/260)}if(shown!==i+'/'+k){lay.innerHTML=O[i][k];shown=i+'/'+k}}
-says.forEach((e,j)=>{const o=j!==i?0:still?1:Math.min(j?seg(ly,vh*.05,vh*.16):1,j===N.length-1?1:1-seg(ly,hs[j]-vh*.13,hs[j]-vh*.02));e.style.opacity=o;e.classList.toggle('on',o>.02);if(j===i)e.querySelector('.body').style.opacity=still?1:seg(ly,m*.3,m*.5+1)});requestAnimationFrame(tick)}
-const b=q('button');const label=()=>{b.textContent=still?'Motion is off':'Motion is on';b.setAttribute('aria-pressed',String(!still))};b.onclick=()=>{still=!still;label();layout()};addEventListener('resize',layout);label();layout();requestAnimationFrame(tick);`;
+// How it plays: a scroll picks the next resting point, the shot plays there at film speed (faster if the scroll runs ahead), then the sea, engines and air keep moving.
+const js = String.raw`const W=1600,H=900,PX=8,RATE=24,RAW=E[0].length,q=(s)=>document.querySelector(s),cv=q('canvas'),g=cv.getContext('2d',{alpha:false}),lay=q('#lay'),st=q('#stage'),says=[...document.querySelectorAll('.say')];
+const N=F.map(a=>a.length-1),S=N.map((_,i)=>N.slice(0,i).reduce((a,b)=>a+b,0)),END=S.map((s,i)=>s+N[i]),clamp=(v,a=0,b=1)=>Math.min(b,Math.max(a,v)),seg=(v,a,b)=>clamp((v-a)/(b-a));
+const all=F.map((a,i)=>a.concat(E[i],L[i])),mem=new Map(),busy=new Set(),log=[];
+let still=false,head=0,goal=END[0],way=1,lastY=0,moved=0,set=-1,idle=0,fade=0,under=null,then=0,shown='';
+const get=(id)=>{if(mem.has(id))return mem.get(id);if(!busy.has(id)&&busy.size<6){busy.add(id);const[i,k]=id.split('/'),s=atob(all[i][k]),b=new Uint8Array(s.length);for(let j=0;j<s.length;j++)b[j]=s.charCodeAt(j);createImageBitmap(new Blob([b],{type:'image/webp'})).then(m=>{mem.set(id,m);busy.delete(id)},()=>busy.delete(id))}};
+const at=(h)=>{const i=Math.max(0,END.findIndex(e=>h<=e));return i+'/'+(h-S[i])};
+const rest=(i,n)=>i+'/'+(n<=RAW?N[i]+n:N[i]+1+RAW+n%L[i].length);          // the first few pictures carry straight on from the shot, then the endless loop takes over
+function layout(){const r=q('#view').getBoundingClientRect(),k=Math.max(r.width/W,r.height/H),w=W*k,h=H*k,fx=innerWidth<=800?1000:800;Object.assign(st.style,{width:w+'px',height:h+'px',left:Math.min(0,Math.max(r.width-w,r.width/2-fx*k))+'px',top:(r.height-h)/2+'px'});q('main').style.height=END.at(-1)*PX+innerHeight+60+'px';shown=''}
+function onScroll(){const y=scrollY;if(Math.abs(y-set)<2){lastY=y;set=-1;return}set=-1;const d=y-lastY;lastY=y;if(!d)return;moved=performance.now();way=Math.sign(d);const p=y/PX;
+goal=way>0?(END.find(e=>e>=p-.01)??END.at(-1)):(END.findLast(e=>e<=p+.01)??END[0])}
+function tick(now,run=true){const dt=clamp(now-then,0,60);then=now;const i=END.indexOf(goal),gap=goal-head;
+if(still){head=goal;idle=0;fade=0}
+let id;if(head!==goal){
+if(idle>0){under={i,n:idle,from:END.indexOf(head)};fade=1;idle=0}
+const dir=Math.sign(gap),lag=Math.max(0,(scrollY/PX-head)*dir),rate=RATE*Math.min(4,1+Math.max(0,lag-70)/50);let to=head+dir*Math.min(Math.abs(gap),dt/1000*rate);
+if(!mem.has(at(Math.round(to)))&&Math.round(to)!==Math.round(head)){get(at(Math.round(to)));to=head}          // never skip a picture that is still being opened
+head=to;id=at(Math.round(head))}else{id=still?i+'/'+N[i]:rest(i,Math.floor(idle));if(!mem.has(id))get(id);else idle+=still?0:dt/1000*RATE;
+if(now-moved>220&&Math.abs(scrollY-goal*PX)>2){set=goal*PX;scrollTo(0,set)}}
+const near=new Set([id]),dir=Math.sign(goal-head)||1,h=Math.round(head),add=(x)=>{near.add(x);get(x)};get(id);
+for(let d=1;d<=22;d++){const x=h+d*(goal===head?1:dir);if(x>=0&&x<=END.at(-1))add(at(x))}
+if(Math.abs(goal-head)<34)for(let n=1;n<RAW+1+L[i].length;n++)add(rest(i,n));if(under)for(let n=0;n<14;n++)near.add(rest(under.from,Math.floor(under.n)+n));
+for(let d=1;d<=8;d++){const x=h-d*(goal===head?1:dir);if(x>=0&&x<=END.at(-1))add(at(x))}
+for(const[a,b]of mem)if(!near.has(a)&&mem.size>76){b.close();mem.delete(a)}
+const im=mem.get(id);if(im&&(id!==shown||fade>0)){g.globalAlpha=1;g.drawImage(im,0,0,W,H);
+if(fade>0&&under){under.n+=dt/1000*RATE;const o=mem.get(rest(under.from,Math.floor(under.n)));if(o){g.globalAlpha=fade*fade*(3-2*fade);g.drawImage(o,0,0,W,H)}fade=Math.max(0,fade-dt/500);if(!fade)under=null}
+if(id!==shown){const[a,k]=id.split('/');lay.innerHTML=O[a][k]||'';shown=id}log.push([now,id])}
+says.forEach((e,j)=>{const p=head-S[j],o=j!==i?0:still?1:head>goal?1-seg(head-goal,8,26):seg(p,N[j]*.12,N[j]*.3),v=+(e.dataset.o||0),n=still?o:v+(o-v)*(1-Math.exp(-dt/110));e.dataset.o=n;e.style.opacity=n;e.classList.toggle('on',n>.02);e.querySelector('.body').style.opacity=j===i&&head<goal&&!still?seg(p,N[j]*.4,N[j]*.65):1});
+if(run)requestAnimationFrame(tick)}
+const b=q('button'),label=()=>{b.textContent=still?'Motion is off':'Motion is on';b.setAttribute('aria-pressed',String(!still))};b.onclick=()=>{still=!still;label()};
+history.scrollRestoration='manual';addEventListener('scroll',onScroll,{passive:true});addEventListener('resize',layout);label();layout();requestAnimationFrame((n)=>{then=n;tick(n)});`;
 const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KM, finished shots ${ids[0]} to ${ids.at(-1)}</title><style>${css}</style></head><body><div id="view"><div id="stage"><canvas width="1600" height="900" role="img" aria-label="${shots.map((s) => s.h).join('. ')}"></canvas><div id="lay"></div></div></div><div class="scrim"></div><main>${say}</main><button type="button"></button>
-<script>const F=${JSON.stringify(pack)},L=${JSON.stringify(loops)},O=${JSON.stringify(over).replaceAll('</', '<\\/')};
+<script>const F=${JSON.stringify(pack)},E=${JSON.stringify(raws)},L=${JSON.stringify(loops)},O=${JSON.stringify(over).replaceAll('</', '<\\/')};
 ${js}</script></body></html>`;
 writeFileSync(dest, html); console.log(dest, (html.length / 1048576).toFixed(1), 'MB');
