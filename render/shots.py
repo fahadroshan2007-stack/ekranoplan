@@ -639,8 +639,9 @@ def tour(i):
             else:                                                      # air trying to get out sideways, stopped by the plate and turned back
                 paths = [[(14 - 3 * q, -5 - q, 1.9 - 0.25 * q), (11 - 3 * q, -11, 1.8 - 0.25 * q), (8.5 - 3 * q, -15.6, 1.7 - 0.25 * q), (5.5 - 3 * q, -17.35, 1.6 - 0.25 * q), (2 - 3 * q, -17.5, 1.4 - 0.25 * q), (-3 - 3 * q, -17.4, 1.1 - 0.25 * q)] for q in range(4)]
             sea.streams(root, paths, t, 0.055, strength=2.6 * a)
-        if stirred > 0.02 and up > -2:                                    # spray, less of it the higher the craft rides
-            sea.leave_wake(scene, slid, voxel=thick(0.36 if k['dist'] < 60 else 0.45), power=stirred * lerp(1, 0.8, seg(up, 0.5, 3.4)), gust=stirred, tip=TIP, tail=TAIL, drops=round(60000 * stirred))
+        if stirred > (0.005 if i in (0, 6) else 0.02):                                                # spray, less of it the higher the craft rides
+            tall = lerp(0.04, 1, ease(seg(stirred, 0, 0.7))) if i in (0, 6) else 1.0      # it climbs out of the water at the start of the run and sinks back at the end
+            sea.leave_wake(scene, slid, voxel=thick(0.36 if k['dist'] < 60 else 0.45), power=stirred * lerp(1, 0.8, seg(up, 0.5, 3.4)), gust=stirred, tip=TIP, tail=TAIL, tall=tall, drops=round(60000 * stirred))
         if i in (1, 2) and k['jet'] > 0.05:                                 # the jets tear water up under the wing
             sea.leave_wake(scene, slid, voxel=thick(0.3), power=0.8 * k['jet'], gust=0, tips=[(19, -y) for y in (6, 10)] + [(19, y) for y in (6, 10)], tail=-60, tall=0.34, drops=26000, name='blast', length=70, thickness=1.1)
         if i in (3, 4):                                                # water streaming off the step
