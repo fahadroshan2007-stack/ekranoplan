@@ -113,6 +113,8 @@ The brief was mostly right. These points changed when I rechecked them.
 | Image | Licence | Credit line |
 |---|---|---|
 | KH-8 photograph of Kaspiysk, 19 March 1968 | US government work, public domain (tagged PD-USGov-NRO on Wikimedia Commons) | National Reconnaissance Office, public domain |
+| Daylight sky: Kloofendal 48d Partly Cloudy (Pure Sky) | CC0, Poly Haven. No credit required, credited anyway | Sky photograph: Greg Zaal, sky edits by Jarod Guest, Poly Haven |
+| Storm sky: Overcast Soil (Pure Sky) | CC0, Poly Haven. No credit required, credited anyway | Sky photograph: Sergej Majboroda, sky edits by Jarod Guest, Poly Haven |
 
 ## What the satellite photo measures
 
