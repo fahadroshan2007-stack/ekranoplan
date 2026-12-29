@@ -1,6 +1,6 @@
 """Renders frames of the realistic shots. Finished frames are skipped, so a stopped job can carry on.
 
-blender -b --factory-startup -P render/frames.py -- <out folder> <samples> <width> <shot:first[-last]> ...
+blender -b --factory-startup -P render/frames.py -- <out folder> <samples> <width> <shot:first[-last][/step]> ...
 """
 import json
 import sys
@@ -38,8 +38,9 @@ def main(out, samples, width, *items):
     failed = 0
     for item in items:
         shot, _, span = item.partition(':')
+        span, _, step = span.partition('/')
         first, _, last = span.partition('-')
-        for f in range(int(first), int(last or first) + 1):
+        for f in range(int(first), int(last or first) + 1, int(step or 1)):
             done = out / f'{shot}-{f:04d}.png'
             if done.exists() and done.stat().st_size > 1000:
                 print('SKIP', done.name)

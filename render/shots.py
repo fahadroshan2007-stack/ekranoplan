@@ -172,7 +172,7 @@ def exhaust(ob, power, long, colour='#ff7a3c'):
     me.from_pydata(v, [], f)
     me.attributes.new('along', 'FLOAT', 'POINT').data.foreach_set('value', along)
     me.polygons.foreach_set('use_smooth', [True] * len(f))
-    me.materials.append(plume_material(colour, 0.55 * power, long))
+    me.materials.append(plume_material(colour, 0.34 * power, long))
     o = bpy.data.objects.new('Exhaust', me)
     o.visible_shadow = False
     disc = bpy.data.meshes.new('Hot')
@@ -195,7 +195,7 @@ def craft(scene, up=FLY, pitch=0.0, roll=0.0, x=0.0, nozzle=0.0, flaps=0.0, fron
             build.turn(parts[f'{f}_{side}'], radians(flaps))
         build.turn(parts[f'elevator_{side}'], radians(elevator))
         for i in range(1, 5):
-            build.turn(parts[f'nozzle_{i}_{side}'], radians(22 * nozzle))
+            build.turn(parts[f'nozzle_{i}_{side}'], radians(-22 * nozzle))
             build.turn(parts[f'fan_{i}_{side}'], spin * 19 * turning + i)
             exhaust(parts[f'nozzle_{i}_{side}'], front, 6.5)
         build.turn(parts[f'cruise_fan_{side}'], spin * 19)
@@ -369,17 +369,17 @@ LEGS = [
     dict(to=[(0.4, (18, -14, 4)), (0.75, (8, -18, 2.6)), (1, (5, -18, 2.4))], yaw=[(0.3, 14), (1, -47)], tilt=[(0.5, 4), (1, 6)], dist=[(0.5, 24), (1, 23)], lens=[(1, 30)], spot=[(1, (1040, 470))],
          up=[(0.7, 1.6)], speed=[(0.8, 55)], nozzle=[(1, 0.6)], jet=[(0.45, 1), (0.8, 0)], glass=[(0.4, 0), (0.75, 0.55), (1, 0.55)], air=[(1, 0.9)]),
     # inward along the trailing edge to the step
-    dict(to=[(0.45, (-3, -8, 2.4)), (1, (-5.5, -1.6, 1.3))], yaw=[(0.5, -38), (1, -30)], tilt=[(0.5, 7), (1, 3.4)], dist=[(0.5, 25), (1, 21)], lens=[(1, 30)], spot=[(1, (1030, 430))],
+    dict(to=[(0.45, (-3, -8, 2.4)), (1, (-5.5, -1.6, 0.6))], yaw=[(0.5, -38), (1, -42)], tilt=[(0.5, 7), (1, 1.0)], dist=[(0.5, 22), (1, 14.5)], lens=[(1, 24)], spot=[(1, (1010, 440))],
          up=[(0.35, -1.7), (0.5, -1.7), (1, 1.9)], speed=[(0.4, 30), (1, 62)], nozzle=[(0.3, 1), (1, 0.3)], front=[(1, 1)], cruise=[(0.4, 1)], glass=[(0.3, 0)], air=[(0.3, 0), (0.5, 0), (1, 0.7)], pitch=[(0.4, 1.5), (1, 1.2)]),
     # aft along the keel to the rudder, then up the tail
     dict(to=[(0.3, (-22, -1, 2.6)), (0.5, (-31, 0, 4)), (1, (-36, 0, 14.2))], yaw=[(0.3, -36), (0.55, -52), (1, -68)], tilt=[(0.5, 1.8), (1, 9)], dist=[(0.3, 27), (0.5, 28), (1, 60)], lens=[(1, 30)], spot=[(0.5, (1010, 470)), (1, (1050, 420))],
          up=[(0.45, -1.2), (1, -1.2)], speed=[(0.4, 9), (1, 9)], nozzle=[(0.3, 0)], flaps=[(0.3, 0)], front=[(0.3, 0)], cruise=[(0.3, 0.25)], air=[(0.2, 0)], pitch=[(0.4, 0)]),
     # over behind the tail to the far side, and in beside the fin
-    dict(to=[(0.5, (-31, 0, 13.0)), (1, (-27.5, 1.6, 11.6))], yaw=[(0.5, -98), (1, -121)], tilt=[(0.45, 19), (1, 11)], dist=[(0.45, 40), (1, 17.5)], lens=[(1, 25)], spot=[(1, (1130, 470))],
+    dict(to=[(0.5, (-31, 0, 13.0)), (1, (-27.5, 1.6, 11.6))], yaw=[(0.5, -98), (1, -121)], tilt=[(0.45, 19), (0.72, 7), (1, 11)], dist=[(0.45, 42), (0.72, 27), (1, 17.5)], lens=[(1, 25)], spot=[(1, (1130, 470))],
          up=[(0.4, 3.4)], speed=[(0.4, 64)], cruise=[(0.4, 1)], front=[(0.2, 0), (0.4, 1), (0.7, 1), (0.95, 0)], air=[(0.5, 0)], pitch=[(0.4, 0.6)]),
     # forward along the spine, round the nose, and the only pull-back of the chapter
-    dict(to=[(0.25, (-4, 2, 9)), (0.42, (26, 0, 7)), (0.62, (34, 0, 6.2)), (1, (4, 14, 4.6))], yaw=[(0.25, -146), (0.45, -205), (0.62, -268), (1, -326)], tilt=[(0.25, 14), (0.62, 3.5), (1, 9)], dist=[(0.25, 34), (0.45, 32), (0.62, 38), (1, 176)],
-         lens=[(0.6, 30), (1, 40)], spot=[(0.4, (1010, 460)), (1, (1030, 520))], up=[(0.3, 3.4), (0.7, REST)], speed=[(0.3, 64), (0.7, 0)], cruise=[(0.7, 0)], pitch=[(0.5, 0)]),
+    dict(to=[(0.25, (-4, 2, 9)), (0.42, (26, 0, 7)), (0.62, (34, 0, 6.2)), (1, (4, 14, 4.6))], yaw=[(0.25, -146), (0.45, -205), (0.62, -268), (1, -326)], tilt=[(0.25, 14), (0.62, 3.5), (1, 9)], dist=[(0.25, 34), (0.45, 32), (0.62, 38), (1, 205)],
+         lens=[(0.6, 30), (1, 40)], spot=[(0.4, (1010, 460)), (1, (985, 540))], up=[(0.3, 3.4), (0.7, REST)], speed=[(0.3, 64), (0.7, 0)], cruise=[(0.7, 0)], pitch=[(0.5, 0)]),
 ]
 
 
@@ -443,13 +443,13 @@ def tour(i):
                 paths = [[(14 - 3 * q, -5 - q, 1.9 - 0.25 * q), (11 - 3 * q, -11, 1.8 - 0.25 * q), (8.5 - 3 * q, -15.6, 1.7 - 0.25 * q), (5.5 - 3 * q, -17.35, 1.6 - 0.25 * q), (2 - 3 * q, -17.5, 1.4 - 0.25 * q), (-3 - 3 * q, -17.4, 1.1 - 0.25 * q)] for q in range(4)]
             sea.streams(root, paths, t, 0.055, strength=2.6 * a)
         if fast > 0.05 and up > -2:                                    # spray, less of it the higher the craft rides
-            sea.leave_wake(scene, slid, voxel=thick(0.36 if k['dist'] < 60 else 0.45), power=fast * lerp(1, 0.8, seg(up, 0.5, 3.4)), gust=fast, tip=TIP, tail=TAIL, drops=round(60000 * fast))
+            sea.leave_wake(scene, slid, voxel=thick(0.36 if k['dist'] < 60 else 0.45), power=fast * lerp(1, 0.8, seg(up, 0.5, 3.4)) * (0.55 if i == 3 else 1), gust=fast * (0.2 if i == 3 else 1), tip=TIP, tail=TAIL, drops=round(60000 * fast))
         if i == 1 and k['jet'] > 0.05:                                 # the jets tear water up under the wing
             sea.leave_wake(scene, slid, voxel=thick(0.3), power=0.8 * k['jet'], gust=0, tips=[(19, -y) for y in (6, 10)] + [(19, y) for y in (6, 10)], tail=-60, tall=0.34, drops=26000, name='blast', length=70, thickness=1.1)
         if i == 3:                                                     # water streaming off the step
             off = seg(p, 0.45, 0.62) * (1 - 0.45 * seg(p, 0.85, 1))
             if off > 0.03:
-                sea.leave_wake(scene, slid, voxel=thick(0.22), power=0.9 * off, gust=0, tips=[(-6.9, -1.7), (-6.9, 0.0), (-6.9, 1.7)], tail=-60, tall=0.26, drops=50000, name='step', length=64)
+                sea.leave_wake(scene, slid, voxel=thick(0.22), power=0.55 * off, gust=0, tips=[(-6.9, -1.7), (-6.9, 0.0), (-6.9, 1.7)], tail=-60, tall=0.26, drops=50000, name='step', length=64)
         cam = dict(k, to=(k['to'][0], k['to'][1], k['to'][2] + up))
         pose(scene, cam)
         if i == 0:
@@ -460,11 +460,11 @@ def tour(i):
             mark('ladder', *[(-46.5, 0, h) for h in (0, 5, 10, 15, 20)])
         if i == 6 and p > 0.62:
             crew(root, [(17, -7), (14, -10), (16, -6), (11, -13), (8, -9), (22, 0), (28, 0.5), (-12, 0), (17, 9)])
-            white = {'paint': build.simple('model', '#e9ebea', 0.55), 'dark': build.simple('modeldark', '#8d9698', 0.6)}
+            white = {'paint': build.simple('model', '#a9b0b3', 0.5), 'dark': build.simple('modeldark', '#8d9698', 0.6)}
             rise = ease(seg(p, 0.66, 0.9))
-            thing('747', others.jumbo(), white, (46, lerp(150, 62, rise), 0.4))
+            thing('747', others.jumbo(), white, (22, lerp(150, 52, rise), 0.4))
             mark('km', (46, -27, 0), (-46, -27, 0))
-            mark('jumbo', (46, 62, 21.5), (46 - 70.66, 62, 21.5))
+            mark('jumbo', (22, 52, 21.5), (22 - 70.66, 52, 21.5))
     return shot
 
 
@@ -524,7 +524,11 @@ def s7_3(scene, p, t, more=0.0):
     near = scale > 0.25
     slid = 119 * t
     if near:
-        sea.ocean(scene, 0.5, t, wind=6, slid=slid, centre=(0, 0), tiles=5, size=260, detail=16 if scale > 2 else 12, wake=painted(), haze=0)
+        if scale > 3:                                              # modelled waves flatten out before they are swapped for a painted sea, so the edge of the model never shows
+            sea.ocean(scene, lerp(0.10, 0.5, seg(scale, 3, 8)), t, wind=6, slid=slid, centre=(0, 0), tiles=5, size=260, detail=16, wake=painted(), haze=0)
+        else:
+            bpy.ops.mesh.primitive_plane_add(size=60000)
+            bpy.context.object.data.materials.append(sea.water(scene, slid, painted(), 0.0, False, (0, 0, 0.01), 0))
         craft(scene, FLY, 0.4, cruise=1, spin=t)
         sea.leave_wake(scene, slid, voxel=thick(0.45), tip=TIP, tail=TAIL)
         paint = {'ship': build.simple('shiphull', '#7c3329', 0.7), 'hatch': build.simple('hatch', '#5b7f86', 0.7), 'white': build.simple('shipwhite', '#e6e6e0', 0.5), 'red': build.simple('funnel', '#a8371f', 0.6), 'paint': build.simple('deck', '#8b5a4a', 0.8), 'dark': build.simple('shipdark', '#333333', 0.7)}
@@ -539,7 +543,7 @@ def s7_3(scene, p, t, more=0.0):
         place = lambda c: (mid[0] + c[0] * cos(turn) - c[1] * sin(turn), mid[1] + c[0] * sin(turn) + c[1] * cos(turn))
         ground = city_material(mid, turn)
         slab('Manhattan', [place(c) for c in others.city(others.SHORE)], 0, 25, ground)
-        slab('Park', [place(c) for c in others.city(others.PARK)], 0, 32, grey('park', '#3d5a35', 0.95, 0.35, 0.004))
+        slab('Park', [place(c) for c in others.city(others.PARK)], 0, 32, grey('park', '#3f4a33', 0.95, 0.35, 0.004))
         mark('city', *[place(c) + (0,) for c in others.city([(40.7005, -74.0150), (40.8782, -73.9262)])])
     mark('craft', 0, 0, 0)
     mark('turn', *[(8240 * sin(a), 8240 - 8240 * cos(a), 0) for a in [pi * i / 24 for i in range(25)]])
@@ -549,8 +553,8 @@ def s7_3(scene, p, t, more=0.0):
 def far_water():
     n = Nodes('far')
     at = n.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
-    c = n.mix(n.ramp(n.noise(at, 0.00022, 9.0), 0.30, 0.70), rgb('#0d2c38'), rgb('#1c4a55'))
-    c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.0011, 8.0, (1.0, 0.25, 1.0)), 0.52, 0.72), 0.30), c, rgb('#3d6f78'))
+    c = n.mix(n.ramp(n.noise(at, 0.00022, 9.0), 0.30, 0.70), rgb('#0a2631'), rgb('#113843'))
+    c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.0011, 8.0, (1.0, 0.25, 1.0)), 0.52, 0.72), 0.16), c, rgb('#2c5862'))
     n.set(Base_Color=c, Roughness=0.35, Normal=n.bump(n.noise(at, 0.006, 8.0), 0.5, 60.0))
     return n.mat
 
@@ -570,8 +574,9 @@ def city_material(mid, turn):
     n.put(at.inputs[0], cell(u, 274))
     n.put(at.inputs[1], cell(v, 160))
     n.put(pick.inputs['Vector'], at.outputs[0])
-    c = n.mix(pick.outputs['Value'], rgb('#6f6d68'), rgb('#c2bbb0'))
-    c = n.mix(m('MULTIPLY', m('MAXIMUM', gap(u, 274, 0.10), gap(v, 160, 0.09)), 0.75), c, rgb('#4b4d50'))
+    c = n.mix(pick.outputs['Value'], rgb('#7d7a73'), rgb('#a8a297'))
+    c = n.mix(m('MULTIPLY', m('MAXIMUM', gap(u, 274, 0.10), gap(v, 160, 0.09)), 0.6), c, rgb('#585856'))
+    c = n.mix(m('MULTIPLY', n.ramp(n.noise(n.t.nodes.new('ShaderNodeNewGeometry').outputs['Position'], 0.0011, 8.0), 0.48, 0.62), 0.55), c, rgb('#5d6150'))
     n.set(Base_Color=c, Roughness=0.9)
     return n.mat
 
@@ -584,7 +589,8 @@ NEAR = [(0, log(232)), (0.26, log(96)), (0.42, log(24)), (0.52, log(6.2)), (LAND
 
 def salt_blades(steel):
     """The first row of blades again, fine enough to look at from a hand's width away."""
-    e, m = shape.FRONT, shape.Mesh((46 - e['x'] - e['fan'], GY, shape.ENGINE_Z), (-1, 0, 0))
+    e = shape.FRONT
+    m = shape.Mesh((46 - e['x'] - e['fan'], GY, shape.ENGINE_Z), (-1, 0, 0))
     hub = 46 - e['x'] - e['fan']
     prof = [((1 - cos(pi * i / 24)) / 2) for i in range(25)]
     for k in range(26):
@@ -728,9 +734,9 @@ def s7_5(scene, p, t, more=0.0):
     wet = 1 - e
     sea.ocean(scene, 0.45, t, wind=6, slid=slid, centre=(-20, 0), tiles=5, wake=painted(0.7 + 0.3 * e))
     craft(scene, up, lerp(1.0, 2.4, sin(pi * e)), nozzle=1 - seg(p, 0.6, 0.8), flaps=26 * (1 - seg(p, 0.65, 0.85)), front=1 - off, cruise=1, spin=t, turning=1)
-    sea.leave_wake(scene, slid, voxel=thick(0.42), power=1.0, gust=1.4 - 0.6 * e, tip=TIP, tail=TAIL, tall=lerp(1.5, 0.9, e))
+    sea.leave_wake(scene, slid, voxel=thick(0.42), power=0.9, gust=1.2 - 0.4 * e, tip=TIP, tail=TAIL, tall=lerp(0.85, 0.9, e), length=lerp(150, 190, e))
     if wet > 0.04:                                                     # water blown out from under the wing on both sides, and torn off the hull
-        sea.leave_wake(scene, slid, voxel=thick(0.42), power=0.95 * wet, gust=0, tips=[(17, -8), (17, 8), (10, -15), (10, 15), (-6, -2.4), (-6, 2.4), (24, -2.6), (24, 2.6)], tail=-90, tall=lerp(0.7, 1.15, wet), drops=70000, name='wall', length=170)
+        sea.leave_wake(scene, slid, voxel=thick(0.42), power=0.95 * wet, gust=0, tips=[(14, -8), (14, 8), (8, -15), (8, 15), (-6, -2.4), (-6, 2.4)], tail=-90, tall=lerp(0.35, 0.62, wet), drops=70000, name='wall', length=120)
     a = seg(p, 0.7, 1)
     pose(scene, dict(to=(lerp(-2, 10, a), 0, lerp(6.5, 8, a)), yaw=-51, tilt=lerp(3.2, 4.4, a), dist=lerp(104, 142, a), lens=36, spot=(1010, 470), slide=0))
 
@@ -743,7 +749,7 @@ def s7_6(scene, p, t, more=0.0):
     gap = exp(lerp(log(7200), log(1150), e))
     sea.ocean(scene, lerp(0.5, 1.1, storm), t, wind=8, slid=slid, centre=(-20, 0), tiles=5, foam=0.05 * storm, wake=painted(), haze=lerp(11000, 5200, storm))
     craft(scene, FLY, 0.6, cruise=1, spin=t)
-    sea.leave_wake(scene, slid, voxel=thick(0.42), tip=TIP, tail=TAIL, power=0.8)
+    sea.leave_wake(scene, slid, voxel=thick(0.42), tip=TIP, tail=TAIL, power=0.62, gust=0.35, tall=0.72, length=108)
     n = Nodes('rock')
     at = n.t.nodes.new('ShaderNodeNewGeometry')
     flat = n.split(at.outputs['Normal'])[2]
@@ -836,6 +842,20 @@ SHOTS = {'1.1': (s1_1, 60), '1.3': (s1_3, 30), '2.1': (s2_1, 30), '2.2': (s2_2, 
          'rest': (rest_home, 1), 'fly': (fly_home, 1), '11.a': (s11_a, 1), '11.c': (s11_c, 90), 'spray': (spray_test, 24)}
 
 
+def small_drops(scene):
+    """No drop may look bigger than a couple of pixels, however close the camera gets to it."""
+    eye = np.array(scene.camera.matrix_world.translation)
+    f = 1600 * scene.camera.data.lens / 36
+    for ob in scene.objects:
+        if ob.type == 'MESH' and 'size' in ob.data.attributes and 'fade' in ob.data.attributes:
+            n = len(ob.data.vertices)
+            at, size = np.empty(n * 3, np.float32), np.empty(n, np.float32)
+            ob.data.vertices.foreach_get('co', at)
+            ob.data.attributes['size'].data.foreach_get('value', size)
+            far = np.linalg.norm(at.reshape(-1, 3) - eye, axis=1)
+            ob.data.attributes['size'].data.foreach_set('value', np.where(far < 1.5, 0, np.minimum(size, 2.4 * far / f)).astype(np.float32))
+
+
 def play(scene, name, f):
     """Build one frame of one shot. Frames past the end belong to the idle loop."""
     fn, n = SHOTS[name]
@@ -847,4 +867,5 @@ def play(scene, name, f):
         fn(scene, p, t, more)
     else:
         fn(scene, p, t)
+    small_drops(scene)
     return flat_marks(scene)
