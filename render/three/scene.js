@@ -258,7 +258,7 @@ const SHOTS = {
   }],
   '5.2': [60, (p, t) => {                                                // farther out, until the KM fits beside them
     view(); const e = ease(seg(p, 0, 0.6)), u = Math.exp(lerp(Math.log(14.4), Math.log(5.9), e)), x = lerp(1512 + 100 * 14.4, 1532, e), d = seg(p, 0.35, 0.95);
-    lineup(u, x - 100 * u); if (d > 0) put('km', { nose: at(x, 610 - REST * u), size: u / S, look: { wipe: d < 1 ? d : 9 } }); water(t, { amp: 0.09 });
+    lineup(u, x - 100 * u); put('person', { nose: at(x - 169 * u, 610 - 0.1 * u), size: u / S, yaw: 90 }); if (d > 0) put('km', { nose: at(x, 610 - REST * u), size: u / S, look: { wipe: d < 1 ? d : 9 } }); water(t, { amp: 0.09 });
     mark('km', at(x - 92 * u, 610), at(x, 610)); mark('top', at(x - 80 * u, 610 - 20 * u));
   }],
   '5.3': [70, (p, t) => {

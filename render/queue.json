@@ -1,11 +1,19 @@
 {
- "release": "ink-fix",
+ "release": "last-fix",
  "keep": false,
  "jobs": [
   {
+   "by": "blender",
+   "name": "last-0",
+   "items": "6.7:110",
+   "samples": 16,
+   "width": 1280,
+   "draft": false
+  },
+  {
    "by": "three",
    "name": "ink-0",
-   "items": "3.3:20 3.3:40-64 9.3:15 9.3:26 9.3:32 9.3:50 10.2:0 10.2:8 10.2:22 10.2:55",
+   "items": "5.2:0 5.2:30 5.2:60-84",
    "samples": 1,
    "width": 1920,
    "draft": false

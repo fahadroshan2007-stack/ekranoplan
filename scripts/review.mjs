@@ -7,14 +7,15 @@ import { CHAPTERS, INSPECT_SETS, SHOTS } from '../src/shots.ts';
 const [pics, raw, dest, extra] = process.argv.slice(2);
 const files = readdirSync(pics).filter((f) => /-\d{4}\.webp$/.test(f)).sort();
 const marks = (id, f) => { for (const by of ['blender', 'three']) { const p = join(raw, `${by}-${id}-${String(f).padStart(4, '0')}.json`); if (existsSync(p)) return JSON.parse(readFileSync(p, 'utf8')).marks ?? {}; } return {}; };
+const near = (m, k) => Object.fromEntries(Object.entries(m).map(([n, q]) => [n, q.map(([x, y]) => [999 + (x - 999) * k, 500 + (y - 500) * k])]));      // 1.3 is one render, enlarged a little in 2D
 const total = { '11.a': 1, '11.c': 90 };
 const font = readFileSync('node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2').toString('base64');
-const light = new Set(['linen']), lookOf = (s, p) => (s.look === 'linen' && s.id !== '5.3') || s.id.startsWith('8') || (s.id === 'T2-3' && p > 0.7) || (s.id === 'T5-6' && p < 0.6) || (s.id === 'T7-8' && p > 0.4) || s.id === 'T8-9' || (s.id === 'T10-11' && p < 0.5);
+const light = new Set(['linen']), lookOf = (s, p) => (s.look === 'linen' && (s.id !== '5.3' || p < 0.15)) || s.id.startsWith('8') || (s.id === 'T2-3' && p > 0.7) || (s.id === 'T5-6' && p > 0.35 && p < 0.6) || (s.id === 'T7-8' && p > 0.4) || s.id === 'T8-9' || (s.id === 'T10-11' && p < 0.5);
 let count = 0;
 async function picture(s, name) {
   const f = +name.match(/-(\d{4})\.webp$/)[1], n = s.f || total[s.id] || 1, p = Math.min(1, f / n), img = readFileSync(join(pics, name)); count++;
   const where = n < 2 ? '' : p < 0.3 ? 'Start' : p > 0.9 ? 'End' : 'Middle';
-  let over = ''; try { over = overlay(s.id, p, marks(s.id, f)); } catch (e) { console.log('NO LABELS', s.id, f, e.message); }
+  let over = ''; try { over = overlay(s.id, p, s.id === '1.3' ? near(marks('1.3', 0), 1 + 0.04 * (1 - (1 - p) ** 2)) : marks(s.id, f)); } catch (e) { console.log('NO LABELS', s.id, f, e.message); }
   return `<figure class="${lookOf(s, p) ? 'light' : 'dark'}"><div class="pic"><img alt="${s.h}${where ? `, ${where.toLowerCase()}` : ''}" loading="lazy" src="data:image/webp;base64,${img.toString('base64')}">${over}<div class="on"><h4>${s.h}</h4><p>${s.t || ''}</p></div></div>${where ? `<figcaption>${where}</figcaption>` : ''}</figure>`;
 }
 const all = [...SHOTS, ...INSPECT_SETS.filter((s) => s.id !== '11.b').map((s) => ({ ...s, ch: 11, h: s.what, t: '', from: '', to: '', moves: s.how, look: 'sea' }))];
@@ -42,7 +43,7 @@ button{font:inherit;color:inherit;background:none;border:1px solid #14252d;paddi
 @media(max-width:860px){article{grid-template-columns:1fr;gap:14px}.n3,.n4{grid-template-columns:1fr}}</style></head><body>
 <h1>KM stills, Gate 3</h1>${extra ? readFileSync(extra, 'utf8') : ''}${body}
 <div class="bar"><button id="t" aria-pressed="false">Show text on the pictures</button><button id="c">Copy my notes</button><span id="n"></span></div>
-<script>const $=(q)=>document.querySelectorAll(q),K='km-gate3',S=(()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return{}}})();
+<script>const $=(q)=>document.querySelectorAll(q),K='km-gate3-round2',S=(()=>{try{return JSON.parse(localStorage.getItem(K))||{}}catch{return{}}})();
 const show=()=>{let a=0;$('.vote').forEach(v=>{const s=S[v.dataset.id]||{};v.classList.toggle('fix',s.v==='fix');v.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.v===s.v));if(s.v==='ok')a++});document.getElementById('n').textContent=a+' of '+$('.vote').length+' approved';try{localStorage.setItem(K,JSON.stringify(S))}catch{}};
 $('.vote').forEach(v=>{const id=v.dataset.id,t=v.querySelector('textarea');t.value=(S[id]||{}).t||'';v.addEventListener('click',e=>{const k=e.target.dataset.v;if(!k)return;S[id]={...S[id],v:(S[id]||{}).v===k?'':k};show()});t.addEventListener('input',()=>{S[id]={...S[id],t:t.value};show()})});show();
 document.getElementById('t').onclick=e=>{const on=document.body.classList.toggle('text');e.target.setAttribute('aria-pressed',on)};

@@ -39,7 +39,7 @@ const I = { c: INK }, small = { c: INK, size: 17, w: 500 };
 
 const LINE = [['sm1', 'SM-1', '20.0 m'], ['sm2', 'SM-2', '20.0 m'], ['sm5', 'SM-5', '18.0 m']] as const;
 /** sizes on a drawing sheet, where one square is a metre */
-const sheet = (p: number, m: Marks, long: string, span: string) => { const a = seg(p, 0.75, 0.95); return dim([m.long[0][0], m.long[0][1] + 34], [m.long[1][0], m.long[1][1] + 34], long, INK, a, 24) + dim([m.span[0][0] - 26, m.span[0][1]], [m.span[1][0] - 26, m.span[1][1]], span, INK, a, -22) + text('1.8 m', m.person[0][0], m.person[0][1] - 10, { ...small, at: 'middle', a }) + text('one square is one metre', m.long[1][0], 86, { ...small, at: 'end', a }); };
+const sheet = (p: number, m: Marks, long: string, span: string) => { const a = seg(p, 0.75, 0.95); return dim([m.long[0][0], m.long[0][1] + 34], [m.long[1][0], m.long[1][1] + 34], long, INK, a, -18) + dim([m.span[0][0] - 26, m.span[0][1]], [m.span[1][0] - 26, m.span[1][1]], span, INK, a, -22) + text('1.8 m', m.person[0][0], m.person[0][1] - 10, { ...small, at: 'middle', a }) + text('one square is one metre', m.long[1][0], 86, { ...small, at: 'end', a }); };
 
 const DRAW: Record<string, (p: number, m: Marks) => string> = {
   '1.3': (p, m) => { const e = 1 - (1 - p) ** 3, l = 400 * (1 - e), a = seg(p, 0.7, 1), x0 = m.tail[0][0] - 14, x1 = m.nose[0][0] + 14, y0 = Math.min(m.port[0][1], m.starboard[0][1]) - 14, y1 = Math.max(m.port[0][1], m.starboard[0][1]) + 14; return corners(x0 - l, y0 - l / 2, x1 + l, y1 + l / 2) + dim([m.tail[0][0], y1 + 50], [m.nose[0][0], y1 + 50], 'nose to tail', WHITE, a) + dim([x1 + 42, m.port[0][1]], [x1 + 42, m.starboard[0][1]], '', WHITE, a) + text('37.6 m', x1 + 56, m.port[0][1] < m.starboard[0][1] ? m.port[0][1] - 18 : m.starboard[0][1] - 18, { at: 'end', a }); },
@@ -55,7 +55,7 @@ const DRAW: Record<string, (p: number, m: Marks) => string> = {
   '5.3': (p, m) => { const a = seg(p, 0.75, 0.9); return tag('river tug', m.tug[0], 0, -70, WHITE, a) + tag('hull under a cover, wings removed', m.cover[0], -40, -190, WHITE, a); },
   '6.4': (p, m) => tag('the step', m.step[0], -90, 110, WHITE, seg(p, 0.8, 0.95)),
   '6.5': (p, m) => { const a = seg(p, 0.75, 0.95), l = m.ladder; return line(l, WHITE, 2, a) + l.map((q, i) => line([[q[0] - 9, q[1]], [q[0] + 9, q[1]]], WHITE, 2, a) + text(`${i * 5} m`, q[0] - 18, q[1] + 6, { size: 17, at: 'end', a })).join(''); },
-  '6.7': (p, m) => m.km ? dim(m.km[0], m.km[1], 'KM, 92 m or 97.4 m', WHITE, seg(p, 0.9, 1), 26) + dim(m.airliner[0], m.airliner[1], 'Boeing 707-320, 46.6 m', WHITE, seg(p, 0.9, 1), -18) : '',
+  '6.7': (p, m) => m.km ? dim(m.km[0], m.km[1], 'KM, 92 m or 97.4 m', WHITE, seg(p, 0.9, 1), -18) + dim(m.airliner[0], m.airliner[1], 'Boeing 707-320, 46.6 m', WHITE, seg(p, 0.9, 1), -18) : '',
   '7.2': (p, m) => { const a = seg(p, 0.12, 0.3), c = m.lift?.[0]; return (m.ceiling ? line([[620, m.ceiling[0][1]], [1500, m.ceiling[0][1]]], AIR, 2.4, a, '16 11') + text('ground effect ends about here', 1500, m.ceiling[0][1] - 14, { at: 'end', a }) : '') + (c ? arrow(c[0], c[1], c[0], c[1] - lerp(150, 22, seg(p, 0.1, 0.6)), WHITE, 6, 1 - seg(p, 0.7, 0.85)) : ''); },
   '7.3': (p, m) => {
     const r = seg(p, 0.6, 0.97), e = r * r * (3 - 2 * r), t = m.turn, last = Math.max(1, Math.round((t.length - 1) * e)), far = seg(p, 0.55, 0.7), a = seg(p, 0.88, 1); let g = '';
