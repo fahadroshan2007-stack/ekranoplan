@@ -13,7 +13,7 @@ const light = new Set(['linen']), lookOf = (s, p) => (s.look === 'linen' && s.id
 let count = 0;
 async function picture(s, name) {
   const f = +name.match(/-(\d{4})\.webp$/)[1], n = s.f || total[s.id] || 1, p = Math.min(1, f / n), img = readFileSync(join(pics, name)); count++;
-  const where = n < 2 ? '' : p < 0.1 ? 'Start' : p > 0.9 ? 'End' : 'Middle';
+  const where = n < 2 ? '' : p < 0.3 ? 'Start' : p > 0.9 ? 'End' : 'Middle';
   let over = ''; try { over = overlay(s.id, p, marks(s.id, f)); } catch (e) { console.log('NO LABELS', s.id, f, e.message); }
   return `<figure class="${lookOf(s, p) ? 'light' : 'dark'}"><div class="pic"><img alt="${s.h}${where ? `, ${where.toLowerCase()}` : ''}" loading="lazy" src="data:image/webp;base64,${img.toString('base64')}">${over}<div class="on"><h4>${s.h}</h4><p>${s.t || ''}</p></div></div>${where ? `<figcaption>${where}</figcaption>` : ''}</figure>`;
 }
