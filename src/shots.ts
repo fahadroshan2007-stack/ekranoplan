@@ -257,7 +257,7 @@ export const SHOTS: Shot[] = [
     exaggerated: true,
   },
   {
-    id: '7.2', ch: 7, look: 'sea', by: 'blender', f: 156, lp: 60,
+    id: '7.2', ch: 7, look: 'sea', by: 'blender', f: 168, lp: 60,
     h: 'Lift the nose and the floor is gone',
     t: 'When the nose comes up, the craft climbs. A few metres higher it leaves ground effect, the extra lift disappears and it stalls. In 1964 a strong wind lifted the SM-5. The pilot added power, it rose and stalled, and both men aboard were killed. In 1980 the KM itself was lost after its nose was pulled too high on take-off.',
     from: 'Side view, level flight', to: 'On the water, right in front of the nose',

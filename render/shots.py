@@ -724,12 +724,14 @@ def crash(scene, f, n, hit, stop, speed, path, swing, eye, lens, spot, sway, sea
     roll += sway * calm * (2.2 * sin(BOB * s + 2.3) + 0.6 * sin(2 * BOB * s + 0.4))
     root, _ = craft(scene, up, pitch, roll, cruise=cruise * (1 - seg(past, 0.0, 0.5)), front=front, spin=s, turning=1 if cruise else 0)
     foam = seg(past, 0.0, 0.25) * (1 - 0.55 * seg(past, stop, stop + 2.5))
-    froth = {'trails': [(47, 0.0, 9.0, 0.05, foam), (24, 0.0, 19.0, 0.05, 0.75 * foam)], 'blast': (-9000.0, 1.0)}
+    froth = {'trails': [(47, 0.0, 9.0, 0.05, foam), (24, 0.0, 19.0, 0.05, 0.75 * foam),
+                        (68, 0.0, 15.0, 0.02, 0.8 * foam * ease(seg(past, 0.75 * stop, 1.15 * stop)))], 'blast': (-9000.0, 1.0)}
     sea.ocean(scene, sea_height, s, wind=8, chop=1.0, slid=at, seed=seed, centre=(0, 0), tiles=5, wake=froth if foam > 0.02 else None)
 
     k = ease(seg(s, *swing))
     look = Vector((lerp(0.0, 20.0, k), 0, lerp(6.0, 5.0, k)))
     place = Vector((46 + eye[0] - at, -eye[1], eye[2] + 0.30 * sin(BOB * s + 0.6) + 0.10 * sin(2 * BOB * s)))
+    lens = lerp(1.5 * lens, lens, ease(seg(past, 0.2 * stop, 0.85 * stop)))      # the operator pulls wider as it comes closer
     d = place - look
     far, yaw, tilt = d.length, degrees(atan2(d.x, -d.y)), degrees(asin(d.z / d.length))
     size = lerp(HOME['lens'] / HOME['dist'], lens / far, k)            # how big the craft looks, eased, so the move never lurches
@@ -745,11 +747,12 @@ def crash(scene, f, n, hit, stop, speed, path, swing, eye, lens, spot, sway, sea
         burst = lambda when, lasts: lambda q: np.where(q > hit + when, np.exp(-np.maximum(q - hit - when, 0) / lasts), 0)
         bow = lambda q: np.where(q > hit, np.maximum(np.exp(-np.maximum(q - hit, 0) / 0.18), 0.75 * share(q) ** 0.8), 0) * (share(q) > 0.03)
         flat = 0.26 * stop                                             # the belly comes down after the nose
-        hits = [dict(x=44, y=1.4 * w, out=w, speed=36, rise=58, run=9, carry=0.45, power=bow) for w in (-1, 1)]
+        hits = [dict(x=44, y=1.4 * w, out=w, speed=36, rise=50, spread=62, run=9, carry=0.45, power=bow) for w in (-1, 1)]
+        hits += [dict(x=45, y=0.5 * w, out=w, speed=27, rise=80, spread=34, run=6, carry=0.5, power=lambda q: 0.8 * bow(q)) for w in (-1, 1)]      # straight up off the stem, so the two sides join
         hits += [dict(x=30, y=2.6 * w, out=w, speed=34, rise=50, run=34, carry=0.35, power=burst(flat, 0.16)) for w in (-1, 1)]
         hits += [dict(x=11, y=18.9 * w, out=w, speed=30, rise=56, run=13, carry=0.35, power=burst(flat + (0.0 if w * roll >= 0 else 0.12), 0.24)) for w in (-1, 1)]
         hits += [dict(x=-20, y=1.0 * w, out=w, speed=24, rise=66, run=24, carry=0.3, power=burst(flat + 0.25, 0.16)) for w in (-1, 1)]
-        sea.splash(scene, s, gone, hits, 0.0, voxel=thick(0.16), thickness=3.4, life=2.6, foam=0.5, jets=12, beads=170, step_t=1 / 200, blur=1 / 48)
+        sea.splash(scene, s, gone, hits, 0.0, voxel=thick(0.16), thickness=3.4, life=2.6, jets=12, beads=170, step_t=1 / 200, blur=1 / 48)
     return s, past, up
 
 
@@ -760,11 +763,11 @@ def s7_2(scene, p, t, more=0.0):
     s = min(f, n) / FPS + max(0, f - n) / SLOW
     rise = ease(seg(s, 0.1, 1.55))
     hit = 3.4
-    path = ([(-3.4, FLY), (-3.3, FLY), (-1.75, FLY + 24), (-1.45, FLY + 24.5), (-0.7, 19.0), (0, 9.4), (0.3, 5.2), (0.75, 0.4), (1.2, -3.4), (1.9, -1.7), (2.6, -2.8), (3.3, REST)],
+    path = ([(-3.4, FLY), (-3.3, FLY), (-1.75, FLY + 24), (-1.45, FLY + 24.5), (-0.7, 17.5), (0, 7.0), (0.3, 3.8), (0.75, -0.4), (1.2, -3.4), (1.9, -1.7), (2.6, -2.8), (3.3, REST)],
             [(-3.4, 0), (-3.3, 0), (-1.85, 24), (-1.5, 21), (-0.7, -2), (0, -13), (0.3, -15), (0.75, -9), (1.2, -2.0), (1.9, 2.2), (2.6, -0.8), (3.3, 0)],
             [(-3.4, 0), (-1.8, 0), (-0.8, 8), (0, 15), (0.6, 11), (1.3, -5), (2.1, 3), (2.9, -1), (3.4, 0)])
-    slow = [(-3, 112), (0.1, 112), (1.5, 74), (hit, 62)]
-    s, past, up = crash(scene, f, n, hit, 2.7, slow, path, (1.45, 3.2), (21, 9.5, 3.0), 27, (1060, 455), 1.0, 0.8, 3, cruise=1.0, front=seg(s, 0.9, 1.4) * (1 - seg(s, 2.6, 3.1)))
+    slow = [(-3, 112), (0.1, 112), (1.5, 70), (hit, 56)]
+    s, past, up = crash(scene, f, n, hit, 2.5, slow, path, (1.45, 3.2), (21, 9.5, 3.0), 27, (1060, 455), 1.0, 0.8, 3, cruise=1.0, front=seg(s, 0.9, 1.4) * (1 - seg(s, 2.6, 3.1)))
     if rise < 0.97:
         flat = bpy.data.objects.new('Flat', None)                      # the cushion stays on the water while the craft leaves it
         scene.collection.objects.link(flat)
@@ -1074,10 +1077,10 @@ def s8_3(scene, p, t, more=0.0):
     f, n = round(t * FPS), SHOTS['8.3'][1]
     light(scene, 0.75, -60)
     hit = 2.2
-    path = ([(-2.2, 13), (-1.35, 19), (-0.6, 14.5), (0, 8.6), (0.3, 4.4), (0.75, 0.2), (1.25, -3.8), (2.0, -1.5), (2.8, -2.9), (3.6, REST - 0.2), (4.6, REST - 0.5)],
+    path = ([(-2.2, 13), (-1.35, 19), (-0.6, 13.0), (0, 6.2), (0.3, 3.0), (0.75, -0.8), (1.25, -3.8), (2.0, -1.5), (2.8, -2.9), (3.6, REST - 0.2), (4.6, REST - 0.5)],
             [(-2.2, 14), (-1.5, 16), (-0.6, -1), (0, -12), (0.3, -14.5), (0.75, -8.5), (1.25, -1.5), (2.0, 2.6), (2.8, -1.0), (3.6, 0.2), (4.6, -0.6)],
             [(-2.2, 1), (-1.2, 6), (0, 17), (0.6, 13), (1.35, -6), (2.2, 4), (3.0, 0), (3.8, 1.8)])
-    crash(scene, f, n, hit, 3.1, [(-3, 76), (hit, 72)], path, (0.35, 2.0), (18, 8.5, 2.5), 27, (1060, 455), 1.25, 1.1, 5)
+    crash(scene, f, n, hit, 2.7, [(-3, 68), (hit, 60)], path, (0.35, 2.0), (18, 8.5, 2.5), 27, (1060, 455), 1.25, 1.1, 5)
 
 
 def rest_home(scene, p, t, more=0.0):
@@ -1129,7 +1132,7 @@ def spray_test(scene, p, t, more=0.0):
 
 # shot: (function, frames of movement)
 SHOTS = {'1.1': (s1_1, 55), '1.3': (s1_3, 30), '2.1': (s2_1, 30), '2.2': (s2_2, 30), **{f'6.{i + 1}': (tour(i), FRAMES6[i]) for i in range(7)},
-         '7.1': (s7_1, 70), '7.2': (s7_2, 156), '7.3': (s7_3, 65), '7.4': (s7_4, 130), '7.5': (s7_5, 65), '7.6': (s7_6, 65), '8.3': (s8_3, 160),
+         '7.1': (s7_1, 70), '7.2': (s7_2, 168), '7.3': (s7_3, 65), '7.4': (s7_4, 130), '7.5': (s7_5, 65), '7.6': (s7_6, 65), '8.3': (s8_3, 160),
          'rest': (rest_home, 1), 'fly': (fly_home, 1), '11.a': (s11_a, 1), '11.c': (s11_c, 90), 'spray': (spray_test, 24)}
 
 

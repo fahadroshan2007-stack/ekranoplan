@@ -401,6 +401,8 @@ def splash(scene, now, gone, sources, level=0.0, voxel=0.22, thickness=3.4, **mo
     if not got:
         return
     d, at, v, loose = got
+    if EYE:                                                            # single drops right in front of the lens would show as dots
+        loose = loose[np.linalg.norm(loose[:, :3] + np.array([0, 0, level]) - np.array(EYE[0][0]), axis=1) > 1.3 * EYE[0][1]]
     fog(scene, 'splash', now, d, at, v, level, thickness)
     print('DROPS', len(loose))
     points(scene, 'splash drops', [(float(x), float(y), float(z) + level, float(q), 1.0) for x, y, z, q in loose], water_drops())

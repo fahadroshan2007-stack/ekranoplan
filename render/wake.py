@@ -147,7 +147,7 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, 
         hit = power[rows][:, None]
         reach = 0.55 + 0.75 * along(slid[rows] + 3.1 * r[:, 0], seed + 40 + index, 1.7)[:, None]      # the edge of the sheet breaks into fingers
         reach = reach * (0.55 + 0.6 * r[:, 1:2] ** 1.5)      # a few jets go much further than the rest
-        lift = np.radians(q.get('rise', 50) + 30 * (r[:, 2:3] - 0.5) + 16 * (along(slid[rows], seed + 60 + index, 5.0)[:, None] - 0.5))
+        lift = np.radians(q.get('rise', 50) + q.get('spread', 30) * (r[:, 2:3] - 0.5) + 16 * (along(slid[rows], seed + 60 + index, 5.0)[:, None] - 0.5))
         fan = np.radians(60 * (r[:, 3:4] - 0.5))
         u, g1, g2, g3, kind = (r[:, 6 + k * beads:6 + (k + 1) * beads] for k in range(5))
         slow = 0.06 + 0.94 * u ** 0.75                                 # a jet stretches because its water leaves at different speeds

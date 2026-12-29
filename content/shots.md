@@ -2,7 +2,7 @@
 
 Generated from `src/shots.ts` by `npm run shots`. Edit the source, not this file.
 
-**Blender 2038 of 2050. three.js 1282 of about 1400.**
+**Blender 2050 of 2050. three.js 1282 of about 1400.**
 
 | Chapter | Blender | three.js |
 |---|---:|---:|
@@ -13,7 +13,7 @@ Generated from `src/shots.ts` by `npm run shots`. Edit the source, not this file
 | 4. The idea | 0 | 252 |
 | 5. The build | 0 | 327 |
 | 6. The machine | 852 | 0 |
-| 7. The flaws | 725 | 0 |
+| 7. The flaws | 737 | 0 |
 | 8. The fall | 226 | 30 |
 | 9. The successors | 0 | 212 |
 | 10. The legacy | 0 | 129 |
@@ -50,7 +50,7 @@ Every shot moves for its listed frames, then holds while the text is read. Where
 | 6.6 | sea | Blender | 95 + 30 loop | Where 6.5 ended, behind the tail | Far side, rear quarter, close on the tail engines with the front eight beyond | Cross over behind the tail to the far side in level flight and settle beside the fin. Far ahead eight exhausts fade. Close to the lens two keep burning. | Ten to leave, two to stay (69 words) |
 | 6.7 | sea | Blender | 110 + 30 loop | Where 6.6 ended, beside the tail engines | Front quarter, whole craft with a 707 beside it | Fly forward along the spine, round the nose, head-on past the cockpit, and back to the side we started on. Then the only pull-back of the chapter, until people on the wing are specks and a 707 flies in alongside. | Twice as long as an airliner (59 words) |
 | 7.1 | sea | Blender | 70 + 30 loop | Side view, home position, flat water | Same position, heavy sea | The camera stays put and the sea does the work. Swell grows, the cushion tears, the hull hits a crest. | It needed a calm sea (61 words) |
-| 7.2 | sea | Blender | 156 + 60 loop | Side view, level flight | On the water, right in front of the nose | Nose rises, the craft climbs out of the coloured cushion and hangs. The camera swings round to the water ahead. The craft dives in, ploughs up to the lens, stops and floats. | Lift the nose and the floor is gone (61 words) |
+| 7.2 | sea | Blender | 168 + 60 loop | Side view, level flight | On the water, right in front of the nose | Nose rises, the craft climbs out of the coloured cushion and hangs. The camera swings round to the water ahead. The craft dives in, ploughs up to the lens, stops and floats. | Lift the nose and the floor is gone (61 words) |
 | 7.3 | sea | Blender | 65 | Straight down, craft at the home position | Straight down, from about 25 km up | Pull up past a ship ahead until the craft is a dot. The turn unrolls beside Manhattan, drawn at the same scale. | It could not swerve (60 words) |
 | 7.4 | sea | Blender | 130 | At the water, head-on. A grain of salt in focus, the craft far off and blurred | Riding on one compressor blade, with rust on the blades around it | One take, no cuts. The craft comes straight at the lens and sharpens as it nears. Spray throws the grain up, an intake pulls it in, and it lands on a spinning blade. The camera locks to that blade while rust spreads from the grain, then breaks out on the blades on either side. | Ten engines breathing salt water (73 words) |
 | 7.5 | sea | Blender | 65 + 30 loop | Low rear quarter, hull deep in the water | Same quarter, craft clear and drawing away | Ten jets at full power drag the hull out of a wall of spray, and for a moment the camera is left behind. Then eight go dark and the noise drops. | Eight engines, only for take-off (55 words) |
