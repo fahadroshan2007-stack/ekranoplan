@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['render/km/**', 'render/model_check.py', 'render/match.json', 'render/sea.py', 'render/wake.py', '.github/workflows/model.yml', '.github/actions/**']
+    paths: ['render/km/**', 'render/model_check.py', 'render/match.json', 'render/views.json', 'render/sea.py', 'render/wake.py', '.github/workflows/model.yml', '.github/actions/**']
 
 concurrency: { group: render, cancel-in-progress: false }
 permissions: { contents: read }
@@ -13,6 +13,7 @@ jobs:
   start:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    outputs: { views: '${{ steps.v.outputs.views }}' }
     env: { GH_TOKEN: '${{ github.token }}' }
     steps:
       - uses: actions/checkout@v7
@@ -21,6 +22,8 @@ jobs:
           gh release download ledger -p hours.csv || echo "No hours logged yet"
           python3 render/hours.py check hours.csv
       - run: python3 render/km/check.py
+      - id: v
+        run: echo "views=$(jq -c . render/views.json)" >> "$GITHUB_OUTPUT"
       - uses: ./.github/actions/blender
       - uses: ./.github/actions/skies
 
@@ -31,7 +34,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        view: [front, harbour-1979, three-quarter, side, front-photo, bow-photo, flight-02, flight-04, flight-07, mustard-front, mustard-below, mustard-quarter, glb]
+        view: ${{ fromJSON(needs.start.outputs.views) }}
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/blender

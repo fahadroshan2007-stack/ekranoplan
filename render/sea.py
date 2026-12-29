@@ -89,7 +89,7 @@ def sky(scene, name='kloofendal_48d_partly_cloudy_puresky', heading=-60, sun=Non
     scene['sky'] = {'image': img.name, 'turn': turn, 'cap': k['cap'], 'gain': gain}
 
 
-def facets(n, own, near):
+def facets(n, own, near, waves):
     """Far away, waves are smaller than a pixel. Tilting the surface at random there keeps the sea dark and textured up to the horizon."""
     t = n.t
     tex, less, tilt, sum_, unit, mix = (t.nodes.new('ShaderNode' + k) for k in ('TexNoise', 'VectorMath', 'VectorMath', 'VectorMath', 'VectorMath', 'Mix'))
@@ -107,13 +107,16 @@ def facets(n, own, near):
     sum_.inputs[1].default_value = (0, 0, 1)
     n.put(unit.inputs[0], sum_.outputs[0])
     mix.data_type = 'VECTOR'
-    n.put(mix.inputs[0], n.ramp(t.nodes.new('ShaderNodeLightPath').outputs['Ray Length'], 450.0, 1500.0))
+    x, y, _ = n.split(t.nodes.new('ShaderNodeNewGeometry').outputs['Position'])     # fully in place before the modelled waves end, so no line shows
+    dx, dy = n.math('SUBTRACT', x, waves[0]), n.math('SUBTRACT', y, waves[1])
+    away = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', dx, dx), n.math('MULTIPLY', dy, dy)))
+    n.put(mix.inputs[0], n.math('MAXIMUM', n.ramp(away, waves[2] * 0.40, waves[2] * 0.92), n.ramp(t.nodes.new('ShaderNodeLightPath').outputs['Ray Length'], 450.0, 1500.0)))
     n.put(mix.inputs[4], near)
     n.put(mix.inputs[5], unit.outputs[0])
     return mix.outputs[1]
 
 
-def water(scene, flow=0.0, wake=None, level=0.0, crests=False):
+def water(scene, flow=0.0, wake=None, level=0.0, crests=False, waves=(0, 0, 300)):
     """`flow` is how far the water has slid back. `wake` lists painted trails: (x, y, width, growth per metre, strength)."""
     n = Nodes('water')
     geo = n.t.nodes.new('ShaderNodeNewGeometry')
@@ -152,7 +155,7 @@ def water(scene, flow=0.0, wake=None, level=0.0, crests=False):
     far = n.math('ADD', calm, n.math('MULTIPLY', n.noise(own, 0.16, 6.0, (1.0, 0.55, 1.0)), 2.2))    # swell for the flat water beyond the modelled waves
     if wake:
         far = n.math('ADD', far, n.math('MULTIPLY', n.math('MULTIPLY', n.noise(own, 1.5, 6.0, (0.45, 1.3, 1.0)), rough), 1.5))
-    n.set(Base_Color=n.mix(white, deep, rgb('#e9eeed')), Roughness=n.ramp(white, 0.0, 1.0, 0.09, 0.8), IOR=1.333, Normal=facets(n, own, n.bump(far, 0.6, 0.16)))
+    n.set(Base_Color=n.mix(white, deep, rgb('#e9eeed')), Roughness=n.ramp(white, 0.0, 1.0, 0.09, 0.8), IOR=1.333, Normal=facets(n, own, n.bump(far, 0.6, 0.16), waves))
     k = scene.get('sky')
     if k:                                                            # haze: far water fades into the sky right above it, so there is no hard line
         t = n.t
@@ -182,7 +185,7 @@ def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, drift=0.0, centre=
     m.wind_velocity, m.choppiness, m.random_seed, m.wave_scale = wind, 0.0, seed, 1.0
     m.wave_alignment, m.wave_direction = 0.35, radians(20)
     m.time = seconds
-    ob.data.materials.append(water(scene, drift * seconds, wake, level, foam > 0))
+    ob.data.materials.append(water(scene, drift * seconds, wake, level, foam > 0, (*centre, size * tiles / 2)))
 
     def heights():
         e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
