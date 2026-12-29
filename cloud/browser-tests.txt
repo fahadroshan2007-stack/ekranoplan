@@ -1,0 +1,3 @@
+
+These three scripts (jumps, play, look) drive hidden Edge on Windows through scripts/drive.mjs. They are not ported to Linux.
+node scripts/drive.mjs cloud/jumps.mjs [width] [height]; env CH, REST, LIMIT. SITE picks the built folder (default build/site).

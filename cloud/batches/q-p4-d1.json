@@ -1,0 +1,31 @@
+{
+ "release": "p4-d1",
+ "keep": true,
+ "jobs": [
+  {
+   "by": "three",
+   "name": "f-0",
+   "items": "3.1:0-69 4.1:0-74",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "f-1",
+   "items": "3.2:0-79 4.2:0-104",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "f-2",
+   "items": "3.3:0-64",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  }
+ ],
+ "reserved": 51.0
+}

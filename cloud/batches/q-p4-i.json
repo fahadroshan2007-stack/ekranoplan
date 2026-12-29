@@ -1,0 +1,55 @@
+{
+ "release": "p4-i",
+ "keep": true,
+ "jobs": [
+  {
+   "by": "blender",
+   "name": "t-0",
+   "items": "11.s:0 11.p:0 11.p:6 11.w:36",
+   "samples": 4,
+   "width": 640,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "t-1",
+   "items": "11.s:5 11.p:1 11.p:7 11.w:72",
+   "samples": 4,
+   "width": 640,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "t-2",
+   "items": "11.s:10 11.p:2 11.p:8 11.w:108",
+   "samples": 4,
+   "width": 640,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "t-3",
+   "items": "11.s:15 11.p:3 11.p:9 11.w:144",
+   "samples": 4,
+   "width": 640,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "t-4",
+   "items": "11.s:20 11.p:4 11.p:10 11.w:145",
+   "samples": 4,
+   "width": 640,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "t-5",
+   "items": "11.s:25 11.p:5 11.w:0",
+   "samples": 4,
+   "width": 640,
+   "draft": false
+  }
+ ],
+ "reserved": 53.0
+}

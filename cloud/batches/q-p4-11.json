@@ -1,0 +1,71 @@
+{
+ "release": "p4-11",
+ "keep": true,
+ "jobs": [
+  {
+   "by": "blender",
+   "name": "i-0",
+   "items": "11.s:0 11.s:8 11.s:16 11.s:24 11.p:2 11.p:10",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "i-1",
+   "items": "11.s:1 11.s:9 11.s:17 11.s:25 11.p:3",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "i-2",
+   "items": "11.s:2 11.s:10 11.s:18 11.s:26 11.p:4",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "i-3",
+   "items": "11.s:3 11.s:11 11.s:19 11.s:27 11.p:5",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "i-4",
+   "items": "11.s:4 11.s:12 11.s:20 11.s:28 11.p:6",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "i-5",
+   "items": "11.s:5 11.s:13 11.s:21 11.s:29 11.p:7",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "i-6",
+   "items": "11.s:6 11.s:14 11.s:22 11.p:0 11.p:8",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "i-7",
+   "items": "11.s:7 11.s:15 11.s:23 11.p:1 11.p:9",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  }
+ ],
+ "reserved": 36.0
+}
