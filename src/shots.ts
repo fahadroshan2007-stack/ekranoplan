@@ -86,14 +86,14 @@ export const SHOTS: Shot[] = [
   },
   // 3 ------------------------------------------------------------------
   {
-    id: '3.1', ch: 3, look: 'linen', by: 'three', f: 45, lp: 24,
+    id: '3.1', ch: 3, look: 'linen', by: 'three', f: 45, lp: 72,
     h: 'Alexeyev made boats stand up',
     t: 'Rostislav Alexeyev qualified as a shipbuilding engineer in 1941 with a thesis on hydrofoils, which are boats with small wings under the hull. At speed the wings lift the hull clear of the water, and most of the drag goes with it. In 1957 his first Raketa carried 30 passengers from Gorky to Kazan, 420 km, in seven hours.',
     from: 'Side elevation at the waterline', to: 'Same, slightly lower',
     moves: 'The Raketa gathers speed and climbs onto its foils. The sheet gains depth as the hull lifts.', src: 'W, OMP',
   },
   {
-    id: '3.2', ch: 3, look: 'linen', by: 'three', f: 55, lp: 24,
+    id: '3.2', ch: 3, look: 'linen', by: 'three', f: 55, lp: 72,
     h: 'Then the water starts to boil',
     t: 'Push a wing through water fast enough and the pressure above it drops so far that the water turns to vapour. Bubbles form and collapse, and the smooth lift breaks up. This is cavitation. It arrives at roughly 60 knots, about 110 km/h, and it still limits hydrofoils today. More power does not get you past it.',
     deep: 'Water boils when its vapour pressure exceeds the pressure around it. Heat is one way to get there. Suction is another. The top of a fast foil pulls so hard on the water that it boils cold, and the collapsing bubbles also hammer the metal.',
@@ -102,7 +102,7 @@ export const SHOTS: Shot[] = [
     exaggerated: true,
   },
   {
-    id: '3.3', ch: 3, look: 'linen', by: 'three', f: 40, lp: 24,
+    id: '3.3', ch: 3, look: 'linen', by: 'three', f: 40, lp: 72,
     h: 'He took the wing out of the water',
     t: 'Alexeyev kept the wing and changed what it flew through. Above the surface there is no water to boil, so the speed limit goes away. Air is about 800 times thinner than water, so the wing has to be far bigger. It also has to stay very low, for a reason pilots had already noticed.',
     from: 'Foil section, below the waterline', to: 'Wing section, just above the waterline',
@@ -110,14 +110,14 @@ export const SHOTS: Shot[] = [
   },
   // 4 ------------------------------------------------------------------
   {
-    id: '4.1', ch: 4, look: 'linen', by: 'three', f: 50, lp: 24,
+    id: '4.1', ch: 4, look: 'linen', by: 'three', f: 50, lp: 72,
     h: 'Every wing leaks at the tips',
     t: 'Air under a wing is at higher pressure than the air above it. At each tip it spills around the end and rolls up into a spinning trail called a vortex. Making those two whirlpools takes energy, and the aircraft pays for it as drag. Long, thin wings waste less, which is why gliders look the way they do.',
     from: 'Behind the wing, high above the sea', to: 'Behind the wing, closer',
     moves: 'Coloured air streams wrap around both tips and curl away behind.', src: 'W',
   },
   {
-    id: '4.2', ch: 4, look: 'linen', by: 'three', f: 80, lp: 24,
+    id: '4.2', ch: 4, look: 'linen', by: 'three', f: 80, lp: 72,
     h: 'Close to the surface, the leak shuts',
     t: 'Fly the same wing lower, until it is only a few metres above the water. The surface stops the vortices from spreading, so drag falls. Air also packs into the gap and the pressure under the wing rises. The same wing now gives more lift for less effort. Pilots feel this just before landing, when an aircraft seems to float. It is called ground effect.',
     deep: 'Two things happen at once. The surface weakens the downwash behind the wing, which cuts the drag caused by making lift. Air is also slowed and squeezed in the gap, which engineers call ram pressure. The closer the trailing edge is to the surface, the stronger the second effect becomes.',
@@ -126,7 +126,7 @@ export const SHOTS: Shot[] = [
     exaggerated: true,
   },
   {
-    id: '4.3', ch: 4, look: 'linen', by: 'three', f: 50, lp: 24,
+    id: '4.3', ch: 4, look: 'linen', by: 'three', f: 50, lp: 72,
     h: 'The case for building a giant',
     t: 'What matters is height compared with the depth of the wing from front to back, which is called the chord. A deeper wing can fly higher and keep its cushion. The KM’s wing averaged about 17.6 m deep, so it could run several metres above the waves. A model with a one metre wing would have to skim within centimetres.',
     disputes: [{ q: 'How high did it fly?', a: [['5 to 10 m', `${W}, text`], ['4 to 14 m', `${OMP}; ${W}, table`]] }],
@@ -160,21 +160,21 @@ export const SHOTS: Shot[] = [
     note: 'Length and span are published figures. The shape is traced from one photograph, so the underside and the top view are partly our estimate.',
   },
   {
-    id: '5.1d', ch: 5, look: 'linen', by: 'three', f: 35, lp: 24,
+    id: '5.1d', ch: 5, look: 'linen', by: 'three', f: 35, lp: 72,
     h: 'Side by side',
     t: 'Here are all three on one waterline, drawn at the same scale. The first two were both 20 m long and the SM-5 was 18 m. The person standing at the left is 1.8 m tall. Parked end to end, two city buses would be longer than any of them.',
     from: 'SM-5, close', to: 'Side elevation, SM-1, SM-2 and SM-5 on one waterline',
     moves: 'The view pulls back from the last drawing until all three fit. Nothing changes size against anything else.', src: 'OMP, AR',
   },
   {
-    id: '5.2', ch: 5, look: 'linen', by: 'three', f: 60, lp: 24,
+    id: '5.2', ch: 5, look: 'linen', by: 'three', f: 60, lp: 72,
     h: 'Then straight to full size',
     t: 'This is the KM at that same scale. The navy had ordered it in 1963, and the SM-5’s first results were so good that the team skipped the step in between. It was built at the Krasnoye Sormovo shipyard in Gorky, could weigh 544 tonnes, and stayed the heaviest aircraft in the world until 1988.',
     from: 'The three test craft on one waterline', to: 'The same three with the KM ahead of them, all at one scale',
     moves: 'Keep pulling back. The three small craft shrink together while the KM is drawn from nose to tail beside them.', src: 'OMP, W',
   },
   {
-    id: '5.3', ch: 5, look: 'linen', by: 'three', f: 70, lp: 24,
+    id: '5.3', ch: 5, look: 'linen', by: 'three', f: 70, lp: 72,
     h: 'Down the Volga in the dark',
     t: 'The KM was launched on 22 June 1966 and towed down the Volga to the Caspian, a trip of almost a month. Its wings were taken off, the hull was covered, and it moved only at night. At Kaspiysk it was put back together. When trials began that October, another man was listed as the pilot. Alexeyev was actually at the controls.',
     disputes: [{ q: 'When did it first fly?', a: [['16 October 1966', W], ['14 August 1967, after planing trials', OMP]] }],
@@ -334,7 +334,7 @@ export const SHOTS: Shot[] = [
   },
   // 9 ------------------------------------------------------------------
   {
-    id: '9.1', ch: 9, look: 'linen', by: 'three', f: 40, lp: 24,
+    id: '9.1', ch: 9, look: 'linen', by: 'three', f: 40, lp: 72,
     h: 'The Orlyonok could walk ashore',
     t: 'Alexeyev’s next design was smaller and more useful. The Orlyonok, or Eaglet, was 58.1 m long. It rolled up beaches on wheels and swung its whole nose sideways so vehicles could drive out. Two jets in the nose helped it take off, and one large propeller on the tail kept it cruising. Three entered service with the Soviet Navy.',
     disputes: [{ q: 'How many troops?', a: [['About 150', M], ['250', OMP]] }],
@@ -342,7 +342,7 @@ export const SHOTS: Shot[] = [
     moves: 'The nose hinges open and a ramp unfolds onto the beach.', src: 'OMP, M',
   },
   {
-    id: '9.2', ch: 9, look: 'linen', by: 'three', f: 50, lp: 24,
+    id: '9.2', ch: 9, look: 'linen', by: 'three', f: 50, lp: 72,
     h: 'The day the tail came off',
     t: 'In 1975 the prototype landed in rough water and its tail broke away, taking the rear of the hull with it. Alexeyev was aboard. He took the controls, ran the nose engines at full power to hold the open end above the waves, and brought it back to base. The authorities blamed him for the accident.',
     disputes: [{ q: 'Why did it break?', a: [['Unseen damage from an earlier grounding', OMP], ['A weak hull alloy', W]] }],
@@ -350,7 +350,7 @@ export const SHOTS: Shot[] = [
     moves: 'The rear hull separates and falls behind. The nose rises on its jets and the craft keeps going.', src: 'OMP, W',
   },
   {
-    id: '9.3', ch: 9, look: 'linen', by: 'three', f: 50, lp: 24,
+    id: '9.3', ch: 9, look: 'linen', by: 'three', f: 50, lp: 72,
     h: 'The Lun was the last',
     t: 'The Lun took the KM’s layout into navy service in 1987. It was 73.8 m long and 44 m across, with all eight engines at the front. Eight craft were planned and one was finished. In 2020 it was towed from Kaspiysk to a beach near Derbent. By late 2025 it was being restored there as a museum exhibit.',
     disputes: [{ q: 'What seas could it handle?', a: [['Not even mildly rough ones', W], ['Waves up to 2.5 m', 'CNN, quoted by MiGFlug']] }],
@@ -374,7 +374,7 @@ export const SHOTS: Shot[] = [
     moves: 'The view pulls back as the craft flies, so the whole flight fits. Everything stays at true scale.', src: 'MF, CW, AW',
   },
   {
-    id: '10.3', ch: 10, look: 'linen', by: 'three', f: 20, lp: 24,
+    id: '10.3', ch: 10, look: 'linen', by: 'three', f: 20, lp: 72,
     h: 'What is still unsolved',
     t: 'Open ocean is still rough. DARPA’s Liberty Lifter aimed to build a large seaplane that could handle it. The agency ended the programme in June 2025 without building a demonstrator, though it said simulations and material tests showed the idea works. The questions the KM raised about waves, take-off and stability are still open at that size.',
     from: 'Empty waterline', to: 'KM side elevation, home position',

@@ -18,7 +18,7 @@ W, H = 1600, 900
 LOOP, FADE = 30, 6                                                     # frames in an idle loop, and how many extra ones are faded over its start
 LONG = {'7.2': 60, '8.3': 60}                                          # a floating craft bobs slowly: 60 frames at 12 a second
 LENGTH = {'2.1': 30, '6.1': 80, '6.2': 65, '6.3': 80, '6.4': 80, '6.5': 90, '6.6': 95, '6.7': 110, '7.1': 70, '7.2': 168, '7.5': 65, '7.6': 65, '8.3': 160}      # shots that have one
-DRAWN, STEPS = {'3.1': 45, '3.2': 55, '3.3': 40, '4.1': 50, '4.2': 80, '4.3': 50, '5.1d': 35, '5.2': 60, '5.3': 70, '9.1': 40, '9.2': 50, '9.3': 50, '10.3': 20}, 24      # drawings repeat exactly after 24 frames, played at 8 a second
+DRAWN, STEPS = {'3.1': 45, '3.2': 55, '3.3': 40, '4.1': 50, '4.2': 80, '4.3': 50, '5.1d': 35, '5.2': 60, '5.3': 70, '9.1': 40, '9.2': 50, '9.3': 50, '10.3': 20}, 72      # drawings repeat exactly after 72 frames, played at 24 a second
 FRAMES = {'1.1': 55, '1.3': 30, '2.1': 30, '2.2': 30, 'T2-3': 20, 'T5-6': 30, 'T7-8': 30, '8.3': 160, 'T8-9': 20, 'T10-11': 20}
 src, out = Path(), Path()
 
@@ -298,7 +298,7 @@ def loop(job):
     for i, im in enumerate(ims):
         im.save(out / f'{name}-loop-{i:02d}.webp', quality=76, method=4)
     small = [im.resize((960, 540), Image.LANCZOS) for im in ims]
-    small[0].save(out / f'{name}-loop.webp', save_all=True, append_images=small[1:], duration=125 if ink else 83 if name in LONG else 42, loop=0, quality=70, method=3)
+    small[0].save(out / f'{name}-loop.webp', save_all=True, append_images=small[1:], duration=83 if name in LONG else 42, loop=0, quality=70, method=3)
     step = [float(np.abs(a - b).mean()) for a, b in zip(q[:long], q[1:long] + q[:1])]
     print(name, 'change per frame', round(sum(step[:-1]) / (long - 1), 4), 'at the join', round(step[-1], 4))
 

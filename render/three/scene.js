@@ -7,14 +7,14 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
 const INK = '#14252d', LINEN = '#c4d1d5', PALE = '#d6e0e3', AIR = '#ff5a1f', WATER = '#7d98a1', NIGHT = '#14252d', MOON = '#a9bcc3';
-const FPS = 24, IDLE = 8, TURN = 3, SS = 2, S = 10.2, REST = -2.45, FLY = 2.2;            // S: pixels per metre in the home position, the same as the realistic shots
+const FPS = 24, IDLE = 24, TURN = 3, SS = 2, S = 10.2, REST = -2.45, FLY = 2.2;            // S: pixels per metre in the home position, the same as the realistic shots
 const srgb = (h) => new THREE.Color(h).convertLinearToSRGB();          // colours are written straight to the picture
 const v3 = (x, y, z) => new THREE.Vector3(x, z, -y);                    // Blender axes to three.js axes
 const at = (px, py, y = 0) => v3((px - 999) / S, y, (610 - py) / S);    // a place in the 1600 x 900 home picture
 const rnd = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), seg = (p, a, b) => clamp((p - a) / (b - a));
 const ease = (t) => t * t * (3 - 2 * t), out = (t) => 1 - (1 - t) ** 3, rad = (d) => (d * Math.PI) / 180, many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
-// Idle loops are drawn 8 times a second and repeat every TURN seconds, so everything that sways or slides does it in whole steps per turn.
+// Idle loops are drawn 24 times a second and repeat every TURN seconds, so everything that sways or slides does it in whole steps per turn.
 const W0 = (2 * Math.PI) / TURN, run = (t, rate, period) => (t * Math.sign(rate) * Math.max(1, Math.round((Math.abs(rate) * TURN) / period)) * period) / TURN;
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
