@@ -1,0 +1,38 @@
+name: Recover
+
+# Saves frames from runs that rendered fine but failed while saving. Nothing is rendered here.
+on:
+  push:
+    branches: [main]
+    paths: ['render/recover.json']
+
+permissions: { contents: write, actions: read }
+env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
+
+jobs:
+  list:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs: { runs: '${{ steps.l.outputs.runs }}' }
+    steps:
+      - uses: actions/checkout@v7
+      - id: l
+        run: echo "runs=$(jq -c . render/recover.json)" >> "$GITHUB_OUTPUT"
+  save:
+    needs: list
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    strategy: { fail-fast: false, matrix: { r: '${{ fromJSON(needs.list.outputs.runs) }}' } }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: { path: out, pattern: 'frames-*', merge-multiple: true, run-id: '${{ matrix.r.run }}', github-token: '${{ github.token }}' }
+      - run: |
+          sha=$(gh api "repos/$GH_REPO/actions/runs/${{ matrix.r.run }}" --jq .head_sha)
+          bash render/save.sh out "${{ matrix.r.release }}" "${{ matrix.r.number }}" "$sha"
+      - name: Log machine time that the failed run could not log
+        if: matrix.r.log
+        run: |
+          gh api --paginate "repos/$GH_REPO/actions/runs/${{ matrix.r.run }}/jobs" --jq '.jobs[]' | jq -s . > jobs.json
+          python3 render/hours.py add "hours-${{ matrix.r.number }}-1.csv" ${{ matrix.r.number }} "frames ${{ matrix.r.release }}" jobs.json
+          gh release upload ledger "hours-${{ matrix.r.number }}-1.csv" --clobber

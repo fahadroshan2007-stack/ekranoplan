@@ -1,0 +1,5 @@
+[
+ {"run": 52554359970, "number": 33, "release": "p4-71", "log": false},
+ {"run": 52576349465, "number": 37, "release": "p4-d2", "log": false},
+ {"run": 52576357521, "number": 38, "release": "p4-d3", "log": true}
+]
