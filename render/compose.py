@@ -5,6 +5,7 @@ Reads <renderer>-<shot>-<frame>.png, writes <shot>-<frame>.webp. Every picture d
 """
 import re
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -111,7 +112,7 @@ INK, LINEN = np.array([20, 37, 45], np.float32) / 255, np.array([196, 209, 213],
 
 def old_paper(a, frame, k):
     """A stamped sheet that has been copied too often: grain and a little fading."""
-    return np.clip(a + noise(300 + frame)[..., None] * 0.055 * k - 0.03 * k, 0, 1)
+    return np.clip(a + noise(300 + frame)[..., None] * 0.034 * k - 0.03 * k, 0, 1)
 
 
 def inked(a, frame, k=1.0):
@@ -169,7 +170,7 @@ def shot(name, f):
     if name == 'T2-3':                                                 # the outline is traced over the dock, then the grain clears to linen
         a, b = recon(load('1.3', 0), f), load('paper-top', 0, 'three')
         pen, clear = ease(seg(p, 0.0, 0.62)), ease(seg(p, 0.45, 1))
-        ink = np.clip((grey(b)[..., None] < 0.45).astype(np.float32), 0, 1)
+        ink = np.clip(blur((grey(b) < 0.5).astype(np.float32), 0.9) * 2.6, 0, 1)[..., None]
         x = np.arange(W)[None, :, None]
         drawn = (x > lerp(1500, 500, pen)).astype(np.float32)
         a = a * (1 - ink * drawn) + np.array([1.0, 0.98, 0.92]) * ink * drawn
@@ -193,21 +194,24 @@ def shot(name, f):
     return load(name, f, by)
 
 
-def main(a, b, *want):
+def one(job):
     global src, out
+    src, out, name, f = job
+    try:
+        a = shot(name, f)
+    except FileNotFoundError as e:
+        return print('MISSING', name, f, Path(e.filename).name)
+    Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out / f'{name}-{f:04d}.webp', quality=76, method=4)
+
+
+def main(a, b, *want):
     src, out = Path(a), Path(b)
     out.mkdir(parents=True, exist_ok=True)
     plain = [m.groups() for q in sorted(src.glob('*.png')) if (m := re.match(r'(?:blender|three)-(.+)-(\d{4})\.png$', q.name)) and not m[1].startswith(('paper', 'rest', 'fly', 'spray', '8.3'))]
     made = [('1.2', 0), *(('2.2', f) for f in (6, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (6, 18, 35, 50)), ('T8-9', (0, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
-    for name, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2'] + made):
-        if want and name not in want:
-            continue
-        try:
-            a = shot(name, f)
-        except FileNotFoundError as e:
-            print('MISSING', name, f, Path(e.filename).name)
-            continue
-        Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out / f'{name}-{f:04d}.webp', quality=76, method=5)
+    jobs = [(src, out, n, f) for n, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2'] + made) if not want or n in want]
+    with ProcessPoolExecutor(4) as pool:
+        list(pool.map(one, jobs))
 
 
 if __name__ == '__main__':

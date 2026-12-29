@@ -80,7 +80,7 @@ export const SHOTS: Shot[] = [
     id: 'T2-3', ch: 3, look: 'mix', by: 'three', f: 20, kind: 'transition',
     h: 'The maker', t: '',
     from: 'Straight down, home position', to: 'Same',
-    moves: 'Craft does not move. A pen traces the outline over the real photo while the grain clears to drafting linen.', src: '',
+    moves: 'Craft does not move. A pen traces the outline over the photograph while the grain clears to drafting linen.', src: '',
   },
   // 3 ------------------------------------------------------------------
   {

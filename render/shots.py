@@ -311,13 +311,20 @@ def dock(scene, t, p=1.0):
             q = sqrt((bx - ax) ** 2 + (by - ay) ** 2)
             nx, ny = -(by - ay) / q * 0.6, (bx - ax) / q * 0.6
             slab('Wall', [(ax - nx, ay - ny), (bx - nx, by - ny), (bx + nx, by + ny), (ax + nx, ay + ny)], 0, 3.4, dark)
+    shore = P(others.BASIN)
     r = np.random.default_rng(6)
+    taken = [(sum(c[0] for c in P(s)) / len(s), sum(c[1] for c in P(s)) / len(s), 14) for s in (*others.SHEDS, others.STAGE, others.PIER)]
     for cx, cy, sx, sy, k in ((590, 170, 70, 40, 26), (660, 115, 50, 30, 18), (630, 215, 40, 25, 18), (180, 375, 30, 15, 6), (600, 330, 50, 20, 16)):      # lorries, crates and huts
         for _ in range(k * 3):
             px, py, a, l, w = cx + r.normal() * sx * 0.9, cy + r.normal() * sy * 0.9, radians(-32) + pi / 2 * r.integers(2) + r.normal() * 0.08, r.uniform(2, 11), r.uniform(1.6, 3.5)
             q = others.dock_point(px, py)
             if min(sqrt((q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2) for c in ((0, 0), (20, 0), (-20, 0), (-38, 0), (36, 0))) < 24:
                 continue
+            if others.inside(np.array([[q[0]]]), np.array([[q[1]]]), shore)[0, 0] > -4:      # nor in the water
+                continue
+            if any((q[0] - u) ** 2 + (q[1] - v) ** 2 < (e + l / 2 + 0.8) ** 2 for u, v, e in taken):      # nothing stands on anything else
+                continue
+            taken.append((*q, l / 2))
             slab('Crate', [(q[0] + u * cos(a) - v * sin(a), q[1] + u * sin(a) + v * cos(a)) for u, v in ((-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2))], 0, 2.6 + r.uniform(0, 1.5), [dark, pale, steel][r.integers(3)])
     sea.ocean(scene, 0.12, t, wind=3, centre=(40, 0), tiles=5, detail=12, haze=0)
     craft(scene, REST)
@@ -691,8 +698,8 @@ def s7_4(scene, p, t, more=0.0):
     at = Vector((FANX + off, GY + lerp(0, 0.10, ride), lerp(level + 0.036, axis.z, climb)))
     if ride > 0:
         at = at.lerp(blade + 0.30 * face + Vector((0.02, 0, 0.05)), ride)
-    look = Vector((0, 0, up + 7)).lerp(axis, ease(seg(p, 0.2, 0.45))).lerp(blade, ride)
-    root, parts = craft(scene, up, 0.4, spin=t, front=0.0, cruise=0.0)
+    look = Vector((0, 0, up + 7)).lerp(axis, ease(seg(p, 0.2, 0.45))).lerp(blade, ease(seg(p, 0.48, 0.64)))
+    root, parts = craft(scene, up, 0.0, spin=t, front=0.0, cruise=0.0)          # level: the camera aims at one blade by numbers
     for i in (1, 2, 3, 4):
         build.turn(parts[f'fan_{i}_starboard'], spin + i)
     if p > 0.40:                                                       # swap in the fine blades for the engine it enters
@@ -805,7 +812,7 @@ def s8_3(scene, p, t, more=0.0):
         up, pitch, roll = lerp(lerp(-2.0, -3.0, ease(hit)), -15.5, q), lerp(lerp(1, -0.6, hit), -5.5, q), lerp(lerp(13, 8, ease(hit)), 15, q)
     sea.ocean(scene, 0.5, t, wind=6, centre=(0, 0), tiles=5)
     craft(scene, up, pitch, roll, turning=0)
-    age = (p - 0.27) * 50 / FPS
+    age = (p - 0.27) * 50 / FPS * 1.8
     if 0 < age < 2.4:
         sea.splash(scene, t, age)
     pose(scene, HOME)
@@ -875,7 +882,7 @@ def small_drops(scene):
             ob.data.vertices.foreach_get('co', at)
             ob.data.attributes['size'].data.foreach_get('value', size)
             far = np.linalg.norm(at.reshape(-1, 3) - eye, axis=1)
-            ob.data.attributes['size'].data.foreach_set('value', np.where(far < 1.5, 0, np.minimum(size, 2.4 * far / f)).astype(np.float32))
+            ob.data.attributes['size'].data.foreach_set('value', np.where(far < 1.5, 0, np.minimum(size, 1.1 * far / f)).astype(np.float32))
 
 
 def play(scene, name, f):

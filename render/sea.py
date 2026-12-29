@@ -124,7 +124,14 @@ def facets(n, own, near, waves):
     less.operation, tilt.operation, sum_.operation, unit.operation = 'SUBTRACT', 'MULTIPLY', 'ADD', 'NORMALIZE'
     n.put(less.inputs[0], tex.outputs['Color'])
     less.inputs[1].default_value = (0.5, 0.5, 0.5)
-    n.put(tilt.inputs[0], less.outputs[0])
+    wide, both, half = t.nodes.new('ShaderNodeTexNoise'), t.nodes.new('ShaderNodeVectorMath'), t.nodes.new('ShaderNodeVectorMath')
+    wide.inputs['Scale'].default_value, wide.inputs['Detail'].default_value, wide.inputs['Roughness'].default_value = 0.055, 5, 0.7      # and wide swells that are still bigger than a pixel out there
+    n.put(wide.inputs['Vector'], size.outputs[0])
+    half.operation, half.inputs[1].default_value = 'SUBTRACT', (0.5, 0.5, 0.5)
+    n.put(half.inputs[0], wide.outputs['Color'])
+    n.put(both.inputs[0], less.outputs[0])
+    n.put(both.inputs[1], half.outputs[0])
+    n.put(tilt.inputs[0], both.outputs[0])
     tilt.inputs[1].default_value = (1.3, 0.8, 0.0)
     n.put(sum_.inputs[0], tilt.outputs[0])
     sum_.inputs[1].default_value = (0, 0, 1)
@@ -133,7 +140,7 @@ def facets(n, own, near, waves):
     x, y, _ = n.split(t.nodes.new('ShaderNodeNewGeometry').outputs['Position'])     # fully in place before the modelled waves end, so no line shows
     dx, dy = n.math('SUBTRACT', x, waves[0]), n.math('SUBTRACT', y, waves[1])
     away = n.math('SQRT', n.math('ADD', n.math('MULTIPLY', dx, dx), n.math('MULTIPLY', dy, dy)))
-    n.put(mix.inputs[0], n.math('MAXIMUM', n.ramp(away, waves[2] * 0.40, waves[2] * 0.92), n.ramp(t.nodes.new('ShaderNodeLightPath').outputs['Ray Length'], 450.0, 1500.0)))
+    n.put(mix.inputs[0], n.math('MAXIMUM', n.ramp(away, waves[2] * 0.15, waves[2] * 0.95), n.ramp(t.nodes.new('ShaderNodeLightPath').outputs['Ray Length'], 450.0, 1500.0)))
     n.put(mix.inputs[4], near)
     n.put(mix.inputs[5], unit.outputs[0])
     return mix.outputs[1]
