@@ -267,7 +267,7 @@ export const SHOTS: Shot[] = [
   {
     id: '7.3', ch: 7, look: 'sea', by: 'blender', f: 65,
     h: 'It could not swerve',
-    t: 'An aircraft turns by banking. Bank an ekranoplan too far and a wingtip goes into the sea, so it has to turn wide. At 430 km/h and 10 degrees of bank, our own sum puts a U-turn at about 16.5 km across. Manhattan is 21.6 km long. Mustard describes spotters posted along the route to warn of ships and obstacles.',
+    t: 'An aircraft turns by banking. Bank an ekranoplan too far and a wingtip goes into the sea, so it has to turn wide. At 430 km/h and 10 degrees of bank, our own sum puts a <span style="white-space:nowrap">U-turn</span> at about 16.5 km across. Manhattan is 21.6 km long. Mustard describes spotters posted along the route to warn of ships and obstacles.',
     deep: 'This is our estimate, not a published figure. Turn radius is speed squared, divided by gravity times the tangent of the bank angle. At 430 km/h and 10 degrees that gives about 8.2 km. At that angle the lower wingtip has already dropped 3.3 m, and one source puts the lowest flying height at 4 m.',
     disputes: [{ q: 'How well did it turn?', a: [['Needed enormous distances', M], ['Made sharp turns, inside float touching the water', OMP]] }],
     from: 'Straight down, craft at the home position', to: 'Straight down, from about 25 km up',
