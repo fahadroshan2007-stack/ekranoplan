@@ -19,7 +19,7 @@ h1, h2 { font-stretch: 125%; text-wrap: balance; }
 main { position: relative; z-index: 2; }
 
 .bar { position: fixed; z-index: 6; inset: 0 0 auto 0; padding: 22px var(--x); display: flex; justify-content: space-between; align-items: center; pointer-events: none; font-size: 15px; }
-.bar > * { pointer-events: auto; }
+.bar > * { pointer-events: auto; } .ended .bar { background: var(--ground); padding-block: 14px; }
 .mark { font-weight: 800; font-stretch: 125%; font-size: 22px; text-decoration: none; padding: 4px 0; }
 .tools { display: flex; gap: 22px; } .tools button { padding: 6px 0; border-bottom: 1px solid var(--rule); transition: border-color .2s, translate .25s; }
 .tools button:hover { border-color: var(--ink); translate: 0 -3px; }
@@ -45,7 +45,7 @@ details summary::-webkit-details-marker { display: none; } details summary:hover
 .rail::before { content: ''; position: absolute; inset: 0; background: var(--ground); opacity: .82; } .ended .rail::before { opacity: 1; }
 .rail ol { position: relative; display: grid; grid-template-columns: repeat(11, 1fr); padding: 0; list-style: none; border-top: 2px solid var(--ink); margin-top: 0; }
 .rail a { display: block; padding: 11px 8px 20px 0; font-size: 14px; text-decoration: none; color: var(--soft); white-space: nowrap; transition: translate .25s; }
-.rail a:hover { translate: 0 -4px; color: var(--ink); } .rail a[aria-current] { color: var(--ink); font-weight: 700; }
+.rail a:hover { translate: 0 -4px; color: var(--ink); } .rail a[aria-current] { color: var(--ink); font-weight: 700; } @media (max-width: 1400px) { .rail a { font-size: 12.5px; padding-right: 4px; } }
 .rail svg { position: absolute; bottom: 100%; left: var(--x); width: 74px; height: auto; overflow: visible; margin-bottom: -4px; z-index: 1; pointer-events: none; }
 .rail .now { display: none; }
 
