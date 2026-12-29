@@ -15,7 +15,7 @@ h1, h2 { font-stretch: 125%; text-wrap: balance; }
 .skip { position: fixed; z-index: 20; left: 12px; top: -80px; background: #14252d; color: #fff; padding: 10px 16px; } .skip:focus { top: 12px; }
 #view { position: fixed; inset: 0; z-index: 0; overflow: hidden; } #stage { position: absolute; will-change: transform; } #stage canvas, #stage svg, #lay, #under, #under div { position: absolute; inset: 0; width: 100%; height: 100%; } #under { opacity: 0; } #labpic { opacity: 0; }
 .scrim { position: fixed; inset: 0 auto 0 0; width: 54vw; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(6,22,27,.9) 0%, rgba(6,22,27,.78) 42%, rgba(6,22,27,.32) 72%, transparent); transition: opacity .35s; }
-[data-theme='light'] .scrim { opacity: 0; }
+[data-theme='light'] .scrim { opacity: 0; } .paper { position: fixed; z-index: 1; left: calc(var(--x) - 90px); width: calc(var(--col) + 100px); background: #c4d1d5; filter: blur(24px); opacity: 0; pointer-events: none; }
 main { position: relative; z-index: 2; }
 
 .bar { position: fixed; z-index: 6; inset: 0 0 auto 0; padding: 22px var(--x); display: flex; justify-content: space-between; align-items: center; pointer-events: none; font-size: 15px; }
@@ -75,7 +75,7 @@ details summary::-webkit-details-marker { display: none; } details summary:hover
 
 @media (max-width: 800px) {
   :root { --col: calc(100vw - 40px); --rail: 50px; --pic: 37svh; }
-  #view { height: var(--pic); bottom: auto; } .scrim { display: none; } .grip { height: var(--pic); bottom: auto; }
+  #view { height: var(--pic); bottom: auto; } .scrim { display: none; } .grip { height: var(--pic); bottom: auto; } .paper { display: none; }
   .bar { padding: 8px 20px; } .tools { gap: 14px; font-size: 13px; } [data-theme] .bar { color: #f1f4f0; text-shadow: 0 0 8px #000a; } [data-theme='light'] .bar { color: #14252d; text-shadow: none; }
   .say, .lab .panel { top: calc(var(--pic) + 16px); max-height: calc(100svh - var(--pic) - var(--rail) - 34px); padding-bottom: 14px; overflow: hidden auto; }
   .say h2, .lab h2 { font-size: 25px; margin-bottom: .45em; } .open { height: calc(100svh - 80px); } .open h1 { font-size: 15.2vw; }

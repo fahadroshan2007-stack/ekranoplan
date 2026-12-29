@@ -31,7 +31,7 @@ rail.innerHTML = `<svg viewBox="0 -2 92 25" aria-hidden="true"><g transform="mat
 const glyph = $<SVGElement>('svg', rail), links = [...rail.querySelectorAll('a')], pick = $<HTMLSelectElement>('select', rail), nowText = $<HTMLElement>('.now span', rail);
 
 // ---- picture -------------------------------------------------------------------------
-const view = $<HTMLElement>('#view'), stage = $<HTMLElement>('#stage'), open = $<HTMLElement>('.open'), scrim = $<HTMLElement>('.scrim');
+const view = $<HTMLElement>('#view'), stage = $<HTMLElement>('#stage'), open = $<HTMLElement>('.open'), scrim = $<HTMLElement>('.scrim'), paper = $<HTMLElement>('.paper');
 const film = new Film(stage, $('#pic'), $('#lay'), $('#under'), $('#under canvas'), $('#under div'));
 const lab = new Lab($('#labpic'), $('#top')), labRest = RESTS.length - 1;
 const TOTAL = END.at(-1)! * PX;
@@ -83,6 +83,8 @@ function tick(now: number, run = true) {
     const v = seen[j], n = film.still ? o : Math.abs(o - v) < 0.004 ? o : v + (o - v) * (1 - Math.exp(-dt / 110)); if (n === v && n === 0) return; seen[j] = n; el.style.opacity = String(n || 0); el.classList.toggle('on', n > 0.4);
     const b = bodies[j]; if (b) b.style.opacity = String(j === rest.i && dir > 0 && !film.still ? seg(q, 0.4, 0.65) : 1);
   });
+  // on the light pages the drawing is softened behind the words
+  const k = seen.reduce((a, v, j) => (v > seen[a] ? j : a), 0), po = theme === 'light' && !ended ? seen[k] * 0.92 : 0; paper.style.opacity = String(po); if (po) { const r = says[k]; paper.style.top = `${r.offsetTop - 30}px`; paper.style.height = `${r.offsetHeight + 60}px`; }
   open.style.opacity = String(film.still ? (rest.open ? 1 : 0) : 1 - seg(h, 1, 12)); scrim.style.opacity = rest.open && h < 1 ? '0' : '';
   // Inspect
   const near = film.goal >= labRest - 2, want = inLab && !ended ? 1 : 0; lab.still = film.still; lab.tick(dt, near, inLab); labO = film.still ? want : clamp(labO + Math.sign(want - labO) * Math.min(Math.abs(want - labO), dt / 450));

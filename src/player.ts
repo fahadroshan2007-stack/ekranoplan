@@ -40,9 +40,10 @@ export class Pictures {
     let opening = 0; for (const k of soon) { if (this.open.has(k)) continue; const f = this.files.get(k); if (f && !this.busy.has(`o${k}`)) { if (++opening > 6) break; this.decode(k, f); } }
     this.fetchMore();
   }
+  private opening = 0;
   private decode(k: string, f: Blob) {
-    if (this.busy.size > 24) return; this.busy.add(`o${k}`);
-    createImageBitmap(f).then((b) => { this.open.get(k)?.close(); this.open.set(k, b); }, () => { this.failed++; }).finally(() => this.busy.delete(`o${k}`));
+    if (this.opening >= 12) return; this.opening++; this.busy.add(`o${k}`);      // failed downloads must never hold up pictures that are already here
+    createImageBitmap(f).then((b) => { this.open.get(k)?.close(); this.open.set(k, b); }, () => { this.failed++; }).finally(() => { this.opening--; this.busy.delete(`o${k}`); });
   }
   private loading = 0;
   private fetchMore() {
