@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['render/km/**', 'render/model_check.py', '.github/workflows/model.yml', '.github/actions/blender/**']
+    paths: ['render/km/**', 'render/model_check.py', 'render/match.json', '.github/workflows/model.yml', '.github/actions/blender/**']
 
 concurrency: { group: render, cancel-in-progress: false }
 permissions: { contents: read }
@@ -30,7 +30,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        view: [side, front, top, harbour-1979, head-on, from-behind, bow, three-quarter, glb]
+        view: [front, harbour-1979, three-quarter, side, front-photo, bow-photo, flight-02, flight-04, flight-07, mustard-front, mustard-below, mustard-quarter, glb]
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/blender

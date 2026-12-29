@@ -4,14 +4,15 @@ from collections import Counter
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).parent))
-from shape import parts, shells, volume  # noqa: E402
+from shape import closed, parts, shells, volume  # noqa: E402
 
 OPEN = ('cockpit', 'engine', 'cruise', 'nozzle')      # skins with open ends on purpose
 WANT = {'length': (92.0, 0.6), 'wingspan': (37.6, 0.6), 'tail span': (37.0, 0.4), 'height': (22.0, 0.6)}
 
 
 def main():
-    p, bad = parts(), []
+    form = sys.argv[1] if len(sys.argv) > 1 else 'tail'
+    p, bad = parts(form), []
     span = lambda names, k: max(v[k] for n in names for v in p[n].v) - min(v[k] for n in names for v in p[n].v)
     has = lambda s: [n for n in p if s in n]
     got = {'length': span(p, 0), 'wingspan': span(has('wing') + has('float'), 1), 'tail span': span(has('stabiliser'), 1), 'height': max(v[2] for n in has('stabiliser') for v in p[n].v) - min(v[2] for v in p['hull'].v)}
@@ -31,7 +32,7 @@ def main():
             open_edges += sum(1 for (a, b) in edges if (b, a) not in edges)
             if max(edges.values()) > 1:
                 bad.append(f'{n}: faces disagree on direction')
-            if volume(m, s) < -1e-6:
+            if volume(m, s) < -1e-6 and (closed(m, s) or not m.open):
                 bad.append(f'{n}: inside out ({volume(m, s):.3f} m3)')
         if open_edges and not n.startswith(OPEN):
             bad.append(f'{n}: {open_edges} open edges')

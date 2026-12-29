@@ -9,7 +9,7 @@ from math import radians
 from pathlib import Path
 
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 
 sys.path.insert(0, str(Path(__file__).parent / 'km'))
 import build  # noqa: E402
@@ -28,7 +28,9 @@ PHOTO = {
     'bow': ((74, 24, 7.5), (30, 0, 6.2), 50),
     'three-quarter': ((92, -74, 20), (-2, 0, 7.5), 46),
 }
-VIEWS = [*FLAT, *PHOTO, 'glb']
+# cameras worked out from the photographs and from Mustard's film, for side by side checks
+MATCH = json.loads((Path(__file__).parent / 'match.json').read_text())
+VIEWS = [*FLAT, *PHOTO, *MATCH, 'glb']
 
 
 def world(scene, colour, strength):
@@ -60,7 +62,7 @@ def look(cam, at, toward, up='Y'):
 def main(view, out):
     start = time.time()
     scene = build.fresh()
-    root, parts = build.km()
+    root, parts = build.km(form='mast' if view == 'harbour-1979' else 'tail', harbour=view in ('front-photo', 'bow-photo'))
     out.mkdir(parents=True, exist_ok=True)
     if view == 'glb':
         bpy.ops.export_scene.gltf(filepath=str(out / 'km.glb'), export_format='GLB', export_yup=True, export_extras=True)
@@ -89,12 +91,20 @@ def main(view, out):
             world(scene, (0.75, 0.8, 0.82, 1), 0.7)
             sun(scene, (-0.4, 0.6, -1) if view != 'front' else (-1, 0.5, -0.8), 2.6, 5)
         else:
-            at, target, lens = PHOTO[view]
-            look(cam, at, Vector(target) - Vector(at))
-            cam.data.lens = lens
-            world(scene, (0.55, 0.68, 0.78, 1), 0.8)
-            sun(scene, (-0.55, 0.5, -0.75), 3.4, 1.5)
-            bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, 1.3))
+            if view in MATCH:
+                k = MATCH[view]
+                f, up = Vector(k['look']), Vector(k['up'])
+                cam.matrix_world = Matrix((f.cross(up), up, -f)).transposed().to_4x4()
+                cam.location, cam.data.lens = k['at'], k['lens']
+                cam.data.sensor_fit = 'HORIZONTAL'
+                r.resolution_x, r.resolution_y = 1500, round(1500 * k['size'][1] / k['size'][0])
+            else:
+                at, target, lens = PHOTO[view]
+                look(cam, at, Vector(target) - Vector(at))
+                cam.data.lens = lens
+            world(scene, (0.62, 0.70, 0.78, 1), 0.85)
+            sun(scene, (-0.55, 0.55, -0.7), 3.6, 1.5)
+            bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, 1.3 if 'photo' in view or view in PHOTO else -2.5))
             sea = build.Nodes('sea')
             pos = sea.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
             h = sea.math('ADD', sea.noise(pos, 0.25, 6.0), sea.math('MULTIPLY', sea.noise(pos, 1.6, 4.0), 0.3))

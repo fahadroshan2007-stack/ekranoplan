@@ -92,27 +92,47 @@ def rgb(h):
     return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c) + (1.0,)
 
 
+def digits(n, x, y, z):
+    """The number 04 on both sides of the fin, built from plain boxes. Reads the right way round on each side."""
+    u = n.math('MULTIPLY', n.math('SUBTRACT', x, shape.LENGTH / 2 - 74.0), n.math('SUBTRACT', 0.0, n.math('SIGN', y)))
+    v = n.math('SUBTRACT', z, 8.25)
+    box = lambda a, b, c, d: n.math('MULTIPLY', n.band(u, a, b, 0.02), n.band(v, c, d, 0.02))
+    zero = n.math('SUBTRACT', box(-2.05, -0.18, -0.85, 0.85), box(-1.38, -0.85, -0.42, 0.42))
+    four = n.math('MAXIMUM', box(1.15, 1.72, -0.85, 0.85), n.math('MAXIMUM', box(0.18, 2.05, -0.42, -0.02), box(0.30, 0.82, -0.1, 0.85)))
+    return n.math('MAXIMUM', zero, four)
+
+
 def paint(name='paint'):
     n = Nodes(name)
     rest = n.attr('rest', 'Vector')
     x, y, z = n.split(rest)
-    belt = n.attr('belt')
+    blue, red, sea = n.attr('blue'), n.attr('red'), n.attr('sea')
     seams = 0.0
-    for v, step in ((x, 2.3), (n.math('ADD', y, n.math('MULTIPLY', z, 0.0)), 1.85)):      # panel joints
-        d = n.math('ABSOLUTE', n.math('SUBTRACT', n.math('FRACT', n.math('ADD', n.math('DIVIDE', v, step), 200.5)), 0.5))
-        seams = n.math('MAXIMUM', seams, n.ramp(d, 0.0, 0.03 / step, 1.0, 0.0))
-    streaks = n.noise(rest, 1.0, 6.0, (0.12, 1.4, 1.1))
-    patches = n.noise(rest, 0.55, 5.0)
+    for v, step in ((x, 2.3), (z, 1.7)):                                # panel joints
+        d = n.math('ABSOLUTE', n.math('SUBTRACT', n.math('FRACT', n.math('ADD', n.math('DIVIDE', v, step), 200.37)), 0.5))
+        seams = n.math('MAXIMUM', seams, n.ramp(d, 0.0, 0.02 / step, 1.0, 0.0))
+    streaks = n.noise(rest, 1.0, 7.0, (0.10, 1.3, 1.6))                # grime drawn backwards by the airflow
+    runs = n.noise(rest, 1.0, 6.0, (2.6, 2.6, 0.16))                   # rain and rust running down
+    patches = n.noise(rest, 0.45, 6.0)
+    fine = n.noise(rest, 6.0, 5.0)
+    c = n.mix(n.ramp(patches, 0.32, 0.68), rgb('#94938f'), rgb('#b9b6b1'))
+    c = n.mix(n.math('MULTIPLY', n.ramp(streaks, 0.42, 0.72), 0.55), c, rgb('#7f7b75'))
+    c = n.mix(n.math('MULTIPLY', n.ramp(fine, 0.5, 0.8), 0.25), c, rgb('#cbc8c2'))
+    teal = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#4d6a6c'), rgb('#6f8c8b'))
+    c = n.mix(n.ramp(sea, 0.012, -0.012), c, teal)
+    white = rgb('#dcdad4')
+    c = n.mix(n.band(red, -1.0, 1.0, 0.06), c, white)
+    c = n.mix(n.band(red, -0.52, 0.52, 0.06), c, rgb('#95453a'))
+    c = n.mix(n.band(blue, -1.0, 1.0, 0.05), c, white)
+    c = n.mix(n.band(blue, -0.66, 0.66, 0.05), c, rgb('#3c66a0'))
+    if name == 'fin':
+        c = n.mix(digits(n, x, y, z), c, white)
+    c = n.mix(n.math('MULTIPLY', n.ramp(runs, 0.52, 0.80), 0.42), c, rgb('#5e5850'))
+    c = n.mix(n.math('MULTIPLY', seams, 0.32), c, rgb('#4a4a48'))
     dirt = n.math('MULTIPLY', n.ramp(streaks, 0.45, 0.75), n.ramp(patches, 0.35, 0.7))
-    c = n.mix(patches, rgb('#c9ced0'), rgb('#dfe3e3'))
-    stripe = n.math('MAXIMUM', n.band(belt, 1.15, 1.95), n.band(belt, 0.72, 0.86))
-    c = n.mix(stripe, c, rgb('#4f7f9d'))
-    c = n.mix(n.ramp(belt, 0.02, -0.02), c, rgb('#33424a'))
-    c = n.mix(n.math('MULTIPLY', dirt, 0.42), c, rgb('#7d7d74'))
-    c = n.mix(n.math('MULTIPLY', seams, 0.45), c, rgb('#4a5356'))
-    rough = n.math('ADD', 0.34, n.math('MULTIPLY', n.math('ADD', dirt, streaks), 0.16))
-    ripple = n.math('ADD', n.math('MULTIPLY', seams, -1.0), n.math('MULTIPLY', n.noise(rest, 1.3, 2.0), 0.35))
-    n.set(Base_Color=c, Roughness=rough, Coat_Weight=0.18, Coat_Roughness=0.22, Normal=n.bump(ripple, 0.35, 0.012))
+    rough = n.math('ADD', 0.36, n.math('MULTIPLY', n.math('ADD', dirt, runs), 0.18))
+    ripple = n.math('ADD', n.math('MULTIPLY', seams, -1.0), n.math('MULTIPLY', n.noise(rest, 1.3, 2.0), 0.4))
+    n.set(Base_Color=c, Roughness=rough, Metallic=0.25, Normal=n.bump(ripple, 0.4, 0.014))
     return n.mat
 
 
@@ -126,12 +146,22 @@ def simple(name, colour, rough, metal=0.0, **kw):
 
 
 def materials():
-    return {'paint': paint(), 'fin': paint('fin'), 'glass': simple('glass', '#0b1418', 0.06, Coat_Weight=0.6), 'frame': simple('frame', '#aeb6b8', 0.45),
-            'duct': simple('duct', '#252b2e', 0.55), 'lip': simple('lip', '#b9bfc1', 0.28, 0.9), 'metal': simple('metal', '#8f979b', 0.26, 1.0),
-            'heat': simple('heat', '#6e625a', 0.42, 0.95), 'radome': simple('radome', '#e4e5e0', 0.5), 'dark': simple('dark', '#2c3336', 0.5)}
+    return {'paint': paint(), 'fin': paint('fin'), 'glass': simple('glass', '#101d2c', 0.05, Coat_Weight=0.7), 'frame': simple('frame', '#c2c1bc', 0.45),
+            'duct': simple('duct', '#252b2e', 0.55), 'lip': simple('lip', '#bfc0be', 0.30, 0.9), 'metal': simple('metal', '#8f979b', 0.26, 1.0),
+            'heat': simple('heat', '#6e625a', 0.42, 0.95), 'radome': simple('radome', '#e4e5e0', 0.5), 'dark': simple('dark', '#2c3336', 0.5), 'red': simple('red', '#a3222b', 0.7)}
 
 
 # ---------------------------------------------------------------- objects
+def marks(name):
+    """How far a point is from each painted line. Parts without stripes stay far from all of them."""
+    s, far = shape, lambda x, z: 9.0
+    if name.startswith(('hull', 'rudder')):
+        return {'blue': lambda x, z: (z - s.blue_mid(x)) / s.blue_half(x), 'red': lambda x, z: (z - s.red_mid(x)) / s.RED_HALF, 'sea': lambda x, z: z - s.sea_line(x)}
+    if name.startswith('float'):
+        return {'blue': far, 'red': lambda x, z: (z - s.float_red(x)) / 0.13, 'sea': lambda x, z: z - s.float_red(x) + 0.13}
+    return {'blue': far, 'red': far, 'sea': far}
+
+
 def add(name, m, mats, group):
     o = Vector(m.pivot or (0, 0, 0))
     me = bpy.data.meshes.new(name)
@@ -147,8 +177,8 @@ def add(name, m, mats, group):
             e.use_edge_sharp = True
     rest = me.attributes.new('rest', 'FLOAT_VECTOR', 'POINT')          # paint sticks to parts when they move
     rest.data.foreach_set('vector', [c for v in m.v for c in v])
-    belt = me.attributes.new('belt', 'FLOAT', 'POINT')                 # metres above the chine, hull only
-    belt.data.foreach_set('value', [v[2] - shape.chine(shape.LENGTH / 2 - v[0]) if name == 'hull' else 9.0 for v in m.v])
+    for key, f in marks(name).items():                                 # stripes: distance from each line, in half widths
+        me.attributes.new(key, 'FLOAT', 'POINT').data.foreach_set('value', [f(shape.LENGTH / 2 - v[0], v[2]) for v in m.v])
     me.validate()
     ob = bpy.data.objects.new(name, me)
     ob.location = o
@@ -158,16 +188,17 @@ def add(name, m, mats, group):
     return ob
 
 
-def km(covers=True):
-    """Build the craft. Returns its parts by name, all under one empty called KM."""
+def km(covers=True, form='tail', harbour=False):
+    """Build the craft. Returns its parts by name, all under one empty called KM.
+    covers: spray deflectors. form: cruise engines on the 'tail' or on the 'mast'. harbour: red covers in the front intakes."""
     group = bpy.data.collections.new('KM')
     bpy.context.scene.collection.children.link(group)
     mats = materials()
     root = bpy.data.objects.new('KM', None)
     group.objects.link(root)
     obs = {}
-    for name, m in shape.parts().items():
-        if 'cover' in name and not covers:
+    for name, m in shape.parts(form).items():
+        if ('cover' in name and not covers) or ('plug' in name and not harbour):
             continue
         obs[name] = add(name, m, mats, group)
         obs[name].parent = root
