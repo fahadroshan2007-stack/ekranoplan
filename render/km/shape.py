@@ -122,7 +122,7 @@ foot = curve([(0, 0.03), (1.0, 0.13), (2.5, 0.60), (4, 1.10), (6, 1.52), (8, 1.9
 half = curve([(0, 0.04), (0.5, 0.22), (1.55, 0.52), (3, 0.93), (5, 1.44), (7.5, 1.95), (10, 2.32), (12.6, 2.5), (16, 2.53), (40, 2.5), (46, 2.35), (55, 2.0), (63, 1.55), (69.6, 1.15), (74.4, 0.8)])   # half width at the widest
 level = curve([(0, 4.17), (3, 4.2), (7.5, 4.2), (10, 4.0), (14, 3.3), (18, 2.42), (74.4, 2.35)])     # height of the widest line
 square = curve([(0, 2.0), (8, 2.1), (12, 2.4), (18, 3.2), (48, 3.2), (58, 2.5), (66, 2.0), (74.4, 1.9)])   # 2 is round, higher is boxier
-rail_out = curve([(0.9, 0.12), (1.4, 0.30), (2.5, 0.72), (4, 1.41), (6, 1.80), (8, 2.15), (10, 2.45), (12.5, 2.66), (15, 2.78), (17.6, 2.80)])
+rail_out = curve([(0.72, 0.01), (0.80, 0.09), (0.95, 0.17), (1.4, 0.34), (2.5, 0.78), (4, 1.41), (6, 1.80), (8, 2.13), (10, 2.40), (12.5, 2.58), (15, 2.68), (17.6, 2.70)])   # the two sides meet ahead of the stem
 SLOPE = 1.057                                      # the rudder hinge leans aft by this much per metre up
 
 
@@ -207,7 +207,7 @@ def hull():
         return 'fin' if p[2] > 7.3 and p[0] > 58 else 'paint'
     m.loft(rings, sharp=(0, nb, k - nb), sharp_rings=(first_aft - 1, first_aft), pick=pick)
     for s in (1, -1):
-        plate(m, s, [(x, foot(x) - 0.12, rail_out(x), chine(x) + 0.13, chine(x) + 0.03, 0.045) for x in [0.95, 1.1, 1.3, 1.6, 2] + spread(2.5, 17.6, 50)])
+        plate(m, s, [(x, max(0, min(foot(x) - 0.12, rail_out(x) - 0.01)), rail_out(x), chine(x) + 0.13 * min(1, x / 2), chine(x) + 0.03, 0.045) for x in [0.72, 0.76, 0.80, 0.86, 0.95, 1.1, 1.3, 1.6, 2] + spread(2.5, 17.6, 50)])
         plate(m, s, [(x, foot(x) - 0.1, foot(x) + 0.30 * min(1, (x - 15.4) * 1.5 + 0.05, (23.2 - x) * 1.5 + 0.05), chine(x) + 0.42, chine(x) + 0.38, 0.05) for x in spread(15.4, 23.2, 24)])
         plate(m, s, [(x, foot(x) - 0.2, foot(x) + 0.75 * min(1, (x - 40.3) / 1.2 + 0.05, (52 - x) / 1.2 + 0.05), 4.25, 4.2, 0.5) for x in spread(40.3, 52, 24)])
     for x in (30.3, 36.5):
@@ -221,7 +221,7 @@ def plate(m, s, rows):
     for x, a, b, za, zb, t in rows:
         r = [(x, s * a, za), (x, s * b, zb), (x, s * b, zb - t), (x, s * a, za - t - 0.05)]
         rings.append(r if s > 0 else r[::-1])
-    m.loft(rings, sharp=(0, 1, 2, 3))
+    m.loft(rings, 'rail', sharp=(0, 1, 2, 3))
 
 
 def dome(m, x, y, z, rx, ry, h, mat='paint', n=24, k=7):
@@ -298,8 +298,8 @@ def cockpit():
         # roof slice with the small window in it
         a, b, c, d = head[1], head[2], brow[2], brow[1]
         mid = lambda p, q, t: tuple(lerp(u, v, t) for u, v in zip(p, q))
-        tri = [mid(a, d, 0.10), mid(b, c, 0.12), d]
-        for p, glass in ((tri, True), ([a, b, mid(b, c, 0.12), mid(a, d, 0.10)], False), ([d, mid(b, c, 0.12), c], False)):
+        tri = [mid(a, d, 0.07), mid(b, c, 0.05), d]
+        for p, glass in ((tri, True), ([a, b, mid(b, c, 0.05), mid(a, d, 0.07)], False), ([d, mid(b, c, 0.05), c], False), ([sill[3], brow[3], head[3]], False)):
             p = [(x, s * y, z) for x, y, z in p]
             if s < 0:
                 p = p[::-1]
