@@ -125,7 +125,7 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, 
       x, y      where the hull meets the water (metres from the craft's origin), run: length of hull that hits at once
       out       side it is thrown to, 1 or -1. speed: metres a second of the fastest water. rise: angle above the water, degrees
       power     function of the times, 0 (clear of the water) to 1 (a full hit)
-    Returns the density, the first cell, the cell size and the loose drops as (x, y, z). None if the craft is clear of the water.
+    Returns the density, the first cell, the cell size and the loose drops as (x, y, z, radius). None if the craft is clear of the water.
     """
     first, last = int(np.ceil((now - life) / step_t)), int(np.floor(now / step_t))
     ks = np.arange(first, last + 1)
@@ -154,7 +154,7 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, 
         mist = kind < 0.22
         drag = np.where(mist, 1.5, 0.35)
         go = (1 - np.exp(-drag * a)) / drag
-        wide = 0.07 + np.where(mist, 0.95, 0.20) * a * (0.35 + 0.65 * slow)
+        wide = 0.07 + np.where(mist, 0.95, 0.25) * a * (0.35 + 0.65 * slow)
         bell = lambda g: np.log(np.clip(g, 1e-3, 1 - 1e-3) / (1 - np.clip(g, 1e-3, 1 - 1e-3))) * 0.55
         carried = q.get('carry', 0.12) * q['speed'] * slow
         x = q['x'] - q.get('run', 4) * r[:, 4:5] - (slid_now - slid[rows])[:, None] + (v * np.cos(lift) * np.sin(fan) + carried) * go + bell(g1) * wide
@@ -169,8 +169,9 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, 
             down = ~up & (a > 0.3)
             pts.append(np.stack([x[down] + 2.2 * bell(g1)[down] * 0.5, y[down] + 2.2 * bell(g2)[down] * 0.5, 0.35 * g3[down]], 1))
             weight.append(foam * w[down])
-        loose = up & ~mist & (slow > 0.7) & (z > 0.1)
-        drops.append(np.stack([x[loose], y[loose], z[loose]], 1))
+        pick, big = g1 * 7919 % 1, g2 * 6007 % 1                       # fixed for each drop, so none of them flickers
+        loose = up & ~mist & (slow > 0.65) & (z > 0.1) & (pick < 0.40 * np.minimum(1, 1.6 * w))
+        drops.append(np.stack([x[loose], y[loose], z[loose], 0.016 + 0.065 * big[loose] ** 3], 1))
     if not pts or sum(len(q) for q in pts) < 50:
         return None
     p, w = np.concatenate(pts), np.concatenate(weight)
@@ -183,7 +184,7 @@ def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=8, 
     cells = [lo[k] + np.arange(shape[k]) * voxel for k in range(3)]
     torn = look(raw(3, 3.0), cells[0] + slid_now, cells[1], cells[2], 11.0) + 0.6 * look(raw(2, 3.6), cells[0] + slid_now, cells[1], cells[2], 5.0)
     d = d * np.exp(1.1 * torn) * step(cells[2], -0.5, 0.15)
-    d = 0.95 * (1 - np.exp(-np.maximum(d - 0.12, 0) * 0.30))           # thin haze is dropped, so the edges stay those of water
+    d = 0.95 * (1 - np.exp(-np.maximum(d - 0.18, 0) * 0.30))           # thin haze is dropped, so the edges stay those of water
     d[d < 0.012] = 0
     return d.astype(np.float32), tuple(float(v) for v in lo), voxel, np.concatenate(drops)
 

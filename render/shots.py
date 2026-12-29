@@ -1026,7 +1026,7 @@ def haze(n, far):
 def s8_3(scene, p, t, more=0.0):
     """Nose too high, a stall to the left, a hard landing at speed, then about a week afloat, a little lower every day."""
     light(scene, 0.75, -60)
-    n, rate = 62, 2.0                                                  # the fall and the splash play faster than life, then a week goes by
+    n, rate = 62, 2.4                                                  # the fall and the splash play faster than life, then a week goes by
     fall, q = seg(p, 0, 0.19), ease(seg(p, 0.52, 1))
     now = (p * n / FPS + more) * rate
     struck = 0.175 * n / FPS * rate

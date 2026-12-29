@@ -395,17 +395,15 @@ def water_drops():
     return m or Nodes('drops').set(Base_Color=(0.9, 0.95, 0.96, 1), Roughness=0.15).mat
 
 
-def splash(scene, now, gone, sources, level=0.0, drops=170000, voxel=0.22, thickness=3.4, **more):
+def splash(scene, now, gone, sources, level=0.0, voxel=0.22, thickness=3.4, **more):
     """Water thrown up by the hull and floats: see wake.thrown."""
     got = trails.thrown(now, gone, sources, voxel=voxel, **more)
     if not got:
         return
     d, at, v, loose = got
     fog(scene, 'splash', now, d, at, v, level, thickness)
-    r = np.random.default_rng(5)
-    loose = loose[r.choice(len(loose), min(drops, len(loose)), replace=False)]
-    size = 0.018 + 0.065 * r.random(len(loose)) ** 3
-    spray(scene, [([], [(float(p[0]), float(p[1]), float(p[2]) + level, float(q), 1.0) for p, q in zip(loose, size)])])
+    print('DROPS', len(loose))
+    points(scene, 'splash drops', [(float(x), float(y), float(z) + level, float(q), 1.0) for x, y, z, q in loose], water_drops())
 
 
 EYE = []                                                              # (place, radius): spray is thinned out around the camera, so flying through it never blanks the picture
