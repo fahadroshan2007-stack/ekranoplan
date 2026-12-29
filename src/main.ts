@@ -1,7 +1,7 @@
 import './style.css';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
-import { CHAPTERS, PARTS, SHOTS, SOURCES, type Shot } from './shots.ts';
+import { CHAPTERS, FILM, PARTS, SHOTS, SOURCES, type Shot } from './shots.ts';
 import { CLOSE, SCENES, WHOLE, inspect, setPhoto, type InspectState, type View } from './sketch/scenes';
 import { initTiles, clamp, seg, labels } from './sketch/kit';
 import { live, type Part } from './sketch/km';
@@ -31,7 +31,8 @@ const secs = [...story.querySelectorAll<HTMLElement>('.stop')], says = secs.map(
 $('#sources').innerHTML = `<div><h2>Sources and arguments</h2><p>Every number on this site has a source. Where sources disagree we show both, name both, and leave the choice to you.</p></div>
 <div><h3>Where the sources disagree</h3><ul>${SHOTS.flatMap((s) => s.disputes ?? []).map((d) => `<li><strong>${d.q}</strong><p>${d.a.map(([v, w]) => `${v} (${w})`).join('. ')}.</p></li>`).join('')}</ul>
 <h3>Sources</h3><ul>${SOURCES.map(([n, u]) => `<li><a href="${u}">${n}</a></li>`).join('')}</ul>
-<h3>Picture and sound credits</h3><p>Satellite photograph of Kaspiysk, 19 March 1968: National Reconnaissance Office, public domain. Rotated and cropped. All other pictures are drawn for this site. Sound credits will be listed here in phase 5.</p></div>`;
+<h3>Picture and sound credits</h3><p>Satellite photograph of Kaspiysk, 19 March 1968: National Reconnaissance Office, public domain. Rotated and cropped. All other pictures are drawn for this site. Sound credits will be listed here in phase 5.</p></div>
+<div class="film"><h3>${FILM.h}</h3><p class="name"><a href="${FILM.url}">${FILM.name}</a></p><p>${FILM.by}. ${FILM.t}</p></div>`;
 
 // ---- chapter rail ------------------------------------------------------------------
 const rail = $<HTMLElement>('.rail');

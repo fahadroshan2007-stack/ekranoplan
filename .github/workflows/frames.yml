@@ -6,7 +6,7 @@ on:
     branches: [main]
     paths: ['render/queue.json']
 
-concurrency: { group: render, cancel-in-progress: false }
+# Batches overlap, so machines freed by one batch start on the next. Only two pushes to the same release wait for each other.
 permissions: { contents: read }
 env: { GH_TOKEN: '${{ github.token }}', GH_REPO: '${{ github.repository }}' }
 
@@ -18,8 +18,9 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - run: |
-          gh release download ledger -p hours.csv || echo "No hours logged yet"
-          python3 render/hours.py check hours.csv
+          gh release download ledger -p 'hours*.csv' || echo "No hours logged yet"
+          cat hours*.csv > all.csv 2>/dev/null || true
+          python3 render/hours.py check all.csv "$(jq -r '.reserved // 0' render/queue.json)"
       - id: q
         run: |
           for k in jobs release keep; do echo "$k=$(jq -c -r ".$k" render/queue.json)" >> "$GITHUB_OUTPUT"; done
@@ -36,7 +37,6 @@ jobs:
     timeout-minutes: 340
     strategy:
       fail-fast: false
-      max-parallel: 18
       matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' }
     env:
       BY: ${{ matrix.job.by }}
@@ -95,9 +95,9 @@ jobs:
         run: |
           gh api --paginate "repos/$GH_REPO/actions/runs/${{ github.run_id }}/jobs" --jq '.jobs[]' | jq -s . > jobs.json
           gh release view ledger >/dev/null 2>&1 || gh release create ledger --prerelease --target "$GITHUB_SHA" --title "Machine hours" --notes "Render time used so far."
-          gh release download ledger -p hours.csv || true
-          python3 render/hours.py add hours.csv ${{ github.run_number }} "frames $RELEASE" jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
-          gh release upload ledger hours.csv --clobber
+          mine="hours-${{ github.run_number }}-${{ github.run_attempt }}.csv"          # one file per run, so batches finishing together cannot overwrite each other
+          python3 render/hours.py add "$mine" ${{ github.run_number }} "frames $RELEASE" jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload ledger "$mine" --clobber
       - name: Save the frames
         run: |
           gh release view "$RELEASE" >/dev/null 2>&1 || gh release create "$RELEASE" --prerelease --target "$GITHUB_SHA" --title "$RELEASE" --notes "Rendered frames."

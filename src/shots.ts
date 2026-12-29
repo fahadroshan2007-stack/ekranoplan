@@ -409,6 +409,13 @@ export const PARTS: Record<string, { name: string; t: string }> = {
   elevators: { name: 'Elevators', t: 'Hinged along the back of the stabiliser. Too much of this control on take-off led to the loss in 1980.' },
 };
 
+// The film gets its own block at the very end of the page.
+export const FILM = {
+  h: 'Major reference: Mustard',
+  name: 'What Happened To Giant Ekranoplans?', by: 'Mustard on YouTube', url: 'https://www.youtube.com/watch?v=yVdH_dYlVB8',
+  t: 'This film was a major reference for the site. Much of the 3D model was worked out from screenshots of it, including the colours, the paint layout and the engine intakes, and then checked against old photographs of the KM. It is also one of the main sources for the story.',
+};
+
 export const SOURCES = [
   ['Wikipedia, Caspian Sea Monster', 'https://en.wikipedia.org/wiki/Caspian_Sea_Monster'],
   ['Wikipedia, Lun-class ekranoplan', 'https://en.wikipedia.org/wiki/Lun-class_ekranoplan'],

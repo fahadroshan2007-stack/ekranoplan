@@ -19,8 +19,9 @@ jobs:
       - uses: actions/checkout@v7
       - name: Stop if the hour cap is reached
         run: |
-          gh release download ledger -p hours.csv || echo "No hours logged yet"
-          python3 render/hours.py check hours.csv
+          gh release download ledger -p 'hours*.csv' || echo "No hours logged yet"
+          cat hours*.csv > all.csv 2>/dev/null || true
+          python3 render/hours.py check all.csv
       - run: python3 render/km/check.py
       - id: v
         run: echo "views=$(jq -c . render/views.json)" >> "$GITHUB_OUTPUT"
@@ -64,9 +65,9 @@ jobs:
         run: |
           gh api --paginate "repos/$GH_REPO/actions/runs/${{ github.run_id }}/jobs" --jq '.jobs[]' | jq -s . > jobs.json
           gh release view ledger >/dev/null 2>&1 || gh release create ledger --prerelease --target "$GITHUB_SHA" --title "Machine hours" --notes "Render time used so far."
-          gh release download ledger -p hours.csv || true
-          python3 render/hours.py add hours.csv ${{ github.run_number }} model jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
-          gh release upload ledger hours.csv --clobber
+          mine="hours-${{ github.run_number }}-${{ github.run_attempt }}-model.csv"
+          python3 render/hours.py add "$mine" ${{ github.run_number }} model jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
+          gh release upload ledger "$mine" --clobber
       - name: Save the pictures
         run: |
           gh release view model-check >/dev/null 2>&1 || gh release create model-check --prerelease --target "$GITHUB_SHA" --title "Model check" --notes "Latest check pictures of the KM model."

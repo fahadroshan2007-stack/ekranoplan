@@ -1,6 +1,6 @@
 """Adds up machine time. The brief caps rendering at 150 hours and asks for a warning at 100.
 
-python render/hours.py check hours.csv
+python render/hours.py check hours.csv [hours other batches are still using, plus this one]
 python render/hours.py add hours.csv <run number> <workflow> <jobs.json>
 """
 import csv
@@ -32,6 +32,9 @@ def main(mode, name, *rest):
         print(f'This run used {secs / 3600:.2f} machine-hours over {len(done)} jobs.')
     t = total(f)
     print(f'Total so far: {t:.2f} of {CAP} machine-hours.')
+    if mode == 'check' and rest:
+        t += float(rest[0])
+        print(f'With everything running and queued: about {t:.2f}.')
     if t >= CAP:
         print(f'::error::The {CAP} hour cap is reached. Rendering stops here.')
         sys.exit(1 if mode == 'check' else 0)
