@@ -71,7 +71,6 @@ const DRAW: Record<string, (p: number, m: Marks) => string> = {
   '8.1': (p, m) => block(m.box[0][0], m.box[0][1], m.box[1][0], m.box[1][1]) + stamp(0.85 * (1 - seg(p, 0, 0.3))),
   '8.2': () => text('R. E. Alexeyev', 1500, 536, { c: INK, size: 44, w: 700, at: 'end' }) + text('1916 to 1980', 1500, 572, { c: INK, size: 22, w: 500, at: 'end' }),
   '8.3': (p) => { const f = seg(p, 0.76, 0.8), d = Math.floor(seg(p, 0.8, 0.99) * 7); return Array.from({ length: 7 }, (_, i) => `<rect x="${1332 + i * 25}" y="150" width="16" height="34" fill="${WHITE}" opacity="${((i < d ? 1 : 0.22) * f).toFixed(2)}"/>`).join('') + text('about a week afloat', 1500, 216, { c: WHITE, at: 'end', a: f }); },
-  'T8-9': (p) => stamp(0.4 * (1 - seg(p, 0, 0.5))),
   '9.1': (p, m) => dim(m.long[0], m.long[1], '58.1 m', INK, seg(p, 0.9, 0.97), 24),
   '9.3': (p, m) => dim(m.long[0], m.long[1], '73.8 m', INK, seg(p, 0.9, 1), 24),
   '10.1': (p, m) => sheet(p, m, '7.6 m', '4.3 m'),

@@ -10,7 +10,7 @@ const marks = (id, f) => { for (const by of ['blender', 'three']) { const p = jo
 const near = (m, k) => Object.fromEntries(Object.entries(m).map(([n, q]) => [n, q.map(([x, y]) => [999 + (x - 999) * k, 500 + (y - 500) * k])]));      // 1.3 is one render, enlarged a little in 2D
 const total = { '11.a': 1, '11.c': 90 };
 const font = readFileSync('node_modules/@fontsource-variable/archivo/files/archivo-latin-standard-normal.woff2').toString('base64');
-const light = new Set(['linen']), lookOf = (s, p) => (s.look === 'linen' && (s.id !== '5.3' || p < 0.15)) || s.id === '8.1' || s.id === '8.2' || (s.id === '8.3' && p < 0.08) || (s.id === 'T2-3' && p > 0.7) || (s.id === 'T5-6' && p > 0.35 && p < 0.6) || (s.id === 'T7-8' && p > 0.4) || s.id === 'T8-9' || (s.id === 'T10-11' && p < 0.5);
+const light = new Set(['linen']), lookOf = (s, p) => (s.look === 'linen' && (s.id !== '5.3' || p < 0.15)) || s.id === '8.1' || s.id === '8.2' || (s.id === '8.3' && p < 0.08) || (s.id === 'T2-3' && p > 0.7) || (s.id === 'T5-6' && p > 0.35 && p < 0.6) || (s.id === 'T7-8' && p > 0.4) || (s.id === 'T8-9' && p > 0.2) || (s.id === 'T10-11' && p < 0.5);
 let count = 0;
 async function picture(s, name) {
   const f = +name.match(/-(\d{4})\.webp$/)[1], n = s.f || total[s.id] || 1, p = Math.min(1, f / n), img = readFileSync(join(pics, name)); count++;
