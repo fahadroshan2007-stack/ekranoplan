@@ -107,10 +107,7 @@ def main(view, out):
                 cam.data.lens = lens
             sea_sky.sky(scene, 38, 135, 0.5)
             scene.view_settings.look, scene.view_settings.exposure = 'AgX - Medium High Contrast', -1.15
-            if view == 'front-photo':                                   # moored with the flaps hanging down
-                for k in ('flap_inner_port', 'flap_outer_port', 'flap_inner_starboard', 'flap_outer_starboard'):
-                    build.turn(parts[k], radians(28))
-            bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, 1.5 if view == 'front-photo' else 2.45 if 'photo' in view or view in PHOTO else -40 if view == 'mustard-below' else -2.5))
+            bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, 2.2 if view == 'front-photo' else 2.45 if 'photo' in view or view in PHOTO else -40 if view == 'mustard-below' else -2.5))
             sea = build.Nodes('sea')
             pos = sea.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
             h = sea.math('ADD', sea.noise(pos, 0.25, 6.0), sea.math('MULTIPLY', sea.noise(pos, 1.6, 4.0), 0.3))

@@ -270,9 +270,9 @@ def cockpit():
     Every corner below was worked out from two photographs taken from different places."""
     m = Mesh()
     m.open = True
-    sill = [(6.21, 0, 5.58), (6.53, 0.46, 5.61), (6.85, 0.93, 5.61), (7.68, 1.27, 5.57)]
-    head = [(6.69, 0, 5.97), (7.03, 0.46, 5.99), (7.37, 0.93, 5.99), (7.47, 1.06, 6.01)]
-    brow = [(7.28, 0, 6.25), (7.33, 0.50, 6.22), (7.62, 1.02, 6.06), (8.15, 1.40, 0)]
+    sill = [(6.11, 0, 5.55), (6.43, 0.46, 5.58), (6.76, 0.93, 5.58), (7.64, 1.29, 5.52)]
+    head = [(6.70, 0, 6.01), (7.04, 0.46, 6.03), (7.38, 0.93, 6.03), (7.48, 1.06, 6.05)]
+    brow = [(7.30, 0, 6.29), (7.35, 0.50, 6.26), (7.64, 1.02, 6.10), (8.15, 1.40, 0)]
     back = [(9.3, 0, 0), (9.3, 0.6, 0), (9.3, 1.2, 0), (9.3, 1.65, 0)]
     sit = lambda r, up: [(x, y, max(z, top_z(x, y) + up)) for x, y, z in r]
     sill, head, brow, back = sit(sill, 0.015), sit(head, 0.03), sit(brow, 0.015), sit(back, -0.03)
@@ -381,13 +381,14 @@ def float_plate():
     up = curve([(26.4, 2.9), (27.4, 3.35), (30, 3.75), (36, 4.25), (42, 4.42), (48.5, 4.2)])
     dn = curve([(26.4, 2.6), (27.6, 1.75), (29.5, 0.95), (32.2, 0.35), (36, 0.12), (42, 0.04), (48.5, 0.0)])
     wd = curve([(26.4, 0.05), (27.2, 0.2), (29, 0.36), (33, 0.42), (46, 0.40), (48.5, 0.30)])
+    mid = curve([(26.4, 17.65), (28, 18.0), (30.6, 18.42), (33, 18.45), (48.5, 18.45)])   # the nose curves in towards the wing
     rings = []
     for x in spread(26.4, 28, 7) + spread(28.6, 48.5, 34):
         zu, zl, w = up(x), dn(x), wd(x)
         shear = 0.476 * max(0, (x - 40) / 8.5)                         # the back edge slants
         prof = [(0, zl), (0.55 * w, lerp(zl, zu, 0.05)), (w, lerp(zl, zu, 0.16)), (w, lerp(zl, zu, 0.5)), (0.92 * w, lerp(zl, zu, 0.84)), (0.55 * w, lerp(zl, zu, 0.97)), (0, zu)]
         full = prof + [(-a, z) for a, z in reversed(prof[1:-1])]
-        rings.append([(x + WING_BACK - shear * (zu - z), 18.45 + a, z) for a, z in full])
+        rings.append([(x + WING_BACK - shear * (zu - z), mid(x) + a, z) for a, z in full])
     m.loft(rings, sharp=(0, 2, len(rings[0]) - 2))
     return m
 

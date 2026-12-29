@@ -97,7 +97,7 @@ def digits(n, x, y, z):
     u = n.math('MULTIPLY', n.math('SUBTRACT', x, shape.LENGTH / 2 - 74.0), n.math('SUBTRACT', 0.0, n.math('SIGN', y)))
     v = n.math('SUBTRACT', z, 8.25)
     box = lambda a, b, c, d: n.math('MULTIPLY', n.band(u, a, b, 0.02), n.band(v, c, d, 0.02))
-    zero = n.math('SUBTRACT', box(-2.05, -0.15, -0.85, 0.85), box(-1.42, -0.78, -0.36, 0.36))
+    zero = n.math('SUBTRACT', box(-2.05, -0.15, -0.85, 0.85), box(-1.48, -0.72, -0.48, 0.48))
     four = n.math('MAXIMUM', box(1.14, 1.78, -0.85, 0.85), n.math('MAXIMUM', box(0.15, 2.05, -0.48, -0.02), box(0.15, 0.74, -0.2, 0.85)))
     return n.math('MAXIMUM', zero, four)
 
@@ -124,7 +124,7 @@ def paint(name='paint'):
     c = n.mix(n.band(red, -1.0, 1.0, 0.06), c, white)
     c = n.mix(n.band(red, -0.52, 0.52, 0.06), c, rgb('#7d3c33'))
     c = n.mix(n.band(blue, -1.0, 1.0, 0.05), c, white)
-    c = n.mix(n.band(blue, -0.66, 0.66, 0.05), c, rgb('#375380'))
+    c = n.mix(n.band(blue, -0.66, 0.66, 0.05), c, rgb('#3d5780'))
     if name == 'fin':
         c = n.mix(digits(n, x, y, z), c, white)
     c = n.mix(n.math('MULTIPLY', n.ramp(runs, 0.52, 0.80), 0.42), c, rgb('#524d47'))
