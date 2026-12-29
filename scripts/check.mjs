@@ -1,7 +1,7 @@
 // Fast static checks on the built site: every picture present, size limits, no 3D code shipped, no dashes in visible text.
 import fs from 'node:fs'; import path from 'node:path';
 import { PARTS, SHOTS } from '../src/shots.ts';
-const bad = [], dist = 'dist', MB = 1048576;
+const bad = [], dist = process.env.SITE ?? 'build/site', MB = 1048576;
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : path.join(d, e.name)));
 const files = walk(dist); let total = 0;
 for (const f of files) {

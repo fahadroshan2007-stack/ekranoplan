@@ -68,7 +68,7 @@ const altitude = (s: Shot, p: number) => {
   if (['6.7', 'T5-6'].includes(s.id) || s.ch < 6) return 0; if (s.id === 'T10-11') return -9 + 18 * p; return s.ch >= 9 ? -9 : 9;
 };
 
-let active = -1, labO = 0;
+let active = -1, labO = 0; const backed = { o: -1, at: '', tall: '' };
 function tick(now: number, run = true) {
   const dt = Math.min(100, now - then); then = now; const rest = film.rest, dir = Math.sign(rest.pos - film.head);
   film.tick(dt, Math.max(0, (Math.min(scrollY, TOTAL) / PX - film.head) * dir), now);
@@ -84,7 +84,7 @@ function tick(now: number, run = true) {
     const b = bodies[j]; if (b) b.style.opacity = String(j === rest.i && dir > 0 && !film.still ? seg(q, 0.4, 0.65) : 1);
   });
   // on the light pages the drawing is softened behind the words
-  const k = seen.reduce((a, v, j) => (v > seen[a] ? j : a), 0), po = theme === 'light' && !ended ? seen[k] * 0.92 : 0; paper.style.opacity = String(po); if (po) { const r = says[k]; paper.style.top = `${r.offsetTop - 30}px`; paper.style.height = `${r.offsetHeight + 60}px`; }
+  const k = seen.reduce((a, v, j) => (v > seen[a] ? j : a), 0), po = theme === 'light' && !ended ? seen[k] * 0.92 : 0; if (po !== backed.o) paper.style.opacity = String((backed.o = po)); if (po) { const r = says[k], at = `${r.offsetTop - 30}px`, tall = `${r.offsetHeight + 60}px`; if (at !== backed.at || tall !== backed.tall) Object.assign(paper.style, { top: (backed.at = at), height: (backed.tall = tall) }); }
   open.style.opacity = String(film.still ? (rest.open ? 1 : 0) : 1 - seg(h, 1, 12)); scrim.style.opacity = rest.open && h < 1 ? '0' : '';
   // Inspect
   const near = film.goal >= labRest - 2, want = inLab && !ended ? 1 : 0; lab.still = film.still; lab.tick(dt, near, inLab); labO = film.still ? want : clamp(labO + Math.sign(want - labO) * Math.min(Math.abs(want - labO), dt / 450));
@@ -111,4 +111,6 @@ addEventListener('keydown', (e) => {                                   // the ke
 });
 history.scrollRestoration = 'manual'; addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', layout);
 layout(); requestAnimationFrame((n) => { then = n; tick(n); });
+// the small chapter stills are fetched once the page has settled, so a jump has something to show straight away
+addEventListener('load', () => setTimeout(() => opening.slice(2, 11).forEach((i) => { new Image().src = `${import.meta.env.BASE_URL}f/still/${SHOTS[i].id}-a.avif`; }), 1500));
 Object.assign(window, { __site: { film, lab, RESTS, SHOTS, START, END, TOTAL, PX, go, step, tick } });

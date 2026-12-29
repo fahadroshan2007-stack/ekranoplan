@@ -6,7 +6,7 @@ const $ = <T extends Element>(s: string, r: ParentNode) => r.querySelector(s) as
 const press = (on: boolean) => `aria-pressed="${on}"`;
 
 export class Lab {
-  el = document.createElement('div'); pics = new Pictures(); still = false; phone = false;
+  el = document.createElement('div'); pics = new Pictures(36); still = false; phone = false;
   tab: 'look' | 'wave' = 'look'; turn = 0; part: string | null = null; wave = 1; private speed = 0; private aim: number | null = null; private waveAim: number | null = null; private t = 0; private drawn = ''; private blend = 0; private g: CanvasRenderingContext2D;
   private ctl: HTMLElement; private grip: HTMLElement; private drag: { x: number; turn: number; moved: boolean; last: number } | null = null;
   constructor(public canvas: HTMLCanvasElement, parent: HTMLElement) {

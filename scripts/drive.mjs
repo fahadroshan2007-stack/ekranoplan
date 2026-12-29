@@ -6,7 +6,7 @@ import { createServer } from 'node:http';
 import { tmpdir } from 'node:os';
 import { extname, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-const [file, w = 1600, h = 900, query = '?motion=on'] = process.argv.slice(2), root = resolve('dist'), sent = { n: 0, bytes: 0 };
+const [file, w = 1600, h = 900, query = '?motion=on'] = process.argv.slice(2), root = resolve(process.env.SITE ?? 'build/site'), sent = { n: 0, bytes: 0 };
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.avif': 'image/avif', '.woff2': 'font/woff2', '.jpg': 'image/jpeg' };
 const server = createServer((q, s) => {
   let p = join(root, decodeURIComponent(q.url.split('?')[0])); if (existsSync(p) && statSync(p).isDirectory()) p = join(p, 'index.html');
@@ -16,7 +16,7 @@ const server = createServer((q, s) => {
 const dir = mkdtempSync(join(tmpdir(), 'site-')), edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const child = spawn(edge, ['--headless=new', '--disable-gpu', '--disable-3d-apis', '--no-first-run', '--hide-scrollbars', `--user-data-dir=${dir}`, `--window-size=${w},${h}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const stop = () => { spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)]); server.close(); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} };
-const limit = setTimeout(() => { console.log('TIMED OUT'); stop(); process.exit(1); }, 110000);
+const limit = setTimeout(() => { console.log('TIMED OUT'); stop(); process.exit(1); }, +(process.env.LIMIT ?? 110000));
 try {
   const port = await new Promise((ok) => { let t = ''; child.stderr.on('data', (d) => { t += d; const m = t.match(/127\.0\.0\.1:(\d+)\/devtools/); if (m) ok(m[1]); }); });
   const tab = (await (await fetch(`http://127.0.0.1:${port}/json`)).json()).find((t) => t.type === 'page'), ws = new WebSocket(tab.webSocketDebuggerUrl); await new Promise((r) => ws.addEventListener('open', r, { once: true }));
