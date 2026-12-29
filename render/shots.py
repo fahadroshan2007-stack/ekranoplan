@@ -615,7 +615,7 @@ def tour(i):
         k['up'] += bob
         up, slid = k['up'], slid_at(i, p, more)
         light(scene, heading=-118)
-        wake = painted(stirred)
+        wake = dict(sea.painted(TIP, TAIL, stirred), blend=seg(stirred, 0, 0.45)) if stirred > 0.002 else None      # foam grows with the wake instead of switching on
         level = track([(0, 0.32), (1, 0.4)], fast)
         sea.ocean(scene, level, t, wind=5, slid=slid, centre=(0, 0), wake=wake, tiles=5 if k['dist'] > 60 else 3)
         root, parts = craft(scene, up, k['pitch'] + nod, lean, nozzle=k['nozzle'], flaps=k['flaps'], front=k['front'], cruise=k['cruise'], spin=t)
@@ -639,8 +639,8 @@ def tour(i):
             else:                                                      # air trying to get out sideways, stopped by the plate and turned back
                 paths = [[(14 - 3 * q, -5 - q, 1.9 - 0.25 * q), (11 - 3 * q, -11, 1.8 - 0.25 * q), (8.5 - 3 * q, -15.6, 1.7 - 0.25 * q), (5.5 - 3 * q, -17.35, 1.6 - 0.25 * q), (2 - 3 * q, -17.5, 1.4 - 0.25 * q), (-3 - 3 * q, -17.4, 1.1 - 0.25 * q)] for q in range(4)]
             sea.streams(root, paths, t, 0.055, strength=2.6 * a)
-        if stirred > (0.005 if i in (0, 6) else 0.02):                                                # spray, less of it the higher the craft rides
-            tall = lerp(0.04, 1, ease(seg(stirred, 0, 0.7))) if i in (0, 6) else 1.0      # it climbs out of the water at the start of the run and sinks back at the end
+        if stirred > (0.005 if i in (0, 5, 6) else 0.02):                                                # spray, less of it the higher the craft rides
+            tall = lerp(0.04, 1, ease(seg(stirred, 0, 0.7))) if i in (0, 5, 6) else 1.0   # it climbs out of the water at the start of the run and sinks back at the end
             sea.leave_wake(scene, slid, voxel=thick(0.36 if k['dist'] < 60 else 0.45), power=stirred * lerp(1, 0.8, seg(up, 0.5, 3.4)), gust=stirred, tip=TIP, tail=TAIL, tall=tall, drops=round(60000 * stirred))
         if i in (1, 2) and k['jet'] > 0.05:                                 # the jets tear water up under the wing
             sea.leave_wake(scene, slid, voxel=thick(0.3), power=0.8 * k['jet'], gust=0, tips=[(19, -y) for y in (6, 10)] + [(19, y) for y in (6, 10)], tail=-60, tall=0.34, drops=26000, name='blast', length=70, thickness=1.1)
@@ -1037,7 +1037,7 @@ def s7_5(scene, p, t, more=0.0):
     craft(scene, up, lerp(1.0, 2.4, sin(pi * e)) + nod, lean, nozzle=1 - seg(p, 0.6, 0.8), flaps=26 * (1 - seg(p, 0.65, 0.85)), front=1 - off, cruise=1, spin=t, turning=1)
     sea.leave_wake(scene, slid, voxel=thick(0.42), power=0.9, gust=1.2 - 0.4 * e, tip=TIP, tail=TAIL, tall=lerp(0.85, 0.9, e), length=lerp(150, 190, e))
     if wet > 0.04:                                                     # water blown out from under the wing on both sides, and torn off the hull
-        sea.leave_wake(scene, slid, voxel=thick(0.42), power=0.95 * wet, gust=0, tips=[(14, -8), (14, 8), (8, -15), (8, 15), (-6, -2.4), (-6, 2.4)], tail=-90, tall=lerp(0.35, 0.62, wet), drops=70000, name='wall', length=120)
+        sea.leave_wake(scene, slid, voxel=thick(0.42), power=0.95 * wet, gust=0, tips=[(14, -8), (14, 8), (8, -15), (8, 15), (-6, -2.4), (-6, 2.4)], tail=-90, tall=lerp(0.35, 0.62, wet), drops=round(70000 * seg(wet, 0.04, 0.25)), name='wall', length=120)
     a = seg(p, 0.7, 1)
     pose(scene, dict(to=(lerp(-2, 10, a), 0, lerp(6.5, 8, a)), yaw=-51, tilt=lerp(3.2, 4.4, a), dist=lerp(104, 142, a) * (1 + 0.12 * pull), lens=36 * (1 - 0.17 * pull), spot=(1010, 470), slide=0))
     rush(scene, pull)

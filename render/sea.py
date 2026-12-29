@@ -178,6 +178,8 @@ def water(scene, flow=0.0, wake=None, level=0.0, crests=False, waves=(0, 0, 300)
         x0, half = wake['blast']                                     # where the jets have combed the water
         s = n.math('SUBTRACT', x0, x)
         rough = n.math('MULTIPLY', n.math('MULTIPLY', n.ramp(s, 0.0, 14.0), n.ramp(s, 40.0, 260.0, 1.0, 0.0)), n.ramp(n.math('ABSOLUTE', y), half - 4, half + 5, 1.0, 0.0))
+        if wake.get('blend', 1.0) < 1.0:                                 # fades the combed water in and out with the wake
+            rough = n.math('MULTIPLY', rough, wake['blend'])
         white = n.math('MAXIMUM', white, n.math('MULTIPLY', n.math('MULTIPLY', n.ramp(streak, 0.56, 0.70), n.ramp(froth, 0.45, 0.7)), n.math('MULTIPLY', rough, 0.55)))
     white = n.math('MINIMUM', white, 1.0)
     deep = n.mix(n.ramp(n.math('SUBTRACT', z, level), -0.6, 2.8), rgb('#0b222b'), rgb('#1f4a50'))
