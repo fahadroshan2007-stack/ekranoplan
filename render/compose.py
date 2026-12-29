@@ -312,7 +312,7 @@ def main(a, b, *want):
         with ProcessPoolExecutor(3) as pool:
             return list(pool.map(loop, [(src, out, n) for n in (want[1:] or [*LENGTH, *DRAWN])]))
     plain = [m.groups() for q in sorted(src.glob('*.png')) if (m := re.match(r'(?:blender|three)-(.+)-(\d{4})\.png$', q.name)) and not m[1].startswith(('paper', 'rest', 'fly', 'spray', '8.3'))]
-    made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (7, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (6, 18, 35, 50)), ('T8-9', (0, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
+    made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (9, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (6, 18, 35, 50)), ('T8-9', (0, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
     jobs = [(src, out, n, f) for n, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2' and int(f) <= (LENGTH | DRAWN).get(n, 9999)] + made) if not want or n in want]
     with ProcessPoolExecutor(4) as pool:
         list(pool.map(one, jobs))
