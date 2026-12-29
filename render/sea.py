@@ -89,7 +89,28 @@ def sky(scene, name='kloofendal_48d_partly_cloudy_puresky', heading=-60, sun=Non
     scene['sky'] = {'image': img.name, 'turn': turn, 'cap': k['cap'], 'gain': gain}
 
 
-def water(scene, flow=0.0, wake=None):
+def facets(n, own, near):
+    """Far away, waves are smaller than a pixel. Tilting the surface at random there keeps the sea dark and textured up to the horizon."""
+    t = n.t
+    tex, less, tilt, sum_, unit, mix = (t.nodes.new('ShaderNode' + k) for k in ('TexNoise', 'VectorMath', 'VectorMath', 'VectorMath', 'VectorMath', 'Mix'))
+    tex.inputs['Scale'].default_value, tex.inputs['Detail'].default_value = 0.35, 5
+    n.put(tex.inputs['Vector'], own)
+    less.operation, tilt.operation, sum_.operation, unit.operation = 'SUBTRACT', 'MULTIPLY', 'ADD', 'NORMALIZE'
+    n.put(less.inputs[0], tex.outputs['Color'])
+    less.inputs[1].default_value = (0.5, 0.5, 0.5)
+    n.put(tilt.inputs[0], less.outputs[0])
+    tilt.inputs[1].default_value = (1.5, 1.5, 0.0)
+    n.put(sum_.inputs[0], tilt.outputs[0])
+    sum_.inputs[1].default_value = (0, 0, 1)
+    n.put(unit.inputs[0], sum_.outputs[0])
+    mix.data_type = 'VECTOR'
+    n.put(mix.inputs[0], n.ramp(t.nodes.new('ShaderNodeLightPath').outputs['Ray Length'], 180.0, 520.0))
+    n.put(mix.inputs[4], near)
+    n.put(mix.inputs[5], unit.outputs[0])
+    return mix.outputs[1]
+
+
+def water(scene, flow=0.0, wake=None, level=0.0, crests=False):
     """`flow` is how far the water has slid back. `wake` lists painted trails: (x, y, width, growth per metre, strength)."""
     n = Nodes('water')
     geo = n.t.nodes.new('ShaderNodeNewGeometry')
@@ -101,7 +122,7 @@ def water(scene, flow=0.0, wake=None):
     own = join.outputs[0]
     foam = n.attr('foam')
     lace = n.math('MULTIPLY', n.ramp(n.noise(own, 0.9, 5.0), 0.42, 0.62), n.ramp(n.noise(own, 5.0, 3.0), 0.3, 0.6))
-    white = n.math('MULTIPLY', n.ramp(foam, 0.02, 0.5), n.math('ADD', lace, n.ramp(foam, 0.35, 0.9)))
+    white = n.math('MULTIPLY', n.ramp(foam, 0.02, 0.5), n.math('ADD', lace, n.ramp(foam, 0.35, 0.9))) if crests else 0.0    # calm water has no whitecaps
     rough = 0.0
     if wake:
         streak = n.noise(own, 0.55, 6.0, (0.16, 1.0, 1.0))
@@ -119,12 +140,12 @@ def water(scene, flow=0.0, wake=None):
         rough = n.math('MULTIPLY', n.math('MULTIPLY', n.ramp(s, 0.0, 14.0), n.ramp(s, 40.0, 260.0, 1.0, 0.0)), n.ramp(n.math('ABSOLUTE', y), half - 4, half + 5, 1.0, 0.0))
         white = n.math('MAXIMUM', white, n.math('MULTIPLY', n.math('MULTIPLY', n.ramp(streak, 0.56, 0.70), n.ramp(froth, 0.45, 0.7)), n.math('MULTIPLY', rough, 0.55)))
     white = n.math('MINIMUM', white, 1.0)
-    deep = n.mix(n.ramp(z, -0.6, 2.6), rgb('#0a252d'), rgb('#24595c'))
+    deep = n.mix(n.ramp(n.math('SUBTRACT', z, level), -0.6, 2.8), rgb('#0b222b'), rgb('#1f4a50'))
     calm = n.math('ADD', n.noise(own, 1.1, 5.0), n.math('MULTIPLY', n.noise(own, 6.0, 2.0, (1, 0.6, 1)), 0.22))
     far = n.math('ADD', calm, n.math('MULTIPLY', n.noise(own, 0.16, 6.0, (1.0, 0.55, 1.0)), 2.2))    # swell for the flat water beyond the modelled waves
     if wake:
         far = n.math('ADD', far, n.math('MULTIPLY', n.math('MULTIPLY', n.noise(own, 1.5, 6.0, (0.45, 1.3, 1.0)), rough), 1.5))
-    n.set(Base_Color=n.mix(white, deep, rgb('#e9eeed')), Roughness=n.ramp(white, 0.0, 1.0, 0.09, 0.8), IOR=1.333, Normal=n.bump(far, 0.6, 0.16))
+    n.set(Base_Color=n.mix(white, deep, rgb('#e9eeed')), Roughness=n.ramp(white, 0.0, 1.0, 0.09, 0.8), IOR=1.333, Normal=facets(n, own, n.bump(far, 0.6, 0.16)))
     k = scene.get('sky')
     if k:                                                            # haze: far water fades into the sky right above it, so there is no hard line
         t = n.t
@@ -135,7 +156,7 @@ def water(scene, flow=0.0, wake=None):
         flat.inputs[2].default_value = 0.018
         n.put(em.inputs[0], look_up(t, bpy.data.images[k['image']], k['turn'], k['cap'], k['gain'], flat.outputs[0]))
         path = t.nodes.new('ShaderNodeLightPath')
-        thick = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', path.outputs['Ray Length'], 5200.0), 1.25), -1.0)))
+        thick = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', path.outputs['Ray Length'], 11000.0), 1.3), -1.0)))
         n.put(mix.inputs[0], n.math('MULTIPLY', thick, path.outputs['Is Camera Ray']))
         t.links.new(n.bsdf.outputs[0], mix.inputs[1])
         t.links.new(em.outputs[0], mix.inputs[2])
@@ -154,7 +175,7 @@ def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, drift=0.0, centre=
     m.wind_velocity, m.choppiness, m.random_seed, m.wave_scale = wind, 0.0, seed, 1.0
     m.wave_alignment, m.wave_direction = 0.35, radians(20)
     m.time = seconds
-    ob.data.materials.append(water(scene, drift * seconds, wake))
+    ob.data.materials.append(water(scene, drift * seconds, wake, level, foam > 0))
 
     def heights():
         e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())

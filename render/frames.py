@@ -58,7 +58,7 @@ def wing(scene, s):
              for e in shape.ENGINE_Y for y in (e - 0.45, e + 0.45)]
     sea.streams(root, paths, s, 0.045)
     sea.leave_wake(scene, s, 60, voxel=0.34, tip=tip, tail=tail)
-    sea.spray(scene, [([], sea.plume((tip, k * 18.5, 0), s, 5 + k, speed=60, power=0.8, count=0)[1]) for k in (-1, 1)])
+    sea.spray(scene, [([], sea.plume((tip, k * 18.5, 0), s, 5 + k, speed=60, power=0.8, count=0, drops=24000)[1]) for k in (-1, 1)])
 
 
 def rough(scene, s):
@@ -109,7 +109,7 @@ def settings(scene, shot, samples, width):
     r.resolution_x, r.resolution_y, r.image_settings.file_format = width, round(width * 9 / 16), 'PNG'
     if shot != 'test-lineup':
         scene.view_settings.view_transform, scene.view_settings.look = 'AgX', 'AgX - Medium High Contrast'
-        scene.view_settings.exposure = -1.0
+        scene.view_settings.exposure = -0.35
 
 
 def main(shot, first, last, out, samples=24, width=1920):

@@ -64,14 +64,14 @@ def cloud(seconds, speed, tips, tail, length=240.0, voxel=0.45, power=1.0, gust=
         d = step(body, 0.0, 0.42) * (0.30 + 0.70 * np.exp(-up / (0.35 * h)))
         return d * step(s, 0.0, 2.5) * np.exp(-s / 150) * thick
     for x0, y0 in tips:
-        out = np.maximum(out, trail(x0, y0, 6.5, 10.5, 42, power, 0.02))
-    out = np.maximum(out, trail(tail, 0.0, 3.2, 3.4, 45, 0.30 * power, ragged=0.65))
+        out = np.maximum(out, trail(x0, y0, 5.8, 9.5, 42, power, 0.02, 0.38))
+    out = np.maximum(out, trail(tail, 0.0, 3.2, 3.4, 45, 0.34 * power, ragged=0.5))
     if gust:                                                           # torn sheets of mist under and behind the wing
         s = np.maximum(front + 6 - X, 0)
         h = 0.5 + 3.6 * (1 - np.exp(-s / 45))
         patch = look(a, run * 0.36 + 11, ys * 0.9 + 9, zs * 0.5, BOX * 1.2)
         low = step(patch + 0.35 * small, 0.35, 1.7) * np.exp(-(up / h) ** 1.6) * step(18.5 - np.abs(Y), 0, 5)
-        out = np.maximum(out, 0.10 * gust * low * step(s, 4, 22) * np.exp(-s / 110))
+        out = np.maximum(out, 0.17 * gust * low * step(s, 4, 22) * np.exp(-s / 110))
     out *= fade * step(Z, -0.6, 0.0)
     out[out < 0.004] = 0
     return out, (float(xs[0]), float(ys[0]), float(zs[0])), voxel

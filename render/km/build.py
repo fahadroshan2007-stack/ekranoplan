@@ -112,7 +112,7 @@ def sheets(n, u, v, long, tall, seed):
     shift = n.t.nodes.new('ShaderNodeTexWhiteNoise')
     shift.noise_dimensions = '1D'
     n.put(shift.inputs['W'], n.math('ADD', row, seed))
-    uu = n.math('ADD', n.math('DIVIDE', u, long), n.math('MULTIPLY', shift.outputs[0], 7.0))
+    uu = n.math('ADD', n.math('DIVIDE', u, long), n.math('MULTIPLY', n.math('FLOOR', n.math('MULTIPLY', shift.outputs[0], 2.0)), 0.5))     # joints line up on the frames, or halfway between
     col = n.math('FLOOR', uu)
     pick, at = n.t.nodes.new('ShaderNodeTexWhiteNoise'), n.t.nodes.new('ShaderNodeCombineXYZ')
     n.put(at.inputs[0], row)
@@ -139,10 +139,10 @@ def paint(name='paint'):
     top = n.ramp(n.math('ABSOLUTE', n.split(facing)[2]), 0.70, 0.72)    # sheets run up the sides and across the top
     v = n.math('ADD', n.math('MULTIPLY', z, n.math('SUBTRACT', 1.0, top)), n.math('MULTIPLY', n.math('ADD', y, 40.0), top))
     blue, red, sea = n.attr('blue'), n.attr('red'), n.attr('sea')
-    one, edge, rivets, pillow = sheets(n, x, v, 2.9, 1.25, 11.0)
+    one, edge, rivets, pillow = sheets(n, x, v, 3.4, 1.25, 11.0)
     two, edge2, _, _ = sheets(n, x, v, 0.95, 0.62, 47.0)               # smaller plates and hatches, only here and there
     small = n.ramp(n.math('MULTIPLY', two, one), 0.60, 0.61)
-    joint = n.math('MAXIMUM', n.ramp(edge, 0.006, 0.030, 1.0, 0.0), n.math('MULTIPLY', small, n.ramp(edge2, 0.006, 0.026, 1.0, 0.0)))
+    joint = n.math('MAXIMUM', n.ramp(edge, 0.003, 0.016, 1.0, 0.0), n.math('MULTIPLY', small, n.ramp(edge2, 0.003, 0.014, 1.0, 0.0)))
     grime = n.math('MULTIPLY', n.ramp(edge, 0.0, 0.22, 1.0, 0.0), n.ramp(n.noise(rest, 2.2, 5.0), 0.40, 0.68))    # dirt gathers along the joints
 
     streaks = n.noise(rest, 1.0, 8.0, (0.10, 1.6, 1.8))                # grime drawn backwards by the airflow
@@ -155,18 +155,18 @@ def paint(name='paint'):
     side = m('SUBTRACT', 1.0, top)
     low = n.ramp(z, 1.5, 4.6, 1.0, 0.0)                                # how close to the sea
 
-    c = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#82807d'), rgb('#a09c97'))
-    c = n.mix(n.ramp(one, 0.0, 1.0, 0.0, 0.42), c, rgb('#b9b4ad'))      # every sheet took the paint and the weather a little differently
-    c = n.mix(n.ramp(one, 0.90, 0.905, 0.0, 0.38), c, rgb('#5f6062'))   # a few were replaced
-    c = n.mix(m('MULTIPLY', small, n.ramp(two, 0.80, 1.0, 0.0, 0.28)), c, rgb('#66625e'))
-    c = n.mix(m('MULTIPLY', n.ramp(blots, 0.50, 0.70), 0.42), c, rgb('#64605b'))
-    c = n.mix(m('MULTIPLY', n.ramp(streaks, 0.46, 0.72), 0.55), c, rgb('#5c5853'))
+    c = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#928f8c'), rgb('#aaa6a1'))
+    c = n.mix(n.ramp(one, 0.0, 1.0, 0.0, 0.34), c, rgb('#bdb8b1'))      # every sheet took the paint and the weather a little differently
+    c = n.mix(n.ramp(one, 0.92, 0.925, 0.0, 0.20), c, rgb('#5f6062'))   # a few were replaced
+    c = n.mix(m('MULTIPLY', small, n.ramp(two, 0.80, 1.0, 0.0, 0.18)), c, rgb('#66625e'))
+    c = n.mix(m('MULTIPLY', n.ramp(blots, 0.50, 0.74), 0.24), c, rgb('#64605b'))
+    c = n.mix(m('MULTIPLY', n.ramp(streaks, 0.47, 0.76), 0.38), c, rgb('#5c5853'))
     c = n.mix(m('MULTIPLY', n.ramp(fine_streaks, 0.52, 0.72), 0.30), c, rgb('#c6c2bb'))
-    teal = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#4e6164'), rgb('#6c8082'))
+    teal = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#5a6e70'), rgb('#748889'))
     teal = n.mix(n.ramp(one, 0.0, 1.0, 0.0, 0.30), teal, rgb('#7f908f'))
-    teal = n.mix(m('MULTIPLY', n.ramp(blots, 0.50, 0.68), 0.55), teal, rgb('#3c474a'))
+    teal = n.mix(m('MULTIPLY', n.ramp(blots, 0.50, 0.72), 0.34), teal, rgb('#3c474a'))
     c = n.mix(n.ramp(sea, 0.012, -0.012), c, teal)
-    worn = n.ramp(m('ADD', blots, m('MULTIPLY', m('SUBTRACT', speck, 0.5), 0.55)), 0.62, 0.66)       # stripes have flaked in places
+    worn = n.ramp(m('ADD', blots, m('MULTIPLY', m('SUBTRACT', speck, 0.5), 0.55)), 0.68, 0.72)       # stripes have flaked in places
     white = n.mix(m('MULTIPLY', n.ramp(streaks, 0.45, 0.75), 0.35), rgb('#e2dfd8'), rgb('#a8a49c'))
     keep = m('SUBTRACT', 1.0, m('MULTIPLY', worn, 0.75))
     for line, lo, ink in ((red, 0.52, '#7a3a32'), (blue, 0.66, '#3b547c')):
@@ -181,17 +181,17 @@ def paint(name='paint'):
     if name == 'fin':
         soot = m('MULTIPLY', n.ramp(aft, 72.0, 78.5), m('MULTIPLY', n.ramp(z, 10.4, 11.4), n.ramp(z, 12.2, 13.2, 1.0, 0.0)))
     soot = m('MULTIPLY', soot, n.ramp(fine_streaks, 0.25, 0.62, 0.35, 1.0))
-    c = n.mix(m('MULTIPLY', soot, 0.62), c, rgb('#2e2b28'))
+    c = n.mix(m('MULTIPLY', soot, 0.50), c, rgb('#2e2b28'))
 
-    c = n.mix(m('MULTIPLY', m('MULTIPLY', n.ramp(runs, 0.52, 0.78), side), 0.52), c, rgb('#4b4640'))
+    c = n.mix(m('MULTIPLY', m('MULTIPLY', n.ramp(runs, 0.53, 0.82), side), 0.32), c, rgb('#4b4640'))
     rust = m('MULTIPLY', m('MULTIPLY', n.ramp(runs, 0.58, 0.74), n.ramp(blots, 0.52, 0.66)), m('MULTIPLY', side, low))
     c = n.mix(m('MULTIPLY', rust, 0.65), c, rgb('#6b4029'))
     salt = m('MULTIPLY', m('MULTIPLY', n.ramp(n.noise(rest, 1.0, 7.0, (2.1, 2.1, 0.35)), 0.53, 0.70), n.ramp(speck, 0.35, 0.6)), low)
     c = n.mix(m('MULTIPLY', salt, 0.42), c, rgb('#c9cdca'))
     chips = m('MULTIPLY', n.ramp(m('ADD', speck, m('MULTIPLY', n.ramp(edge, 0.0, 0.12, 1.0, 0.0), 0.10)), 0.70, 0.73), n.ramp(blots, 0.50, 0.58))
     c = n.mix(chips, c, rgb('#b9babb'))
-    c = n.mix(m('MULTIPLY', grime, 0.50), c, rgb('#45413c'))
-    c = n.mix(m('MULTIPLY', joint, 0.62), c, rgb('#33312f'))
+    c = n.mix(m('MULTIPLY', grime, 0.24), c, rgb('#45413c'))
+    c = n.mix(m('MULTIPLY', joint, 0.42), c, rgb('#33312f'))
     c = n.mix(m('MULTIPLY', rivets, 0.30), c, rgb('#5a5753'))
     port = 0.0
     if name == 'paint':
@@ -205,9 +205,9 @@ def paint(name='paint'):
     rough = m('ADD', m('ADD', n.ramp(one, 0.0, 1.0, 0.27, 0.41), dull), m('MULTIPLY', salt, 0.2))
     metal = m('MAXIMUM', m('MULTIPLY', chips, 0.9), 0.32)
     dents = n.noise(rest, 0.9, 2.0)                                    # thin sheet pulls in between its frames and never lies quite flat
-    height = m('ADD', m('MULTIPLY', n.ramp(pillow, 0.0, 0.40), 0.55), m('ADD', m('MULTIPLY', dents, 1.5), m('MULTIPLY', joint, -0.75)))
+    height = m('ADD', m('MULTIPLY', n.ramp(pillow, 0.0, 0.40), 0.40), m('ADD', m('MULTIPLY', dents, 1.1), m('MULTIPLY', joint, -0.45)))
     height = m('ADD', height, m('ADD', m('MULTIPLY', rivets, 0.22), m('ADD', m('MULTIPLY', speck, 0.05), m('MULTIPLY', port, -1.5))))
-    n.set(Base_Color=c, Roughness=rough, Metallic=metal, Normal=n.bump(height, 0.55, 0.016))
+    n.set(Base_Color=c, Roughness=rough, Metallic=metal, Normal=n.bump(height, 0.40, 0.014))
     return n.mat
 
 
