@@ -13,7 +13,7 @@ body { font: 400 clamp(16px, .92vw + 1px, 20px)/1.5 'Archivo Variable', sans-ser
 a { color: inherit; } button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; }
 h1, h2 { font-stretch: 125%; text-wrap: balance; }
 .skip { position: fixed; z-index: 20; left: 12px; top: -80px; background: #14252d; color: #fff; padding: 10px 16px; } .skip:focus { top: 12px; }
-#stage { position: fixed; inset: 0; width: 100vw; height: 100vh; z-index: 0; }
+#view { position: fixed; inset: 0; z-index: 0; overflow: hidden; } #stage { position: absolute; will-change: transform; } #stage canvas, #stage svg, #lay, #under, #under div { position: absolute; inset: 0; width: 100%; height: 100%; } #under { opacity: 0; } #labpic { opacity: 0; }
 .scrim { position: fixed; inset: 0 auto 0 0; width: 54vw; z-index: 1; pointer-events: none; background: linear-gradient(90deg, rgba(6,22,27,.9) 0%, rgba(6,22,27,.78) 42%, rgba(6,22,27,.32) 72%, transparent); transition: opacity .35s; }
 [data-theme='light'] .scrim { opacity: 0; }
 main { position: relative; z-index: 2; }
@@ -24,15 +24,9 @@ main { position: relative; z-index: 2; }
 .tools { display: flex; gap: 22px; } .tools button { padding: 6px 0; border-bottom: 1px solid var(--rule); transition: border-color .2s, translate .25s; }
 .tools button:hover { border-color: var(--ink); translate: 0 -3px; }
 
-.notes { position: fixed; z-index: 5; right: var(--x); top: 74px; width: 348px; background: #14252d; color: #e4ebeb; padding: 14px 16px 15px; font-size: 14px; line-height: 1.42; }
-.notes b { font-weight: 700; } .notes .who { display: flex; justify-content: space-between; font-variant-numeric: tabular-nums; margin-bottom: 8px; }
-.notes dl { display: grid; grid-template-columns: 52px 1fr; gap: 3px 8px; } .notes dt { color: #93a9b0; } .notes dd { margin: 0; }
-.no-notes .notes, .ended .notes { display: none; }
-
-.open { position: absolute; top: 0; left: var(--x); right: var(--x); height: calc(100vh - var(--rail) - 26px); display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
+.open { position: fixed; top: 0; left: var(--x); right: var(--x); height: calc(100vh - var(--rail) - 26px); display: flex; flex-direction: column; justify-content: flex-end; pointer-events: none; }
 .open h1 { font-size: clamp(44px, 11.2vw, 236px); font-weight: 800; line-height: .84; letter-spacing: -.045em; margin-left: -.045em; }
 .open p { font-size: clamp(17px, 1.35vw, 26px); margin-top: 1.1em; max-width: 34em; }
-.stop { position: relative; }
 .say { position: fixed; left: var(--x); top: 20vh; width: var(--col); max-height: calc(80vh - var(--rail) - 12px); overflow-y: auto; scrollbar-width: none; opacity: 0; pointer-events: none; }
 .say.on { pointer-events: auto; }
 .say h2 { font-weight: 700; font-size: clamp(26px, 2.05vw, 42px); line-height: 1.06; letter-spacing: -.022em; margin-bottom: .62em; }
@@ -55,7 +49,6 @@ details summary::-webkit-details-marker { display: none; } details summary:hover
 .rail svg { position: absolute; bottom: 100%; left: var(--x); width: 74px; height: auto; overflow: visible; margin-bottom: -4px; z-index: 1; pointer-events: none; }
 .rail .now { display: none; }
 
-#inspect { height: 190vh; }
 .lab { position: fixed; inset: 0; opacity: 0; visibility: hidden; touch-action: pan-y; }
 .lab.on { visibility: visible; } .lab.grab { cursor: grab; } .lab.grab:active { cursor: grabbing; }
 .lab .panel { position: absolute; left: var(--x); top: 20vh; width: var(--col); cursor: auto; }
@@ -82,9 +75,8 @@ details summary::-webkit-details-marker { display: none; } details summary:hover
 
 @media (max-width: 800px) {
   :root { --col: calc(100vw - 40px); --rail: 50px; --pic: 37svh; }
-  #stage { height: var(--pic); } .scrim { display: none; } .grip { height: var(--pic); bottom: auto; }
+  #view { height: var(--pic); bottom: auto; } .scrim { display: none; } .grip { height: var(--pic); bottom: auto; }
   .bar { padding: 8px 20px; } .tools { gap: 14px; font-size: 13px; } [data-theme] .bar { color: #f1f4f0; text-shadow: 0 0 8px #000a; } [data-theme='light'] .bar { color: #14252d; text-shadow: none; }
-  .notes { top: calc(var(--pic) - 34px); right: 0; left: 0; width: auto; padding: 7px 20px; height: 34px; overflow: hidden; } .notes dl { display: none; }
   .say, .lab .panel { top: calc(var(--pic) + 16px); max-height: calc(100svh - var(--pic) - var(--rail) - 34px); padding-bottom: 14px; overflow: hidden auto; }
   .say h2, .lab h2 { font-size: 25px; margin-bottom: .45em; } .open { height: calc(100svh - 80px); } .open h1 { font-size: 15.2vw; }
   .rail ol { display: none; } .rail .now { display: flex; position: relative; border-top: 2px solid var(--ink); padding-top: 11px; justify-content: space-between; font-size: 15px; } .rail select { font: inherit; color: inherit; background: var(--ground); border: 0; max-width: 190px; }

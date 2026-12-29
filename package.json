@@ -8,12 +8,10 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview --port 5198 --strictPort",
     "check": "node scripts/check.mjs",
-    "shots": "node scripts/shots-md.mjs",
-    "single": "node scripts/single.mjs"
+    "shots": "node scripts/shots-md.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.1",
-    "gsap": "^3.15.1"
+    "@fontsource-variable/archivo": "^6.0.1"
   },
   "devDependencies": {
     "typescript": "^7.1.2",

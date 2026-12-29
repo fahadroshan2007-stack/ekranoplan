@@ -390,9 +390,9 @@ export const SHOTS: Shot[] = [
 
 /** Inspect mode is not scrubbed by scroll, so its frames are listed apart. */
 export const INSPECT_SETS = [
-  { id: '11.a', what: 'Turn the craft', f: 1, how: 'Live 3D, the only live 3D on the site. Loads only when Inspect is reached. The one Blender still is the picture shown before it loads or where 3D is unavailable. Dropped if it looks noticeably worse than the rendered shots' },
-  { id: '11.b', what: 'Part close-ups', f: 0, how: 'Same live model, camera flies to the part' },
-  { id: '11.c', what: 'Raise the sea', f: 90, how: 'One fixed view. 5 wave heights, each an 18-frame loop. The slider blends between heights' },
+  { id: '11.s', what: 'Turn the craft', f: 30, how: '30 finished pictures, one every 12 degrees. Dragging picks the picture. No live 3D' },
+  { id: '11.p', what: 'Part close-ups', f: 11, how: 'One finished picture for each part' },
+  { id: '11.w', what: 'Raise the sea', f: 180, how: 'One fixed view. 5 wave heights, each a 30-frame loop with 6 more to join it. The slider blends between heights' },
 ];
 
 export const PARTS: Record<string, { name: string; t: string }> = {
