@@ -1,18 +1,55 @@
 {
-  "release": "look-tests",
-  "keep": false, "round": 3,
-  "jobs": [
-    {
-      "by": "blender",
-      "shot": "test-wing",
-      "first": 12,
-      "last": 12
-    },
-    {
-      "by": "blender",
-      "shot": "test-rough",
-      "first": 14,
-      "last": 14
-    }
-  ]
+ "release": "stills-check",
+ "keep": false,
+ "round": 1,
+ "jobs": [
+  {
+   "by": "blender",
+   "name": "check-0",
+   "items": "1.1:45 6.5:90 7.2:75 7.5:0",
+   "samples": 4,
+   "width": 640,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "check-1",
+   "items": "2.1:20 6.6:95 7.3:22 7.5:65",
+   "samples": 4,
+   "width": 640,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "check-2",
+   "items": "6.1:80 6.7:110 7.3:65 7.6:65",
+   "samples": 4,
+   "width": 640,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "check-3",
+   "items": "6.2:65 7.1:0 7.4:0 8.3:14",
+   "samples": 4,
+   "width": 640,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "check-4",
+   "items": "6.3:80 7.1:70 7.4:66 11.a:0",
+   "samples": 4,
+   "width": 640,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "check-5",
+   "items": "6.4:80 7.2:38 7.4:130 11.c:90",
+   "samples": 4,
+   "width": 640,
+   "draft": true
+  }
+ ]
 }

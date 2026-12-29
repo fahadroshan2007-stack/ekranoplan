@@ -38,18 +38,19 @@ def step(v, a, b):
     return t * t * (3 - 2 * t)
 
 
-def cloud(seconds, speed, tips, tail, length=240.0, voxel=0.45, power=1.0, gust=1.0, half=36.0, high=19.0):
-    """Densities from 0 to 1, plus the place of the first cell. tips: (x, y) where each float leaves the water. tail: x where the hull does."""
+def cloud(slid, tips, tail, length=240.0, voxel=0.45, power=1.0, gust=1.0, half=36.0, high=19.0, tall=1.0):
+    """Densities from 0 to 1, plus the place of the first cell. slid: metres of water that have gone past so far.
+    tips: (x, y) where each float leaves the water. tail: x where the hull does."""
     front = max([t[0] for t in tips] + [tail]) + 3
     xs = np.arange(front - length, front, voxel, dtype=np.float32)
     ys = np.arange(-half, half, voxel, dtype=np.float32)
     zs = np.arange(-0.6, high, voxel, dtype=np.float32)
-    run = xs + speed * seconds                                         # position on the water, not on the craft
-    a, b = raw(1, 3.6), raw(2, 3.6)
+    run = xs + slid                                                    # position on the water, not on the craft
+    a, b = raw(1, 3.6), raw(2, 3.1)
     big = look(a, run * 0.8, ys, zs, BOX * 1.55)
     small = np.abs(look(b, run + 7.7, ys + 3.1, zs * 1.1 + 5.0, BOX * 0.62))     # creases, which give the cauliflower look
-    fine = look(b, run + 1.3, ys + 9.0, zs + 2.0, BOX * 0.24)
-    lumps = 0.62 * big + 0.9 * (small - 0.75) + 0.30 * fine
+    fine = look(b, run * 0.8 + 1.3, ys + 9.0, zs + 2.0, BOX * 0.22)
+    thread = np.abs(look(b, run * 0.30 + 3.0, ys * 1.15, zs * 0.8 + 21.0, BOX * 0.30))    # water leaves in long threads, drawn out along the track
     X, Y, Z = xs[:, None, None], ys[None, :, None], zs[None, None, :]
     up = np.maximum(Z, 0)
     fade = step(X, front - length, front - length * 0.55)              # gone before the end of the block, so no wall shows
@@ -57,26 +58,46 @@ def cloud(seconds, speed, tips, tail, length=240.0, voxel=0.45, power=1.0, gust=
 
     def trail(x0, y0, wide, tall, grow, thick, spread=0.0, ragged=0.5):
         s = np.maximum(x0 - X, 0)
-        w = 0.7 + wide * (1 - np.exp(-s / (grow * 1.5)))
-        h = 0.5 + tall * (1 - np.exp(-s / grow))
+        old = step(s, 8, 60)                                           # young spray is torn threads, old spray has rolled up into billows
+        lumps = 0.62 * big * (0.35 + 0.65 * old) + 0.9 * (small - 0.75) * (0.3 + 0.7 * old) + 0.55 * fine + 1.15 * (thread - 0.75) * (1.15 - 0.75 * old)
+        w = 0.6 + wide * (1 - np.exp(-s / (grow * 1.5)))
+        h = 0.35 + tall * (1 - np.exp(-(s / grow) ** 1.25))            # stays low at first, then climbs
         sway = 0.10 * w * np.sin(run / 13.0)[:, None, None]
         q = np.sqrt(((Y - y0 - np.sign(y0) * spread * s - sway) / w) ** 2 + (up / h) ** 2)
-        body = 1 - q + ragged * lumps * step(s, 0, 14)
-        d = step(body, 0.0, 0.34) * (0.30 + 0.70 * np.exp(-up / (0.35 * h)))
-        return d * step(s, 0.0, 2.5) * np.exp(-s / 150) * thick
+        body = 1 - q + ragged * lumps * step(s, 0, 9)
+        core = step(body, 0.02, 0.17)                                  # a crisp edge
+        haze = 0.10 * step(body, -0.35, 0.10)                          # and a little fine mist outside it
+        d = np.maximum(core * (0.35 + 0.65 * step(body, 0.05, 0.6)), haze) * (0.35 + 0.65 * np.exp(-up / (0.40 * h)))
+        return d * step(s, 0.0, 2.0) * np.exp(-s / 150) * thick
     for x0, y0 in tips:
-        out = np.maximum(out, trail(x0, y0, 5.8, 9.5, 42, power, 0.02, 0.38))
-    out = np.maximum(out, trail(tail, 0.0, 3.2, 3.4, 45, 0.34 * power, ragged=0.5))
+        out = np.maximum(out, trail(x0, y0, 5.6, 9.5 * tall, 42, power, 0.02, 0.42))
+    out = np.maximum(out, trail(tail, 0.0, 3.2, 3.4 * tall, 45, 0.34 * power, ragged=0.5))
     if gust:                                                           # torn sheets of mist under and behind the wing
         s = np.maximum(front + 6 - X, 0)
         h = 0.5 + 3.6 * (1 - np.exp(-s / 45))
         patch = look(a, run * 0.36 + 11, ys * 0.9 + 9, zs * 0.5, BOX * 1.2)
-        low = step(patch + 0.35 * small, 0.35, 1.7) * np.exp(-(up / h) ** 1.6) * step(18.5 - np.abs(Y), 0, 5)
-        out = np.maximum(out, 0.17 * gust * low * step(s, 4, 22) * np.exp(-s / 110))
+        low = step(patch + 0.35 * small + 0.25 * (thread - 0.7), 0.45, 1.5) * np.exp(-(up / h) ** 1.6) * step(18.5 - np.abs(Y), 0, 5)
+        out = np.maximum(out, 0.15 * gust * low * step(s, 4, 22) * np.exp(-s / 110))
     out *= fade * step(Z, -0.6, 0.0)
     out[out < 0.004] = 0
     return out, (float(xs[0]), float(ys[0]), float(zs[0])), voxel
 
+
+def beads(slid, tips, seed, count=60000, power=1.0):
+    """Loose drops around the young part of each plume, as (x, y, z, radius). Each drop belongs to the water, so it slides back with it."""
+    r = np.random.default_rng(seed)
+    span, out = 75.0, []
+    for x0, y0 in tips:
+        n = count // len(tips)
+        born = r.uniform(0, span, n)
+        s = (born + slid) % span                                       # metres behind the float
+        s = s * r.power(1.4, n)
+        side, lift = r.normal(0, 1, n), np.abs(r.normal(0, 1, n))
+        w, h = 0.5 + 4.6 * (1 - np.exp(-s / 40)), 0.3 + 6.2 * (1 - np.exp(-(s / 34) ** 1.2))
+        z = lift * h * 0.75 * power
+        keep = r.uniform(0, 1, n) < np.exp(-s / 32) * step(s, 0.0, 1.0)
+        out.append(np.stack([x0 - s, y0 + side * w * 0.72, z + 0.05, (0.010 + 0.032 * r.random(n) ** 4)], 1)[keep])
+    return np.concatenate(out)
 
 
 def soften(d, times=1):
@@ -135,13 +156,7 @@ BOW = [(31, 2.4, 15, 1, 25.0, 1.0), (31, -2.4, 15, -1, 25.0, 1.0), (9, 18.9, 6, 
 
 
 if __name__ == '__main__':
-    import sys
-    import time
-    t = time.time()
-    d, at, v = cloud(1.0, 60, [(4, -18.4), (4, 18.4)], -20)
-    print('cells', d.shape, 'filled', round(float((d > 0).mean()), 3), 'max', round(float(d.max()), 2), 'seconds', round(time.time() - t, 1))
-    d2, *_ = cloud(1.0 + voxel_t if (voxel_t := v / 60) else 0, 60, [(4, -18.4), (4, 18.4)], -20)
-    print('moves back with the water:', round(float(np.corrcoef(d[40:-60].ravel()[::7], d2[39:-61].ravel()[::7])[0, 1]), 3))
-    if len(sys.argv) > 1:
-        np.save(sys.argv[1], np.stack([d.sum(2).T[:, ::-1]]))
-        np.save(sys.argv[1].replace('.npy', '-side.npy'), d[:, d.shape[1] // 2:, :].sum(1).T[::-1, ::-1])
+    d, at, v = cloud(60.0, [(4, -18.4), (4, 18.4)], -20)
+    d2, *_ = cloud(60.0 + v, [(4, -18.4), (4, 18.4)], -20)
+    print('cells', d.shape, 'filled', round(float((d > 0).mean()), 3), 'max', round(float(d.max()), 2))
+    print('moves back with the water:', round(float(np.corrcoef(d[41:-60].ravel()[::7], d2[40:-61].ravel()[::7])[0, 1]), 3))

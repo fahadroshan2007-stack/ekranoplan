@@ -153,7 +153,7 @@ function fly(to: View, focus: number, secs = 1.25) {
   gsap.to(lab, { yaw, tilt: to.tilt, s: to.s, focus, duration: d, ease: 'power3.inOut', overwrite: true }); gsap.to(lab.at, { 0: to.at[0], 1: to.at[1], 2: to.at[2], duration: d, ease: 'power3.inOut', overwrite: true });
 }
 const whole = () => { lab.part = null; info(); fly({ ...WHOLE, yaw: lab.yaw, tilt: Math.min(lab.tilt, 1) }, 0, 0.9); };
-const choose = (p: Part) => { if (lab.part === p) return whole(); lab.part = p; info(); fly(CLOSE[p], 1); };
+const choose = (p: Part) => { if (!PARTS[p]) return; if (lab.part === p) return whole(); lab.part = p; info(); fly(CLOSE[p], 1); };
 labEl.addEventListener('click', (e) => {
   const b = (e.target as HTMLElement).closest<HTMLElement>('button'); if (!b) return;
   if (b.dataset.tab) { lab.tab = b.dataset.tab as InspectState['tab']; labEl.querySelectorAll('[data-tab]').forEach((t) => t.setAttribute('aria-pressed', String(t === b))); if (lab.part) whole(); panel(); }

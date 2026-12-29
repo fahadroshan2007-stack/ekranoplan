@@ -112,8 +112,8 @@ def main(view, out):
             scene.view_settings.look, scene.view_settings.exposure = 'AgX - Medium High Contrast', -0.35
             if flying:                                                  # skimming at speed, trailing spray as in the photographs
                 level, tip, tail = 0.15, 5.0, -22.0
-                sea_sky.ocean(scene, 0.55, 1.0, wind=6, drift=60, centre=(-40, 0), level=level, tiles=5, wake=sea_sky.painted(tip, tail))
-                sea_sky.leave_wake(scene, 1.0, 60, level=level, tip=tip, tail=tail, voxel=0.38)
+                sea_sky.ocean(scene, 0.55, 1.0, wind=6, slid=60, centre=(-40, 0), level=level, tiles=5, wake=sea_sky.painted(tip, tail))
+                sea_sky.leave_wake(scene, 60, level=level, tip=tip, tail=tail, voxel=0.38)
             else:                                                       # lying in harbour, or hanging in the air for a look from below
                 level = 2.2 if view == 'front-photo' else 2.45 if 'photo' in view or view in PHOTO else -30 if view == 'mustard-below' else -2.5
                 sea_sky.ocean(scene, 0.3, 1.0, wind=4, centre=(20, 0), level=level, tiles=5)

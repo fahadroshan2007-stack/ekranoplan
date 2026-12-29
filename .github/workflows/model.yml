@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['render/km/**', 'render/model_check.py', 'render/match.json', 'render/views.json', 'render/sea.py', 'render/wake.py', '.github/workflows/model.yml', '.github/actions/**']
+    paths: ['render/views.json']        # only when asked, so work on the shots does not re-render the model views
 
 concurrency: { group: render, cancel-in-progress: false }
 permissions: { contents: read }

@@ -26,9 +26,9 @@ jobs:
       - uses: ./.github/actions/blender
       - uses: ./.github/actions/skies
       - name: Export the craft for the drawing renderer
-        run: blender -b --factory-startup --python-exit-code 1 -P render/model_check.py -- glb build | tail -3
+        run: blender -b --factory-startup --python-exit-code 1 -P render/export.py -- build | tail -4
       - uses: actions/upload-artifact@v7
-        with: { name: craft, path: build/km.glb, retention-days: 7 }
+        with: { name: craft, path: build/*.glb, retention-days: 7 }
 
   render:
     needs: plan
@@ -40,9 +40,9 @@ jobs:
       matrix: { job: '${{ fromJSON(needs.plan.outputs.jobs) }}' }
     env:
       BY: ${{ matrix.job.by }}
-      SHOT: ${{ matrix.job.shot }}
-      FIRST: ${{ matrix.job.first }}
-      LAST: ${{ matrix.job.last }}
+      NAME: ${{ matrix.job.name }}
+      ITEMS: ${{ matrix.job.items }}
+      DRAFT: ${{ matrix.job.draft && '1' || '' }}
       RELEASE: ${{ needs.plan.outputs.release }}
     steps:
       - uses: actions/checkout@v7
@@ -52,8 +52,8 @@ jobs:
           mkdir -p out && cd out
           # reuse only frames made by exactly this scene code, so an old look can never slip into a shot
           if [ "$(gh release download "$RELEASE" -p look.txt -O - 2>/dev/null)" != "$(bash ../render/look.sh)" ]; then echo "Scene code changed: starting fresh"; exit 0; fi
-          gh release download "$RELEASE" -p "$BY-$SHOT-????.png" || true
-          for f in "$BY-$SHOT"-*.png; do [ -e "$f" ] && mv "$f" "${f#"$BY"-}"; done
+          gh release download "$RELEASE" -p "$BY-*-????.png" -p "$BY-*-????.json" || true
+          for f in "$BY"-*; do [ -e "$f" ] && mv "$f" "${f#"$BY"-}"; done
       - if: matrix.job.by == 'blender'
         uses: ./.github/actions/blender
       - if: matrix.job.by == 'blender'
@@ -62,7 +62,7 @@ jobs:
         shell: bash
         run: |
           set -o pipefail; mkdir -p out
-          blender -b --factory-startup --python-exit-code 1 -P render/frames.py -- "$SHOT" "$FIRST" "$LAST" out ${{ matrix.job.samples || 24 }} ${{ matrix.job.width || 1920 }} 2>&1 | tee out/log.txt | grep -E "FRAME|SKIP|SEA|Error|error|line " || { tail -40 out/log.txt; exit 1; }
+          blender -b --factory-startup --python-exit-code 1 -P render/frames.py -- out ${{ matrix.job.samples || 24 }} ${{ matrix.job.width || 1920 }} $ITEMS 2>&1 | tee out/log.txt | grep -E "FRAME|FAILED|SKIP|SEA|CREST|HULL|Error" || { tail -40 out/log.txt; exit 1; }
       - if: matrix.job.by == 'three'
         uses: actions/download-artifact@v8
         with: { name: craft, path: build }
@@ -72,13 +72,13 @@ jobs:
           set -o pipefail; mkdir -p out
           npm install --prefix render/three --no-audit --no-fund --silent
           (cd render/three && npx playwright install --with-deps chromium >/dev/null)
-          node render/three/run.mjs "$SHOT" "$FIRST" "$LAST" out ${{ matrix.job.width || 1920 }} 2>&1 | tee out/log.txt
+          node render/three/run.mjs out ${{ matrix.job.width || 1920 }} $ITEMS 2>&1 | tee out/log.txt
       - name: Name files by renderer
         if: always()
-        run: cd out && for f in *; do mv "$f" "$BY-${f/#log.txt/$SHOT-$FIRST.log}"; done
+        run: cd out && for f in *; do mv "$f" "$BY-${f/#log.txt/$NAME.log}"; done
       - if: always()
         uses: actions/upload-artifact@v7
-        with: { name: 'frames-${{ matrix.job.by }}-${{ matrix.job.shot }}-${{ matrix.job.first }}', path: out, retention-days: 14 }
+        with: { name: 'frames-${{ matrix.job.by }}-${{ matrix.job.name }}', path: out, retention-days: 14 }
 
   publish:
     needs: [plan, render]
@@ -98,12 +98,6 @@ jobs:
           gh release download ledger -p hours.csv || true
           python3 render/hours.py add hours.csv ${{ github.run_number }} "frames $RELEASE" jobs.json | tee -a "$GITHUB_STEP_SUMMARY"
           gh release upload ledger hours.csv --clobber
-      - name: Compare both renderers and measure file sizes
-        continue-on-error: true
-        run: |
-          npm install --prefix render/three --no-audit --no-fund --silent --ignore-scripts=false
-          node render/encode.mjs out
-          if ls out/*-test-lineup-0000.png | wc -l | grep -q 2; then pip install -q pillow; python3 render/compare.py out; fi
       - name: Save the frames
         run: |
           gh release view "$RELEASE" >/dev/null 2>&1 || gh release create "$RELEASE" --prerelease --target "$GITHUB_SHA" --title "$RELEASE" --notes "Rendered frames."

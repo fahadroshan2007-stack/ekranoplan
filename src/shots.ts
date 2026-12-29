@@ -34,7 +34,7 @@ export const CHAPTERS = [
 ];
 
 const W = 'Wikipedia', OMP = 'Old Machine Press', M = 'Mustard';
-const LATER = 'Shown in its later form. In the 1960s the two cruise engines were on the tail.';
+const MOVED = 'Shown with its two cruise engines on the tail. By 1979 they had been moved to a mast above the cockpit.';
 
 export const SHOTS: Shot[] = [
   // 1 ------------------------------------------------------------------
@@ -68,7 +68,6 @@ export const SHOTS: Shot[] = [
     t: 'In the 1960s Nikita Khrushchev is said to have boasted that the Soviet Union had ships that could jump over bridges. Western leaders did not know what he meant. He had been shown a small test craft that rose off the water on a cushion of air, and he had lent his support to something far larger.',
     from: 'Low over the water, empty horizon', to: 'Same position, long lens',
     moves: 'A dark shape crosses the horizon from left to right, too low to be an aircraft and too fast to be a ship.', src: 'M, OMP',
-    note: LATER,
   },
   {
     id: '2.2', ch: 2, look: 'recon', by: 'blender', f: 30,
@@ -147,7 +146,6 @@ export const SHOTS: Shot[] = [
     t: 'The navy had ordered the big one in 1963. The SM-5’s first results were so good that the team skipped the intermediate step. The KM was built at the Krasnoye Sormovo shipyard in Gorky, could weigh 544 tonnes, and stayed the heaviest aircraft in the world until 1988.',
     from: 'SM-5, close', to: 'KM side elevation, home position',
     moves: 'Pull back and keep pulling back. The SM-5 shrinks into the corner as the KM is drawn part by part.', src: 'OMP, W',
-    note: LATER,
   },
   {
     id: '5.3', ch: 5, look: 'linen', by: 'three', f: 55,
@@ -207,18 +205,18 @@ export const SHOTS: Shot[] = [
   {
     id: '6.6', ch: 6, look: 'sea', by: 'blender', f: 95, lp: 24,
     h: 'Ten to leave, two to stay',
-    t: 'Once the craft is flying, drag falls away and most of its power is no longer needed. The front eight shut down. The pair on the pylon keep it moving at a cruising speed of 430 km/h. They began life on the tail. By 1979 they had been moved here, above the cockpit, with covers to keep the spray out.',
+    t: 'Once the craft is flying, drag falls away and most of its power is no longer needed. The front eight shut down. The pair on the tail keep it moving at a cruising speed of 430 km/h. They sit on either side of the fin, well behind the wing. By 1979 they had been moved again, to a mast above the cockpit, with covers to keep the spray out.',
     disputes: [{ q: 'How fast could it go?', a: [['500 km/h in service', `${W}, ${OMP}`], ['650 km/h reached once', W], ['740 km/h', `some claims, reported by ${W}`]] }],
-    from: 'Where 6.5 ended, behind the tail', to: 'Far side, rear quarter, beside the pylon',
-    moves: 'Cross over behind the tail to the far side and fly forward along the spine in level flight. Eight exhausts fade, two keep burning.', src: 'OMP, W',
+    from: 'Where 6.5 ended, behind the tail', to: 'Far side, rear quarter, close on the tail engines with the front eight beyond',
+    moves: 'Cross over behind the tail to the far side in level flight and settle beside the fin. Far ahead eight exhausts fade. Close to the lens two keep burning.', src: 'OMP, W',
   },
   {
     id: '6.7', ch: 6, look: 'sea', by: 'blender', f: 110, lp: 24,
     h: 'Longer than a jumbo jet',
     t: 'Put people beside it and the size makes sense. A Boeing 747-100 is 70.7 m long and can weigh 333 tonnes. The KM was at least 20 m longer and could weigh 200 tonnes more. Its wings were the odd part. They reached only 37.6 m, against almost 60 m for the airliner.',
     disputes: [{ q: 'Who could it carry?', a: [['5 crew and 50 people', W], ['3 crew and up to 900 troops', OMP]] }],
-    from: 'Where 6.6 ended, beside the pylon', to: 'Front quarter, whole craft with a 747 behind it',
-    moves: 'Round the nose, head-on past the cockpit, and back to the side we started on. Then the only pull-back of the chapter, until people on the wing are specks and a 747 settles in alongside.', src: 'W, OMP',
+    from: 'Where 6.6 ended, beside the tail engines', to: 'Front quarter, whole craft with a 747 behind it',
+    moves: 'Fly forward along the spine, round the nose, head-on past the cockpit, and back to the side we started on. Then the only pull-back of the chapter, until people on the wing are specks and a 747 settles in alongside.', src: 'W, OMP',
   },
   // 7 ------------------------------------------------------------------
   {
@@ -298,6 +296,7 @@ export const SHOTS: Shot[] = [
     t: 'In December 1980 the KM’s nose was pulled too high on take-off, and power was cut when it should have been added. It stalled, rolled left and hit the water. The crew escaped unharmed. The craft is said to have floated for about a week before it went down. Nobody raised it.',
     from: 'Side elevation, nose high', to: 'Same, craft below the waterline',
     moves: 'The craft drops, settles, and sinks one step for each day of the week.', src: 'OMP, W',
+    note: MOVED,
   },
   {
     id: 'T8-9', ch: 9, look: 'mix', by: 'three', f: 20, kind: 'transition',
@@ -374,8 +373,7 @@ export const PARTS: Record<string, { name: string; t: string }> = {
   floats: { name: 'Floats', t: 'Flat plates on the wingtips that reach down to the water and slow the air escaping sideways.' },
   front: { name: 'Front engines', t: 'Eight turbojets, four on each side, used to get off the water and then shut down.' },
   nozzles: { name: 'Nozzles', t: 'They tilt down for take-off to push exhaust under the wing, then point straight back in flight.' },
-  pylon: { name: 'Pylon', t: 'Added later, above the cockpit, to carry the cruise engines away from the spray.' },
-  cruise: { name: 'Cruise engines', t: 'The two engines that stayed on. They were on the tail until some time before 1979.' },
+  cruise: { name: 'Cruise engines', t: 'The two engines that stayed on. They sat on the tail until some time before 1979, then on a mast above the cockpit.' },
   fin: { name: 'Fin', t: 'Holds the stabiliser up in clean air, about 22 m above the keel.' },
   rudder: { name: 'Rudder', t: 'Runs down into the water, so it could steer the craft at low speed.' },
   stab: { name: 'Stabiliser', t: '37 m across with each half angled up by about 20 degrees. It holds the nose steady.' },

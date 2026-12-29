@@ -159,16 +159,18 @@ def paint(name='paint'):
     side = m('SUBTRACT', 1.0, top)
     low = n.ramp(z, 1.5, 4.6, 1.0, 0.0)                                # how close to the sea
 
-    c = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#858380'), rgb('#a29e99'))
-    c = n.mix(n.ramp(one, 0.0, 1.0, 0.0, 0.34), c, rgb('#bdb8b1'))      # every sheet took the paint and the weather a little differently
+    c = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#8b8a88'), rgb('#9f9c98'))
+    c = n.mix(n.ramp(one, 0.0, 1.0, 0.0, 0.40), c, rgb('#bdbab4'))      # every sheet took the paint and the weather a little differently
     c = n.mix(n.ramp(one, 0.90, 0.905, 0.0, 0.30), c, rgb('#5f6062'))   # a few were replaced
     c = n.mix(m('MULTIPLY', small, n.ramp(two, 0.80, 1.0, 0.0, 0.18)), c, rgb('#66625e'))
-    c = n.mix(m('MULTIPLY', n.ramp(blots, 0.49, 0.72), 0.36), c, rgb('#64605b'))
+    c = n.mix(m('MULTIPLY', n.ramp(blots, 0.49, 0.72), m('SUBTRACT', 0.32, m('MULTIPLY', top, 0.25))), c, rgb('#64605b'))    # round blotches on a flat top read as concrete, so they stay on the sides
     c = n.mix(m('MULTIPLY', n.ramp(streaks, 0.46, 0.74), 0.50), c, rgb('#5c5853'))
-    stain = m('MULTIPLY', n.ramp(n.noise(rest, 1.0, 6.0, (0.07, 0.75, 0.75)), 0.47, 0.66), n.ramp(n.noise(rest, 1.0, 6.0, (0.22, 4.5, 4.5)), 0.36, 0.62))
-    c = n.mix(m('MULTIPLY', m('MULTIPLY', stain, top), 0.62), c, rgb('#4a4743'))      # long dark stains across the wing, as in the 1970s photographs
-    if name == 'fin':
-        c = n.mix(m('MULTIPLY', n.ramp(aft, 66.0, 73.0), 0.42), c, rgb('#5b5e61'))       # the fin was a darker grey than the hull
+    stain = m('MULTIPLY', n.ramp(n.noise(rest, 1.0, 6.0, (0.045, 1.5, 1.5)), 0.50, 0.66), n.ramp(n.noise(rest, 1.0, 6.0, (0.22, 4.5, 4.5)), 0.36, 0.62))
+    c = n.mix(m('MULTIPLY', m('MULTIPLY', stain, top), 0.46), c, rgb('#4a4743'))      # long dark stains across the wing, as in the 1970s photographs
+    # the tail was painted a darker grey: fin, rudder and the hull below them, but neither the stabiliser nor the engine pods
+    pods = m('MULTIPLY', n.ramp(z, 9.6, 9.9), n.ramp(m('ABSOLUTE', y), 0.70, 0.80))
+    grey = m('MULTIPLY', n.ramp(m('SUBTRACT', aft, m('MULTIPLY', z, 0.5)), 52.0, 63.0), m('MULTIPLY', n.ramp(z, 14.6, 14.9, 1.0, 0.0), m('SUBTRACT', 1.0, pods)))
+    c = n.mix(m('MULTIPLY', grey, 0.80), c, n.mix(n.ramp(streaks, 0.35, 0.7), rgb('#4b4f54'), rgb('#5a5d61')))
     c = n.mix(m('MULTIPLY', n.ramp(fine_streaks, 0.52, 0.72), 0.30), c, rgb('#c6c2bb'))
     teal = n.mix(n.ramp(patches, 0.3, 0.7), rgb('#5a6e70'), rgb('#748889'))
     teal = n.mix(n.ramp(one, 0.0, 1.0, 0.0, 0.30), teal, rgb('#7f908f'))
@@ -209,8 +211,8 @@ def paint(name='paint'):
             port = m('MAXIMUM', port, m('MULTIPLY', inside, n.ramp(m('SQRT', m('ADD', m('MULTIPLY', a, a), m('MULTIPLY', b, b))), pr, pr + 0.015, 1.0, 0.0)))
         c = n.mix(port, c, rgb('#12161a'))
 
-    dull = m('ADD', m('MULTIPLY', n.ramp(streaks, 0.45, 0.75), 0.16), m('ADD', m('MULTIPLY', n.ramp(blots, 0.45, 0.7), 0.14), m('MULTIPLY', soot, 0.25)))
-    rough = m('ADD', m('ADD', n.ramp(one, 0.0, 1.0, 0.33, 0.48), dull), m('MULTIPLY', salt, 0.2))
+    dull = m('ADD', m('MULTIPLY', n.ramp(streaks, 0.45, 0.75), 0.16), m('ADD', m('MULTIPLY', n.ramp(blots, 0.45, 0.7), m('SUBTRACT', 0.14, m('MULTIPLY', top, 0.10))), m('MULTIPLY', soot, 0.25)))
+    rough = m('ADD', m('ADD', n.ramp(one, 0.0, 1.0, 0.30, 0.46), dull), m('MULTIPLY', salt, 0.2))
     metal = m('MAXIMUM', m('MULTIPLY', chips, 0.9), 0.25)
     dents = n.noise(rest, 0.9, 2.0)                                    # thin sheet pulls in between its frames and never lies quite flat
     height = m('ADD', m('MULTIPLY', n.ramp(pillow, 0.0, 0.40), 0.40), m('ADD', m('MULTIPLY', dents, 1.1), m('MULTIPLY', joint, -0.45)))
