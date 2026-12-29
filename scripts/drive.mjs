@@ -14,7 +14,7 @@ const server = createServer((q, s) => {
   const n = statSync(p).size; sent.n++; sent.bytes += n; s.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream', 'content-length': n, 'cache-control': 'max-age=600' }); createReadStream(p).pipe(s);
 }).listen(0, '127.0.0.1'); await new Promise((r) => server.once('listening', r));
 const dir = mkdtempSync(join(tmpdir(), 'site-')), edge = 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const child = spawn(edge, ['--headless=new', '--disable-gpu', '--disable-3d-apis', '--no-first-run', '--hide-scrollbars', `--user-data-dir=${dir}`, `--window-size=${w},${h}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const child = spawn(edge, ['--headless=new', '--disable-gpu', '--disable-3d-apis', '--no-first-run', '--hide-scrollbars', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', `--user-data-dir=${dir}`, `--window-size=${w},${h}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const stop = () => { spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)]); server.close(); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} };
 const limit = setTimeout(() => { console.log('TIMED OUT'); stop(); process.exit(1); }, +(process.env.LIMIT ?? 110000));
 try {
@@ -24,7 +24,7 @@ try {
   ws.addEventListener('message', (e) => { const m = JSON.parse(e.data); if (m.id) { wait4.get(m.id)(m); wait4.delete(m.id); } else if (m.method === 'Runtime.exceptionThrown') errors.push(m.params.exceptionDetails.exception?.description ?? m.params.exceptionDetails.text); else if (m.method === 'Log.entryAdded' && m.params.entry.level === 'error') errors.push(`${m.params.entry.text} ${m.params.entry.url ?? ''}`); });
   const cdp = (method, params = {}) => new Promise((ok) => { wait4.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const js = async (code) => { const r = (await cdp('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true })).result; if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
-  await cdp('Runtime.enable'); await cdp('Log.enable'); await cdp('Page.enable'); await cdp('Emulation.setDeviceMetricsOverride', { width: +w, height: +h, deviceScaleFactor: +w < 800 ? 2 : 1, mobile: +w < 800 });
+  await cdp('Runtime.enable'); await cdp('Log.enable'); await cdp('Page.enable'); await cdp('Emulation.setFocusEmulationEnabled', { enabled: true }); await cdp('Emulation.setDeviceMetricsOverride', { width: +w, height: +h, deviceScaleFactor: +w < 800 ? 2 : 1, mobile: +w < 800 });
   await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${query}` }); for (let i = 0; i < 100 && !(await js('!!window.__site')); i++) await wait(100);
   const shot = async (name) => writeFileSync(name, Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
   const wheel = (y) => cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: w * 0.6, y: h * 0.5, deltaX: 0, deltaY: y });
