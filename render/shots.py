@@ -501,7 +501,7 @@ def dock(scene, t, p=1.0):
 def s1_1(scene, p, t):
     e = ease(p)
     dock(scene, t, p)
-    from_above(scene, 10.2 * exp(lerp(log(0.16), 0, e)))
+    from_above(scene, 10.2 * exp(lerp(log(0.164), 0, e)))
 
 
 def s1_3(scene, p, t):
@@ -592,11 +592,22 @@ def slid_at(i, p, more):
     return d + track(ROUTE[i]['speed'], p) * more
 
 
+def churn(i, p):
+    """How stirred up the water is, 0 to 1. It follows the speed of the last 20 frames, so the wake builds and dies away instead of switching."""
+    now, had = sum(FRAMES6[:i]) + p * FRAMES6[i], []
+    for back in range(21):
+        g, j = max(0.0, now - back), 0
+        while j < i and g >= FRAMES6[j]:
+            g, j = g - FRAMES6[j], j + 1
+        had.append(seg(track(ROUTE[j]['speed'], min(1.0, g / FRAMES6[j])), 12, 55))
+    return sum(had) / len(had)
+
+
 def tour(i):
     def shot(scene, p, t, more=0.0):
         k = tour_at(i, p)
         t += sum(FRAMES6[:i]) / FPS                                    # one clock for the whole chapter
-        fast, pull = seg(k['speed'], 12, 55), surge(i, p)
+        fast, stirred, pull = seg(k['speed'], 12, 55), churn(i, p), surge(i, p)
         hold((seg(p, 0, 0.15) if i == 0 else 1) * lerp(0.55, 1.0, fast) * (1 + 0.9 * pull), 0.7 * fast + 0.5 * k['front'] + 3.2 * pull)
         k['lens'] *= 1 - 0.17 * pull                                   # the view widens and the camera drops back, as if it cannot quite keep up
         k['dist'] *= 1 + 0.12 * pull
@@ -604,7 +615,7 @@ def tour(i):
         k['up'] += bob
         up, slid = k['up'], slid_at(i, p, more)
         light(scene, heading=-118)
-        wake = painted(fast)
+        wake = painted(stirred)
         level = track([(0, 0.32), (1, 0.4)], fast)
         sea.ocean(scene, level, t, wind=5, slid=slid, centre=(0, 0), wake=wake, tiles=5 if k['dist'] > 60 else 3)
         root, parts = craft(scene, up, k['pitch'] + nod, lean, nozzle=k['nozzle'], flaps=k['flaps'], front=k['front'], cruise=k['cruise'], spin=t)
@@ -628,8 +639,8 @@ def tour(i):
             else:                                                      # air trying to get out sideways, stopped by the plate and turned back
                 paths = [[(14 - 3 * q, -5 - q, 1.9 - 0.25 * q), (11 - 3 * q, -11, 1.8 - 0.25 * q), (8.5 - 3 * q, -15.6, 1.7 - 0.25 * q), (5.5 - 3 * q, -17.35, 1.6 - 0.25 * q), (2 - 3 * q, -17.5, 1.4 - 0.25 * q), (-3 - 3 * q, -17.4, 1.1 - 0.25 * q)] for q in range(4)]
             sea.streams(root, paths, t, 0.055, strength=2.6 * a)
-        if fast > 0.05 and up > -2:                                    # spray, less of it the higher the craft rides
-            sea.leave_wake(scene, slid, voxel=thick(0.36 if k['dist'] < 60 else 0.45), power=fast * lerp(1, 0.8, seg(up, 0.5, 3.4)), gust=fast, tip=TIP, tail=TAIL, drops=round(60000 * fast))
+        if stirred > 0.02 and up > -2:                                    # spray, less of it the higher the craft rides
+            sea.leave_wake(scene, slid, voxel=thick(0.36 if k['dist'] < 60 else 0.45), power=stirred * lerp(1, 0.8, seg(up, 0.5, 3.4)), gust=stirred, tip=TIP, tail=TAIL, drops=round(60000 * stirred))
         if i in (1, 2) and k['jet'] > 0.05:                                 # the jets tear water up under the wing
             sea.leave_wake(scene, slid, voxel=thick(0.3), power=0.8 * k['jet'], gust=0, tips=[(19, -y) for y in (6, 10)] + [(19, y) for y in (6, 10)], tail=-60, tall=0.34, drops=26000, name='blast', length=70, thickness=1.1)
         if i in (3, 4):                                                # water streaming off the step
