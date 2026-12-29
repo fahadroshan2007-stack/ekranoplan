@@ -730,7 +730,7 @@ def s7_4(scene, p, t, more=0.0):
     d.aperture_fstop = exp(track([(0, log(13)), (0.3, log(16)), (0.5, log(26)), (LAND, log(20)), (0.8, log(9)), (1, log(9))], p))
     if p > 0.48:                                                       # it is dark in there: a soft light comes in with the camera
         gap = (at - blade).length
-        lamp(scene, at + Vector((0.02, 0, 0.30 * gap)), blade, 1.3 * gap + 0.02, 9 * gap * gap * ease(seg(p, 0.48, LAND)))
+        lamp(scene, at + Vector((0.02, 0, 0.30 * gap)), blade, 1.3 * gap + 0.02, lerp(34, 9, ride) * gap * gap * ease(seg(p, 0.48, LAND)))
     if p < 0.5:
         sea.leave_wake(scene, gone, voxel=thick(0.5), tip=TIP, tail=TAIL, drops=0)
     if 0.16 < p < 0.64:                                                # drops thrown up around it, then drawn in with it
