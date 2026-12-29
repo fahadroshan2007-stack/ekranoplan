@@ -107,6 +107,16 @@ The brief was mostly right. These points changed when I rechecked them.
 
 **Liberty Lifter, current status:** concluded June 2025, no demonstrator built. DARPA says simulations and material tests proved the concept viable (DN, W).
 
+## Test craft and the move to Kaspiysk (checked 29 December 2026)
+
+| Claim | Value | Source | Status |
+|---|---|---|---|
+| SM-1 | 20.0 m long, 10.3 m span, 2,830 kg in flight | airwar.ru (SM-1/SM-2 table); redstar.gr | agreed |
+| SM-2 | 20.0 m long, 11.5 m span | airwar.ru | single |
+| SM-5 | 18.0 m long, 9.5 m span, 7,300 kg maximum | OMP | single |
+| KM tow from Gorky to Kaspiysk | almost a month, at night, wings off, covered | Russian Wikipedia, КМ (экраноплан); OMP (at night) | agreed |
+| KM build yard | Krasnoye Sormovo, Gorky | OMP | single |
+
 ## Images
 
 | Image | Licence | Credit line |
