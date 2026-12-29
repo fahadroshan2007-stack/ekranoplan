@@ -1,126 +1,54 @@
 {
- "release": "splash-moving",
+ "release": "splash-stills",
  "keep": false,
  "jobs": [
   {
    "by": "blender",
-   "name": "storm-0",
-   "items": "7.1:70-77",
-   "samples": 10,
-   "width": 960,
-   "draft": true
+   "name": "still-0",
+   "items": "7.1:35 8.3:6",
+   "samples": 16,
+   "width": 1280,
+   "draft": false
   },
   {
    "by": "blender",
-   "name": "storm-1",
-   "items": "7.1:78-85",
-   "samples": 10,
-   "width": 960,
-   "draft": true
+   "name": "still-1",
+   "items": "7.1:70 8.3:16",
+   "samples": 16,
+   "width": 1280,
+   "draft": false
   },
   {
    "by": "blender",
-   "name": "storm-2",
-   "items": "7.1:86-93",
-   "samples": 10,
-   "width": 960,
-   "draft": true
+   "name": "still-2",
+   "items": "7.2:10 8.3:24",
+   "samples": 16,
+   "width": 1280,
+   "draft": false
   },
   {
    "by": "blender",
-   "name": "storm-3",
-   "items": "7.1:94-101",
-   "samples": 10,
-   "width": 960,
-   "draft": true
+   "name": "still-3",
+   "items": "7.2:36 8.3:36",
+   "samples": 16,
+   "width": 1280,
+   "draft": false
   },
   {
    "by": "blender",
-   "name": "storm-4",
-   "items": "7.1:102-105",
-   "samples": 10,
-   "width": 960,
-   "draft": true
+   "name": "still-4",
+   "items": "7.2:64 8.3:62",
+   "samples": 16,
+   "width": 1280,
+   "draft": false
   },
   {
    "by": "blender",
-   "name": "stormin-0",
-   "items": "7.1:44-56",
-   "samples": 10,
-   "width": 960,
-   "draft": true
-  },
-  {
-   "by": "blender",
-   "name": "stormin-1",
-   "items": "7.1:57-69",
-   "samples": 10,
-   "width": 960,
-   "draft": true
-  },
-  {
-   "by": "blender",
-   "name": "nose-0",
-   "items": "7.2:48-61",
-   "samples": 10,
-   "width": 960,
-   "draft": true
-  },
-  {
-   "by": "blender",
-   "name": "nose-1",
-   "items": "7.2:62-74",
-   "samples": 10,
-   "width": 960,
-   "draft": true
-  },
-  {
-   "by": "blender",
-   "name": "nose-2",
-   "items": "7.2:75-92",
-   "samples": 10,
-   "width": 960,
-   "draft": true
-  },
-  {
-   "by": "blender",
-   "name": "nose-3",
-   "items": "7.2:93-110",
-   "samples": 10,
-   "width": 960,
-   "draft": true
-  },
-  {
-   "by": "blender",
-   "name": "crash-0",
-   "items": "8.3:4-14",
-   "samples": 10,
-   "width": 960,
-   "draft": true
-  },
-  {
-   "by": "blender",
-   "name": "crash-1",
-   "items": "8.3:15-24",
-   "samples": 10,
-   "width": 960,
-   "draft": true
-  },
-  {
-   "by": "blender",
-   "name": "crash-2",
-   "items": "8.3:25-34",
-   "samples": 10,
-   "width": 960,
-   "draft": true
-  },
-  {
-   "by": "blender",
-   "name": "crash-3",
-   "items": "8.3:35-46",
-   "samples": 10,
-   "width": 960,
-   "draft": true
+   "name": "still-5",
+   "items": "7.2:75 11.c:90",
+   "samples": 16,
+   "width": 1280,
+   "draft": false
   }
  ]
 }
