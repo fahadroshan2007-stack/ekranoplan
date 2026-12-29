@@ -283,6 +283,7 @@ def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, slid=0.0, centre=(
     bpy.ops.mesh.primitive_plane_add(size=60000, location=(0, 0, level - 0.35 * height - 0.05))
     bpy.context.object.data.materials.append(ob.data.materials[0])
     out = Sea(ob, p)
+    LAST[:] = [p]
     out.past = history
     if past:
         print('CHECK past', round(float(history[0, -1]), 2), 'now', round(out.at(*places[0], 2.5) - level, 2))
@@ -462,6 +463,48 @@ def painted(tip=4.0, tail=-22.0, strength=1.0):
 
 
 # ---------------------------------------------------------------- visible air
+UNDER = 50                                                             # points across the cushion's underside
+
+
+def settle(scene):
+    """The underside of each cushion rides over the wave crests. Left flat, it would sink into any crest higher than itself and leave a hole in the colour."""
+    pads = [o for o in scene.objects if o.name.startswith('Cushion') and o.get('ride', 0) > 0.01]
+    if not pads or not LAST:
+        return
+    step, half = 0.6, 60.0
+    p, n = LAST[0], int(2 * half / step)
+    p = p[(np.abs(p[:, 0]) < half) & (np.abs(p[:, 1]) < half)]
+    top = np.full((n, n), -99.0, np.float32)
+    np.maximum.at(top, (((p[:, 0] + half) / step).astype(int).clip(0, n - 1), ((p[:, 1] + half) / step).astype(int).clip(0, n - 1)), p[:, 2])
+    around = lambda a: np.stack([np.roll(a, (i, j), (0, 1)) for i in (-1, 0, 1) for j in (-1, 0, 1)])
+    top = around(around(top).max(0)).mean(0)                           # the highest water nearby, smoothed
+    bpy.context.view_layer.update()
+    for ob in pads:
+        k = len(ob.data.vertices)
+        v = np.empty(k * 3, np.float32)
+        ob.data.vertices.foreach_get('co', v)
+        v = v.reshape(-1, 3)
+        m = np.array(ob.matrix_world, np.float32)
+        w = v @ m[:3, :3].T + m[:3, 3]
+        u = (w[:, :2] + half) / step - 0.5
+        i = np.floor(u).astype(int).clip(0, n - 2)
+        a, b = (u - i).clip(0, 1).T
+        i, j = i.T
+        water = top[i, j] * (1 - a) * (1 - b) + top[i + 1, j] * a * (1 - b) + top[i, j + 1] * (1 - a) * b + top[i + 1, j + 1] * a * b
+        ring = np.arange(k) % (2 * UNDER)
+        above = np.arange(k) - ring + 2 * UNDER - 1 - ring              # the point of the wing right over each point of the underside
+        under = (ring >= UNDER) & (np.arange(k) < k // (2 * UNDER) * 2 * UNDER)
+        rise = np.zeros(k, np.float32)
+        rise[under] = np.minimum(np.maximum(water[under] + 0.06 - w[under, 2], 0), np.maximum(w[above[under], 2] - 0.05 - w[under, 2], 0)) * ob['ride']
+        v += rise[:, None] * np.linalg.inv(m[:3, :3])[:, 2]
+        ob.data.vertices.foreach_set('co', v.reshape(-1))
+        ob.data.update()
+        print('CUSHION lifted', round(float(rise.max()), 2), 'm at most')
+
+
+LAST = []                                                              # the sea surface of this frame, as points
+
+
 def cushion(parent, side, strength=1.0, sea=0.0, torn=0.0, slid=0.0):
     """Pressed air between wing and water, drawn in the accent colour. `sea` is the water level in craft axes."""
     import shape
@@ -486,17 +529,19 @@ def cushion(parent, side, strength=1.0, sea=0.0, torn=0.0, slid=0.0):
     link(glow.outputs[0], mix.inputs[2])
     link(mix.outputs[0], next(x for x in n.t.nodes if x.type == 'OUTPUT_MATERIAL').inputs['Surface'])
     rings = []
-    for x in shape.spread(29.4 + shape.WING_BACK, 46.4 + shape.WING_BACK, 14):
+    across = shape.spread(3.0, 17.9, UNDER)
+    for x in shape.spread(29.4 + shape.WING_BACK, 46.4 + shape.WING_BACK, 58):
         ring = []
-        for y in shape.spread(3.0, 17.9, 10):
+        for y in across:
             ring.append((shape.LENGTH / 2 - x, side * y, shape.wing_point(y, x, False) - 0.06))
-        ring += [(shape.LENGTH / 2 - x, side * y, sea + 0.12) for y in reversed(shape.spread(3.0, 17.9, 10))]
+        ring += [(shape.LENGTH / 2 - x, side * y, sea + 0.12) for y in reversed(across)]
         rings.append(ring)
     m = shape.Mesh()
     m.loft(rings, 'air')
     ob = build.add('Cushion', m, {'air': n.mat}, scene_group())
     ob.parent = parent
     ob.visible_shadow = False
+    ob['ride'] = max(0.0, 1.0 - torn)
     return ob
 
 

@@ -1155,6 +1155,7 @@ def play(scene, name, f):
     fn, n = SHOTS[name]
     marks.clear()
     sea.EYE.clear()
+    sea.LAST.clear()
     p = min(1.0, f / n)
     more = max(0, f - n) / FPS
     t = f / FPS
@@ -1165,5 +1166,6 @@ def play(scene, name, f):
         fn(scene, p, t, more)
     else:
         fn(scene, p, t)
+    sea.settle(scene)
     small_drops(scene)
     return flat_marks(scene)
