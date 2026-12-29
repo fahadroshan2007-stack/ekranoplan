@@ -17,6 +17,7 @@ HERE = Path(__file__).parent
 W, H = 1600, 900
 LOOP, FADE = 30, 6                                                     # frames in an idle loop, and how many extra ones are faded over its start
 LENGTH = {'2.1': 30, '6.1': 80, '6.2': 65, '6.3': 80, '6.4': 80, '6.5': 90, '6.6': 95, '6.7': 110, '7.1': 70, '7.2': 75, '7.5': 65, '7.6': 65, '8.3': 50}      # shots that have one
+DRAWN, STEPS = {'3.1': 45, '3.2': 55, '4.1': 50, '4.2': 80, '4.3': 50, '5.1d': 35, '5.2': 60, '5.3': 70, '9.1': 40, '9.2': 50, '9.3': 50, '10.3': 20}, 24      # drawings repeat exactly after 24 frames, played at 8 a second
 FRAMES = {'1.1': 55, '1.3': 30, '2.1': 30, '2.2': 30, 'T2-3': 20, 'T5-6': 30, 'T7-8': 30, '8.3': 50, 'T8-9': 20, 'T10-11': 20}
 src, out = Path(), Path()
 
@@ -146,7 +147,9 @@ def number(im, text, at, size, strength):
         for line in DIGITS[c]:
             pts = [(2 * (at[0] + (i * 0.72 + x * 0.52) * size + r.normal() * size * 0.012), 2 * (at[1] + y * size + r.normal() * size * 0.012)) for x, y in line]
             d.line(pts, fill=round(245 * strength), width=max(2, round(size * 0.30)), joint='curve')
-    im.paste((244, 243, 236), (0, 0), big.resize(im.size, Image.LANCZOS))
+    mark = big.resize(im.size, Image.LANCZOS)
+    im.paste((16, 18, 18), (0, 0), mark.filter(ImageFilter.MaxFilter(9)).filter(ImageFilter.GaussianBlur(2)))      # a dark edge, so it reads over bright ground too
+    im.paste((244, 243, 236), (0, 0), mark)
 
 
 def prints(dock, p, frame):
@@ -172,7 +175,7 @@ def prints(dock, p, frame):
             g[:rim], g[-rim:], g[:, :rim], g[:, -rim:] = (0.87,) * 4
         one = Image.fromarray((g * 255).astype(np.uint8))
         if e < 0.6:
-            number(one, text, (rim + 12, rim + 12) if i % 2 == 0 else (one.width - rim - 12 - 1.24 * 44, rim + 12), 44, 1 - seg(e, 0.2, 0.6))
+            number(one, text, (rim + 12, rim + 12) if text != '07' else (one.width - rim - 12 - 1.24 * 44, rim + 12), 44, 1 - seg(e, 0.2, 0.6))
         solid = Image.new('L', one.size, 255)
         tilt = turn * (1 - e)
         if tilt:
@@ -284,21 +287,22 @@ def loop(job):
     Craft and camera repeat exactly, so only water and spray are ever mixed."""
     global src, out
     src, out, name = job
-    n = LENGTH[name]
+    ink = name in DRAWN
+    n, long, fade = (DRAWN[name], STEPS, 0) if ink else (LENGTH[name], LOOP, FADE)
     try:
-        q = [shot(name, n + i) for i in range(LOOP + FADE)]
+        q = [shot(name, n + i) for i in range(long + fade)]
     except FileNotFoundError as e:
         return print('NO LOOP', name, Path(e.filename).name)
-    for i in range(FADE):
-        k = ease((i + 0.5) / FADE)
-        q[i] = q[LOOP + i] * (1 - k) + q[i] * k
-    ims = [Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)) for a in q[:LOOP]]
+    for i in range(fade):
+        k = ease((i + 0.5) / fade)
+        q[i] = q[long + i] * (1 - k) + q[i] * k
+    ims = [Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)) for a in q[:long]]
     for i, im in enumerate(ims):
         im.save(out / f'{name}-loop-{i:02d}.webp', quality=76, method=4)
     small = [im.resize((960, 540), Image.LANCZOS) for im in ims]
-    small[0].save(out / f'{name}-loop.webp', save_all=True, append_images=small[1:], duration=42, loop=0, quality=70, method=3)
-    step = [float(np.abs(a - b).mean()) for a, b in zip(q[:LOOP], q[1:LOOP] + q[:1])]
-    print(name, 'change per frame', round(sum(step[:-1]) / (LOOP - 1), 4), 'at the join', round(step[-1], 4))
+    small[0].save(out / f'{name}-loop.webp', save_all=True, append_images=small[1:], duration=125 if ink else 42, loop=0, quality=70, method=3)
+    step = [float(np.abs(a - b).mean()) for a, b in zip(q[:long], q[1:long] + q[:1])]
+    print(name, 'change per frame', round(sum(step[:-1]) / (long - 1), 4), 'at the join', round(step[-1], 4))
 
 
 def main(a, b, *want):
@@ -306,10 +310,10 @@ def main(a, b, *want):
     out.mkdir(parents=True, exist_ok=True)
     if want[:1] == ('loops',):
         with ProcessPoolExecutor(3) as pool:
-            return list(pool.map(loop, [(src, out, n) for n in (want[1:] or LENGTH)]))
+            return list(pool.map(loop, [(src, out, n) for n in (want[1:] or [*LENGTH, *DRAWN])]))
     plain = [m.groups() for q in sorted(src.glob('*.png')) if (m := re.match(r'(?:blender|three)-(.+)-(\d{4})\.png$', q.name)) and not m[1].startswith(('paper', 'rest', 'fly', 'spray', '8.3'))]
     made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (7, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (6, 18, 35, 50)), ('T8-9', (0, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
-    jobs = [(src, out, n, f) for n, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2' and int(f) <= LENGTH.get(n, 9999)] + made) if not want or n in want]
+    jobs = [(src, out, n, f) for n, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2' and int(f) <= (LENGTH | DRAWN).get(n, 9999)] + made) if not want or n in want]
     with ProcessPoolExecutor(4) as pool:
         list(pool.map(one, jobs))
 

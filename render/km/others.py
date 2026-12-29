@@ -155,7 +155,7 @@ def sm1():
     legs = join(*(both(strut((a, 0.24, 1.35), (c, 0.18, 1.95), 0.035)) for a, c in ((13.3, 13.7), (14.3, 13.8), (13.7, 14.2), (14.5, 14.35))))
     return ready({'body': b, 'deck': deck, 'wing_main': join(*main), 'wing_rear': join(*rear), 'holes': holes, 'seats': seats, 'glass': screen(8.95, 9.6, 1.18, 1.62, 0.32), 'engine': jet, 'ribs': ribs, 'legs': legs,
                   'fin_front': blade((10.4, 12.0, 1.35), (12.35, 12.85, 3.0), 0.09), 'fin': blade((14.9, 18.35, 1.25), (18.0, 18.95, 2.75), 0.06), 'rudder': blade((18.4, 19.35, 1.25), (19.0, 19.75, 2.75), 0.06),
-                  'ski': box(0.25, 1.15, -0.22, 0.22, 0.22, 0.28), 'spray': join(both(box(3.2, 6.0, 0.30, 0.52, 0.12, 0.17)))})
+                  'ski': join(box(0.25, 1.15, -0.22, 0.22, 0.22, 0.28), *(strut((x, 0, 0.26), (x + 0.1, 0, 0.62), 0.035) for x in (0.45, 0.95))), 'spray': join(both(box(3.2, 6.0, 0.30, 0.52, 0.12, 0.17)))})
 
 
 def sm2():

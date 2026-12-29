@@ -144,8 +144,8 @@ function cushion(x0, x1, y0, y1, z0, z1, a, front = false) {
 const wave = (x, t, a) => a * (Math.sin(x * 0.115 + t * W0) * 0.6 + Math.sin(x * 0.29 - t * W0 + 1.7) * 0.28 + Math.sin(x * 0.61 + t * 2 * W0) * 0.12);
 /** Side view of the water: the surface as one ink line, short strokes below it, and a thin wash over whatever is under water. z is its height in metres. */
 function water(t, { z = 0, amp = 0.12, wash = 0.34, c = WATER, line = 1.8, hatch = 0.34, flow = 0.6 } = {}) {
-  const xs = many(231, (i) => -160 + i * 1.35), top = xs.map((x) => z + wave(x, t, amp));
-  const pos = [], idx = []; xs.forEach((x, i) => { for (const h of [top[i], -45]) { const q = v3(x, -60, h * ((D - 60) / D) + 6 * (60 / D)); pos.push(q.x, q.y, q.z); } if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1); });
+  const xs = many(401, (i) => -300 + i * 1.35), top = xs.map((x) => z + wave(x, t, amp));
+  const pos = [], idx = []; xs.forEach((x, i) => { for (const h of [top[i], -95]) { const q = v3(x, -60, h * ((D - 60) / D) + 6 * (60 / D)); pos.push(q.x, q.y, q.z); } if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); put2(new THREE.Mesh(g, plain(c, wash)), true, 5);
   stroke(xs.map((x, i) => v3(x, 0, top[i])), { w: line, front: true, z: 6 });
   for (let i = 0; i < 7; i++) { const d = 1.4 + i * i * 0.36; stroke(xs.map((x) => v3(x, 0, z - d + wave(x * 0.8 + i * 9, t + i, 0.12 + i * 0.04))), { w: 1.1, a: hatch, dash: 3.6 - i * 0.3, gap: 1.6 + i * 0.95, slide: run(t, -flow, 5.2 + i * 0.65) + i * 3, z: 1 }); }

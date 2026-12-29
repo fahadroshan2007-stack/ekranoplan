@@ -22,8 +22,9 @@ let body = '', chapter = 0;
 for (const s of all) {
   const mine = files.filter((f) => f.startsWith(`${s.id}-`) && /^-\d{4}\.webp$/.test(f.slice(s.id.length))); if (!mine.length) console.log('NO PICTURE', s.id);
   if (s.ch !== chapter) { chapter = s.ch; body += `<h2>${chapter}. ${CHAPTERS[chapter]}</h2>`; }
-  const figs = await Promise.all(mine.map((f) => picture(s, f)));
-  body += `<article id="s${s.id}"><div class="figs n${figs.length}">${figs.join('')}</div><div class="words"><h3><span>${s.id}</span> ${s.h}</h3>${s.t ? `<p>${s.t}</p>` : ''}<p class="cam">${s.from ? `<b>From</b> ${s.from}<br><b>To</b> ${s.to}<br>` : ''}<b>${s.from ? 'Moves' : 'How'}</b> ${s.moves}</p>${s.note ? `<p class="cam">${s.note}</p>` : ''}
+  const figs = await Promise.all(mine.map((f) => picture(s, f))), idle = join(pics, `${s.id}-loop.webp`), n = figs.length;
+  if (existsSync(idle)) figs.push(`<figure class="dark idle"><div class="pic"><img alt="${s.h}, moving while the page is held still" loading="lazy" src="data:image/webp;base64,${readFileSync(idle).toString('base64')}"></div><figcaption>Moving, as it looks when the visitor stops scrolling</figcaption></figure>`);
+  body += `<article id="s${s.id}"><div class="figs n${n}">${figs.join('')}</div><div class="words"><h3><span>${s.id}</span> ${s.h}</h3>${s.t ? `<p>${s.t}</p>` : ''}<p class="cam">${s.from ? `<b>From</b> ${s.from}<br><b>To</b> ${s.to}<br>` : ''}<b>${s.from ? 'Moves' : 'How'}</b> ${s.moves}</p>${s.note ? `<p class="cam">${s.note}</p>` : ''}
 <div class="vote" data-id="${s.id}"><button data-v="ok">Approve</button><button data-v="fix">Needs a fix</button><textarea rows="2" aria-label="What to fix in ${s.id}" placeholder="What should change?"></textarea></div></div></article>`;
 }
 writeFileSync(dest, `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>KM stills, Gate 3</title><style>
@@ -32,7 +33,7 @@ writeFileSync(dest, `<!doctype html><html lang="en"><head><meta charset="utf-8">
 h1,h2,h3,h4{font-stretch:125%;line-height:1.08;letter-spacing:-.02em;text-wrap:balance}h1{font-size:clamp(30px,4vw,60px);font-weight:800}.lead{max-width:64ch;margin:14px 0 6px}
 h2{font-size:clamp(24px,2.6vw,40px);font-weight:800;margin:72px 0 18px;border-top:2px solid #14252d;padding-top:14px}
 article{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,340px);gap:28px;margin-bottom:46px;align-items:start}
-.figs{display:grid;gap:12px}.n3{grid-template-columns:1fr 1fr}.n3 figure:last-child{grid-column:1/-1}.n4{grid-template-columns:1fr 1fr}.pic{position:relative;aspect-ratio:16/9;background:#0a262e;overflow:hidden;container-type:inline-size}.pic img,.pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.figs{display:grid;gap:12px}.n3{grid-template-columns:1fr 1fr}.n3 figure:nth-child(3),.idle{grid-column:1/-1}.n4{grid-template-columns:1fr 1fr}.pic{position:relative;aspect-ratio:16/9;background:#0a262e;overflow:hidden;container-type:inline-size}.pic img,.pic svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 figcaption{font-size:14px;color:#2c424c;padding-top:4px}.words h3{font-size:22px;font-weight:700;margin-bottom:10px}.words h3 span{font-weight:300}.cam{font-size:14px;color:#2c424c;margin-top:12px;line-height:1.42}
 .on{display:none;position:absolute;inset:0 auto 0 0;width:54%;padding:9.5% 0 0 4.4%}.on h4{font-size:2.05cqw;margin-bottom:.6em;max-width:12.2em}.on p{font-size:1.02cqw;line-height:1.5;max-width:24.5em}.dark .on{color:#f1f4f0;background:linear-gradient(90deg,rgba(6,22,27,.9),rgba(6,22,27,.78) 42%,rgba(6,22,27,.32) 72%,transparent)}.light .on{background:linear-gradient(90deg,#c5d1d6 40%,rgba(197,209,214,.8) 52%,rgba(197,209,214,0) 68%)}.text .on{display:block}
 button{font:inherit;color:inherit;background:none;border:1px solid #14252d;padding:7px 14px;cursor:pointer}button[aria-pressed=true]{background:#14252d;color:#f1f4f0}button:focus-visible,textarea:focus-visible{outline:3px solid #ff5a1f;outline-offset:2px}
