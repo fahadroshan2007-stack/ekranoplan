@@ -2,14 +2,14 @@
 
 Generated from `src/shots.ts` by `npm run shots`. Edit the source, not this file.
 
-**Blender 1787 of 1800. three.js 1308 of about 1400.**
+**Blender 1787 of 1800. three.js 1332 of about 1400.**
 
 | Chapter | Blender | three.js |
 |---|---:|---:|
 | 1. The mystery | 56 | 0 |
 | 2. The era | 66 | 0 |
 | Look changes | 22 | 120 |
-| 3. The maker | 0 | 188 |
+| 3. The maker | 0 | 212 |
 | 4. The idea | 0 | 252 |
 | 5. The build | 0 | 327 |
 | 6. The machine | 852 | 0 |
@@ -31,7 +31,7 @@ Every shot moves for its listed frames, then holds while the text is read. Where
 | T2-3 | mix | three.js | 20 | Straight down, home position | Same | Craft does not move. A pen traces the outline over the photograph while the grain clears to drafting linen. | The maker |
 | 3.1 | linen | three.js | 45 + 24 loop | Side elevation at the waterline | Same, slightly lower | The Raketa gathers speed and climbs onto its foils. The sheet gains depth as the hull lifts. | Alexeyev made boats stand up (59 words) |
 | 3.2 | linen | three.js | 55 + 24 loop | Raketa side elevation | Section through one foil, very close | Dive below the surface to the foil. Bubbles spread back along its upper face as the speed climbs. | Then the water starts to boil (57 words) |
-| 3.3 | linen | three.js | 40 | Foil section, below the waterline | Wing section, just above the waterline | The camera and the foil rise together through the surface. The foil grows into a broad wing as it breaks out. | He took the wing out of the water (55 words) |
+| 3.3 | linen | three.js | 40 + 24 loop | Foil section, below the waterline | Wing section, just above the waterline | The camera and the foil rise together through the surface. The foil grows into a broad wing as it breaks out. | He took the wing out of the water (55 words) |
 | 4.1 | linen | three.js | 50 + 24 loop | Behind the wing, high above the sea | Behind the wing, closer | Coloured air streams wrap around both tips and curl away behind. | Every wing leaks at the tips (59 words) |
 | 4.2 | linen | three.js | 80 + 24 loop | Behind the wing, flying 60 m above the water | Behind the same wing, flying a few metres above the water | Camera and wing descend together and the wing stays the same size. The vortices flatten and slide outward, and the space under the wing fills with colour. | Close to the surface, the leak shuts (65 words) |
 | 4.3 | linen | three.js | 50 + 24 loop | Side section, small wing | Side section, KM wing | A model wing scales up to the KM’s. Its working height scales with it. | The case for building a giant (60 words) |

@@ -303,13 +303,13 @@ const SHOTS = {
   '9.3': [50, (p, t) => {                                                // drawn from the side, then the camera walks round to the front quarter
     const w = seg(p, 0, 0.45), e = ease(seg(p, 0.4, 1)); view({ to: [0, 0, 6], yaw: lerp(0, 40, e), tilt: lerp(0, 10, e), dist: lerp(300, 165, e), lens: lerp(82, 44, e), spot: [lerp(1010, 1000, e), lerp(540, 500, e)] });
     lunHull({ look: { wipe: w < 1 ? w : 9 } }).position.copy(v3(36.9, 0, -1.7 + 0.06 * Math.sin(t * W0)));
-    if (e < 1) water(t, { amp: 0.09, wash: 0.34 * (1 - e), hatch: 0.34 * (1 - e) }); if (e > 0) plane(t, { x: [-120, 90], y: [-80, 130], step: 3, a: 0.5 * e, amp: 0.12 });
+    const k = 1 - seg(e, 0, 0.02); if (k > 0) water(t, { amp: 0.09, wash: 0.34 * k, hatch: 0.34 * k, line: 1.8 * k }); if (e > 0) plane(t, { x: [-120, 90], y: [-80, 130], step: 3, a: 0.5 * seg(e, 0, 0.25), amp: 0.12 });
     mark('long', v3(-36.9, -24, 0), v3(36.9, -24, 0));
   }],
   // ---- the legacy
   '10.1': [30, (p) => sheet('x112', 7.62, 4.27, 108, p, { ground: 392, middle: 652, right: 1500 })],
   '10.2': [55, (p, t) => {                                               // starts close on the craft and pulls back as it flies, so nothing has to be enlarged
-    view(); const e = ease(seg(p, 0.1, 1)), u = Math.exp(lerp(Math.log(34), Math.log(930 / 596), ease(seg(p, 0.05, 0.8)))), gone = 596 * e, x = lerp(1330, 1480, ease(seg(p, 0.2, 1))), x0 = x - gone * u;
+    view(); const e = ease(seg(p, 0.1, 1)), u = Math.exp(lerp(Math.log(34), Math.log(930 / 596), ease(seg(p, 0.05, 0.8)))), gone = 596 * e, x = lerp(1190, 1480, ease(seg(p, 0.2, 1))), x0 = x - gone * u;
     const high = (m) => { const f = m / 596; return 10 * Math.sin((clamp(f * 5) * Math.PI) / 2) * Math.cos((clamp((f - 0.85) / 0.15) * Math.PI) / 2); };
     stroke(many(90, (i) => at(x0 + (gone * u * i) / 89, 610 - high((gone * i) / 89) * u - 2)), { c: AIR, w: 4, front: true, z: 9 }); water(t, { amp: 0.03 });
     put('viceroy', { nose: at(x + 17.5 * u * 0.5, 610 - (high(gone) + 0.2) * u), size: u / S, yaw: -10 * (1 - e) });

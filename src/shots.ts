@@ -102,7 +102,7 @@ export const SHOTS: Shot[] = [
     exaggerated: true,
   },
   {
-    id: '3.3', ch: 3, look: 'linen', by: 'three', f: 40,
+    id: '3.3', ch: 3, look: 'linen', by: 'three', f: 40, lp: 24,
     h: 'He took the wing out of the water',
     t: 'Alexeyev kept the wing and changed what it flew through. Above the surface there is no water to boil, so the speed limit goes away. Air is about 800 times thinner than water, so the wing has to be far bigger. It also has to stay very low, for a reason pilots had already noticed.',
     from: 'Foil section, below the waterline', to: 'Wing section, just above the waterline',
