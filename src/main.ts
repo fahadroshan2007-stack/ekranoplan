@@ -68,7 +68,7 @@ const altitude = (s: Shot, p: number) => {
   if (['6.7', 'T5-6'].includes(s.id) || s.ch < 6) return 0; if (s.id === 'T10-11') return -9 + 18 * p; return s.ch >= 9 ? -9 : 9;
 };
 
-let active = -1, labO = 0; const backed = { o: -1, at: '', tall: '' };
+let active = -1, told = '', labO = 0; const backed = { o: -1, at: '', tall: '' };
 function tick(now: number, run = true) {
   const dt = Math.min(100, now - then); then = now; const rest = film.rest, dir = Math.sign(rest.pos - film.head);
   film.tick(dt, Math.max(0, (Math.min(scrollY, TOTAL) / PX - film.head) * dir), now);
@@ -92,7 +92,8 @@ function tick(now: number, run = true) {
   // rail
   const ch = inLab ? 11 : s.ch === 11 ? 10 : s.ch, a = opening[ch], z = SHOTS.findLastIndex((q) => q.ch === ch), cp = inLab ? 0.5 : clamp((h - START[a]) / (END[z] - START[a]));
   glyph.style.transform = `translate(${((ch - 1 + cp) / 11) * railW}px, ${-(inLab ? 9 : altitude(s, p))}px)`;
-  if (ch !== active) { active = ch; links.forEach((l, k) => (k + 1 === ch ? l.setAttribute('aria-current', 'step') : l.removeAttribute('aria-current'))); pick.value = String(ch); nowText.textContent = `Chapter ${ch} of 11`; $('#pic').setAttribute('aria-label', s.moves); }
+  if (ch !== active) { active = ch; links.forEach((l, k) => (k + 1 === ch ? l.setAttribute('aria-current', 'step') : l.removeAttribute('aria-current'))); pick.value = String(ch); nowText.textContent = `Chapter ${ch} of 11`; }
+  if (s.id !== told) { told = s.id; $('#pic').setAttribute('aria-label', `${s.to}. ${s.moves}`); }
   hear(s, p, inLab, ended); if (run) requestAnimationFrame(tick);
 }
 
