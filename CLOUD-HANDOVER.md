@@ -11,7 +11,19 @@ Written 29 Dec 2026, about 19:30 UTC. "Owner" means the person this site is bein
 
 A separate check runs at 3:30 AM and stays read-only if `main` has a commit under 60 minutes old. Push work regularly.
 
-Cloud checks, 29 Dec: `p4-11` download passed (no missing files), 60 GB free, Node 22, numpy and Pillow already installed. Push to the session branch `main-2mmmtj` is being tested; a push to `main` needs the owner's permission.
+Cloud checks, 29 Dec: `p4-11` download passed (no missing files), 60 GB free, Node 22, numpy and Pillow already installed. 
+
+## State, 29 December, later (this replaces older lines below)
+
+- Pushing to `main` was approved by the owner for this task.
+- `p4-83` recovered; `p5-loops` and `p5-ink` landed. All pictures are built except the `wave` set (11.w, not rendered).
+- Logged hours: 130.2 of 150, p4-83 included.
+- Fixed: black first picture in 2.2; water snapping to dark in 5.3; picture description now updates per shot.
+- In headless Chromium here: all chapter jumps, full play-through both ways (no skipped or failed pictures, about 10 hitches up to 0.6 s), phone layout. `scripts/drive.mjs` now runs on Linux.
+- Waiting on the owner: approval of the 2D sea loop fix (prototype on 6.2 only, not in `render/` yet). It removes the pulse; water still repeats every 1.25 s. Method: water mask = pixels that differ one loop apart; blend the usual loop at three phase offsets in large soft patches, keeping contrast; overlays added afterwards.
+- Near/far sea edge: not fixed. Ask the owner which shot shows it.
+- Nothing moves at rest in 5.1a, 10.1 and the Inspect entry.
+- Untested: frame rate on real hardware, reduced motion and keyboard in a browser.
 
 ## Owner's rules
 
