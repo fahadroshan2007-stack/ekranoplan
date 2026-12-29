@@ -93,7 +93,7 @@ def camera(scene, at, to, lens, spot=(1000, 450), slide=0.0, near=0.2):
     return cam
 
 
-def from_above(scene, scale, centre=(0, 0), spot=(999, 500), lens=100.0):
+def from_above(scene, scale, centre=(0, 0), spot=(999, 500), lens=1200.0):
     """Straight down, nose to the right. scale is pixels per metre at the water."""
     cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))
     scene.collection.objects.link(cam)
@@ -225,7 +225,7 @@ def see_through(ob, amount):
     ob.visible_shadow = amount < 0.5
 
 
-def crew(root, spots):
+def crew(root, spots, size=1.0):
     mats = {'cloth': build.simple('cloth', '#1d2a36', 0.8), 'skin': build.simple('skin', '#b98d6f', 0.6)}
     for i, (x, y) in enumerate(spots):
         aft = 46 - x
@@ -233,7 +233,7 @@ def crew(root, spots):
         p = others.person()
         shape.orient(p)
         o = build.add('Crew', p, mats, bpy.context.scene.collection)
-        o.parent, o.location, o.rotation_euler = root, (x, y, z), (0, 0, i * 1.9)
+        o.parent, o.location, o.rotation_euler, o.scale = root, (x, y, z), (0, 0, i * 1.9), (size,) * 3
 
 
 def light(scene, storm=0.0, heading=-118, dark=0.0):
@@ -289,9 +289,9 @@ def dock(scene, t, p=1.0):
     n = Nodes('ground')
     at = n.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
     x, y, z = n.split(at)
-    c = n.mix(n.ramp(n.noise(at, 0.035, 9.0), 0.36, 0.64), rgb('#6d6a60'), rgb('#c9c4b4'))
-    c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.22, 9.0), 0.50, 0.66), 0.75), c, rgb('#3c3d36'))                   # scrub
-    c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.05, 6.0, (0.12, 1.0, 1.0)), 0.56, 0.62), 0.5), c, rgb('#dcd8ca'))     # tracks
+    c = n.mix(n.ramp(n.noise(at, 0.035, 9.0), 0.36, 0.64), rgb('#4d4b45'), rgb('#8a867b'))
+    c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.22, 9.0), 0.44, 0.70), 0.45), c, rgb('#34352f'))                   # scrub
+    c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.05, 6.0, (0.12, 1.0, 1.0)), 0.54, 0.62), 0.55), c, rgb('#b5b0a2'))     # tracks
     c = n.mix(n.ramp(z, 0.05, 1.2, 0.75, 0.0), c, rgb('#4d4b43'))                                                        # wet edge
     n.set(Base_Color=c, Roughness=0.95)
     heights('Ground', others.dock(), n.mat)
@@ -313,8 +313,8 @@ def dock(scene, t, p=1.0):
             slab('Wall', [(ax - nx, ay - ny), (bx - nx, by - ny), (bx + nx, by + ny), (ax + nx, ay + ny)], 0, 3.4, dark)
     r = np.random.default_rng(6)
     for cx, cy, sx, sy, k in ((590, 170, 70, 40, 26), (660, 115, 50, 30, 18), (630, 215, 40, 25, 18), (180, 375, 30, 15, 6), (600, 330, 50, 20, 16)):      # lorries, crates and huts
-        for _ in range(k):
-            px, py, a, l, w = cx + r.normal() * sx * 0.5, cy + r.normal() * sy * 0.5, r.uniform(0, pi), r.uniform(2, 8), r.uniform(1.6, 3.5)
+        for _ in range(k * 3):
+            px, py, a, l, w = cx + r.normal() * sx * 0.9, cy + r.normal() * sy * 0.9, radians(-32) + pi / 2 * r.integers(2) + r.normal() * 0.08, r.uniform(2, 11), r.uniform(1.6, 3.5)
             q = others.dock_point(px, py)
             if min(sqrt((q[0] - c[0]) ** 2 + (q[1] - c[1]) ** 2) for c in ((0, 0), (20, 0), (-20, 0), (-38, 0), (36, 0))) < 24:
                 continue
@@ -425,29 +425,32 @@ def tour(i):
         level = track([(0, 0.32), (1, 0.4)], fast)
         sea.ocean(scene, level, t, wind=5, slid=slid, centre=(0, 0), wake=wake, tiles=5 if k['dist'] > 60 else 3)
         root, parts = craft(scene, up, k['pitch'], nozzle=k['nozzle'], flaps=k['flaps'], front=k['front'], cruise=k['cruise'], spin=t)
-        for s in ('starboard', 'port') if i == 2 else ('starboard',):
+        eye = orbit((k['to'][0], k['to'][1], k['to'][2] + up), k['yaw'], k['tilt'], k['dist'])
+        sea.EYE[:] = [(tuple(eye), min(0.95 * k['dist'], 26))]
+        for s in ('starboard', 'port') if i in (2, 3) else ('starboard',):
             see_through(parts[f'float_{s}'], k['glass'])
         if k['air'] > 0.02:
             sea.cushion(root, -1, k['air'], -up)
-            if i != 0:
-                sea.cushion(root, 1, k['air'], -up)
+            other = k['air'] * (seg(p, 0.6, 1) if i == 0 else 1)
+            if other > 0.02:
+                sea.cushion(root, 1, other, -up)
         if k['jet'] > 0.02:                                            # exhaust driven down and back under the wing
             n = k['nozzle']
             paths = [[(32.0, -y, 6.95), (28.5, -y, 6.6 - 1.4 * n), (24, -y, 5.6 - 2.9 * n), (18, -y * 1.01, 3.1 - 1.2 * n - up * 0.3), (8, -y * 1.03, 1.5 - up * 0.6), (-3, -y * 1.03, 1.2 - up * 0.6)] for e in shape.ENGINE_Y for y in (e - 0.42, e, e + 0.42)]
             sea.streams(root, paths, t, 0.05 * k['jet'], strength=2.6 * k['jet'])
-        if i in (0, 2) and k['air'] > 0.5:
-            a = k['air']
-            if i == 0:                                                 # air coming in from ahead and packing up under the wing
+        a = k['air'] * {0: 1.0, 1: 1 - seg(p, 0, 0.3), 2: seg(p, 0.35, 0.65), 3: 1 - seg(p, 0, 0.25)}.get(i, 0.0)
+        if a > 0.05:                                                   # each set of streams fades in and out inside its own stretch, so nothing jumps where shots join
+            if i < 2:                                                  # air coming in from ahead and packing up under the wing
                 paths = [[(30, -y, 2.2 - up * 0.3), (22, -y, 1.9 - up * 0.3), (14, -y, 1.5 - up * 0.45), (6, -y * 1.02, 1.0 - up * 0.5), (1.5, -y * 1.04, 0.7 - up * 0.5)] for y in (4.6, 7.4, 10.2, 13.0, 15.8)]
             else:                                                      # air trying to get out sideways, stopped by the plate and turned back
                 paths = [[(14 - 3 * q, -5 - q, 1.9 - 0.25 * q), (11 - 3 * q, -11, 1.8 - 0.25 * q), (8.5 - 3 * q, -15.6, 1.7 - 0.25 * q), (5.5 - 3 * q, -17.35, 1.6 - 0.25 * q), (2 - 3 * q, -17.5, 1.4 - 0.25 * q), (-3 - 3 * q, -17.4, 1.1 - 0.25 * q)] for q in range(4)]
             sea.streams(root, paths, t, 0.055, strength=2.6 * a)
         if fast > 0.05 and up > -2:                                    # spray, less of it the higher the craft rides
-            sea.leave_wake(scene, slid, voxel=thick(0.36 if k['dist'] < 60 else 0.45), power=fast * lerp(1, 0.8, seg(up, 0.5, 3.4)) * (0.55 if i == 3 else 1), gust=fast * (0.2 if i == 3 else 1), tip=TIP, tail=TAIL, drops=round(60000 * fast))
-        if i == 1 and k['jet'] > 0.05:                                 # the jets tear water up under the wing
+            sea.leave_wake(scene, slid, voxel=thick(0.36 if k['dist'] < 60 else 0.45), power=fast * lerp(1, 0.8, seg(up, 0.5, 3.4)), gust=fast, tip=TIP, tail=TAIL, drops=round(60000 * fast))
+        if i in (1, 2) and k['jet'] > 0.05:                                 # the jets tear water up under the wing
             sea.leave_wake(scene, slid, voxel=thick(0.3), power=0.8 * k['jet'], gust=0, tips=[(19, -y) for y in (6, 10)] + [(19, y) for y in (6, 10)], tail=-60, tall=0.34, drops=26000, name='blast', length=70, thickness=1.1)
-        if i == 3:                                                     # water streaming off the step
-            off = seg(p, 0.45, 0.62) * (1 - 0.45 * seg(p, 0.85, 1))
+        if i in (3, 4):                                                # water streaming off the step
+            off = seg(p, 0.45, 0.62) * (1 - 0.45 * seg(p, 0.85, 1)) if i == 3 else 0.55 * (1 - seg(p, 0, 0.3))
             if off > 0.03:
                 sea.leave_wake(scene, slid, voxel=thick(0.22), power=0.55 * off, gust=0, tips=[(-6.9, -1.7), (-6.9, 0.0), (-6.9, 1.7)], tail=-60, tall=0.26, drops=50000, name='step', length=64)
         cam = dict(k, to=(k['to'][0], k['to'][1], k['to'][2] + up))
@@ -459,7 +462,7 @@ def tour(i):
         if i == 4:
             mark('ladder', *[(-46.5, 0, h) for h in (0, 5, 10, 15, 20)])
         if i == 6 and p > 0.62:
-            crew(root, [(17, -7), (14, -10), (16, -6), (11, -13), (8, -9), (22, 0), (28, 0.5), (-12, 0), (17, 9)])
+            crew(root, [(17, -7), (14, -10), (16, -6), (11, -13), (8, -9), (22, 0), (28, 0.5), (-12, 0), (17, 9)], max(0.01, seg(p, 0.62, 0.72)))
             white = {'paint': build.simple('model', '#a9b0b3', 0.5), 'dark': build.simple('modeldark', '#8d9698', 0.6)}
             rise = ease(seg(p, 0.66, 0.9))
             thing('747', others.jumbo(), white, (22, lerp(150, 52, rise), 0.4))
@@ -532,8 +535,8 @@ def s7_3(scene, p, t, more=0.0):
         craft(scene, FLY, 0.4, cruise=1, spin=t)
         sea.leave_wake(scene, slid, voxel=thick(0.45), tip=TIP, tail=TAIL)
         paint = {'ship': build.simple('shiphull', '#7c3329', 0.7), 'hatch': build.simple('hatch', '#5b7f86', 0.7), 'white': build.simple('shipwhite', '#e6e6e0', 0.5), 'red': build.simple('funnel', '#a8371f', 0.6), 'paint': build.simple('deck', '#8b5a4a', 0.8), 'dark': build.simple('shipdark', '#333333', 0.7)}
-        thing('Ship', others.ship(), paint, (430, 0, -0.5), pi)
-        mark('ship', 430 + 64, 0, 0)
+        thing('Ship', others.ship(), paint, (330, 0, -0.5), pi)
+        mark('ship', 330 + 64, 0, 0)
     else:
         bpy.ops.mesh.primitive_plane_add(size=160000)
         bpy.context.object.data.materials.append(far_water())
@@ -553,9 +556,9 @@ def s7_3(scene, p, t, more=0.0):
 def far_water():
     n = Nodes('far')
     at = n.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
-    c = n.mix(n.ramp(n.noise(at, 0.00022, 9.0), 0.30, 0.70), rgb('#0a2631'), rgb('#113843'))
-    c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.0011, 8.0, (1.0, 0.25, 1.0)), 0.52, 0.72), 0.16), c, rgb('#2c5862'))
-    n.set(Base_Color=c, Roughness=0.35, Normal=n.bump(n.noise(at, 0.006, 8.0), 0.5, 60.0))
+    c = n.mix(n.ramp(n.noise(at, 0.00022, 9.0), 0.30, 0.70), rgb('#05181f'), rgb('#0a262f'))
+    c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.0011, 8.0, (1.0, 0.25, 1.0)), 0.52, 0.72), 0.14), c, rgb('#1d424b'))
+    n.set(Base_Color=c, Roughness=0.6, Specular_IOR_Level=0.25, Normal=n.bump(n.noise(at, 0.006, 8.0), 0.5, 60.0))
     return n.mat
 
 
@@ -660,6 +663,14 @@ def salt_grain(at, size, turn):
     return o
 
 
+def lamp(scene, at, to, size, watts):
+    d = bpy.data.lights.new('Lamp', 'AREA')
+    d.size, d.energy, d.color = size, watts, (0.93, 0.97, 1.0)
+    o = bpy.data.objects.new('Lamp', d)
+    scene.collection.objects.link(o)
+    o.location, o.rotation_euler = at, (Vector(to) - Vector(at)).to_track_quat('-Z', 'Y').to_euler()
+
+
 def s7_4(scene, p, t, more=0.0):
     """From the sea, up with the spray, into an engine and onto one blade."""
     ride = ease(seg(p, LAND, 0.80))
@@ -710,6 +721,9 @@ def s7_4(scene, p, t, more=0.0):
     d = cam.data.dof
     d.use_dof, d.focus_distance = True, max(0.05, (grain - at).length)
     d.aperture_fstop = exp(track([(0, log(13)), (0.3, log(16)), (0.5, log(26)), (LAND, log(20)), (0.8, log(9)), (1, log(9))], p))
+    if p > 0.48:                                                       # it is dark in there: a soft light comes in with the camera
+        gap = (at - blade).length
+        lamp(scene, at + Vector((0.02, 0, 0.30 * gap)), blade, 1.3 * gap + 0.02, 9 * gap * gap * ease(seg(p, 0.48, LAND)))
     if p < 0.5:
         sea.leave_wake(scene, gone, voxel=thick(0.5), tip=TIP, tail=TAIL, drops=0)
     if 0.16 < p < 0.64:                                                # drops thrown up around it, then drawn in with it
@@ -718,7 +732,7 @@ def s7_4(scene, p, t, more=0.0):
         deep = 0.25 + 6 * r.random(n) ** 1.5
         a = r.uniform(0, 2 * pi, n)
         wide = deep * r.uniform(0.05, 0.75, n) * lerp(1, 0.6, pull)
-        pts = [(at.x - q, at.y + w * cos(b), max(at.z + w * sin(b) * 0.8 - 0.1, level), float(0.0016 + 0.010 * v ** 4) * (1 + q * 0.25), 1.0) for q, w, b, v in zip(deep, wide, a, r.random(n))]
+        pts = [(at.x - q, at.y + w * cos(b), max(at.z + w * sin(b) * 0.8 - 0.1, level), float(0.0012 + 0.006 * v ** 4) * (1 + q * 0.25), 1.0) for q, w, b, v in zip(deep, wide, a, r.random(n))]
         sea.points(scene, 'Thrown', pts, sea.water_drops())
     mark('grain', *grain)
 
@@ -781,11 +795,19 @@ def haze(n, far):
 
 # ---------------------------------------------------------------- chapter 8, the look changes and Inspect
 def s8_3(scene, p, t, more=0.0):
-    """Afloat for about a week, a little lower every day."""
+    """Nose too high, a stall to the left, a hard landing, then about a week afloat, a little lower every day."""
     light(scene, 0.75, -60)
-    q = ease(p)
+    fall, q = seg(p, 0, 0.3), ease(seg(p, 0.4, 1))
+    if fall < 1:
+        up, pitch, roll = lerp(7.5, -2.0, fall**2), lerp(17, 1, fall**1.6), lerp(1, 13, fall)
+    else:
+        hit = seg(p, 0.3, 0.4)
+        up, pitch, roll = lerp(lerp(-2.0, -3.0, ease(hit)), -15.5, q), lerp(lerp(1, -0.6, hit), -5.5, q), lerp(lerp(13, 8, ease(hit)), 15, q)
     sea.ocean(scene, 0.5, t, wind=6, centre=(0, 0), tiles=5)
-    craft(scene, lerp(-3.2, -15.5, q), lerp(1.5, 7.5, q), lerp(9, 17, q), turning=0)
+    craft(scene, up, pitch, roll, turning=0)
+    age = (p - 0.27) * 50 / FPS
+    if 0 < age < 2.4:
+        sea.splash(scene, t, age)
     pose(scene, HOME)
 
 
@@ -838,7 +860,7 @@ def spray_test(scene, p, t, more=0.0):
 
 # shot: (function, frames of movement)
 SHOTS = {'1.1': (s1_1, 60), '1.3': (s1_3, 30), '2.1': (s2_1, 30), '2.2': (s2_2, 30), **{f'6.{i + 1}': (tour(i), FRAMES6[i]) for i in range(7)},
-         '7.1': (s7_1, 70), '7.2': (s7_2, 75), '7.3': (s7_3, 65), '7.4': (s7_4, 130), '7.5': (s7_5, 65), '7.6': (s7_6, 65), '8.3': (s8_3, 28),
+         '7.1': (s7_1, 70), '7.2': (s7_2, 75), '7.3': (s7_3, 65), '7.4': (s7_4, 130), '7.5': (s7_5, 65), '7.6': (s7_6, 65), '8.3': (s8_3, 50),
          'rest': (rest_home, 1), 'fly': (fly_home, 1), '11.a': (s11_a, 1), '11.c': (s11_c, 90), 'spray': (spray_test, 24)}
 
 
@@ -860,6 +882,7 @@ def play(scene, name, f):
     """Build one frame of one shot. Frames past the end belong to the idle loop."""
     fn, n = SHOTS[name]
     marks.clear()
+    sea.EYE.clear()
     p = min(1.0, f / n)
     more = max(0, f - n) / FPS
     t = f / FPS

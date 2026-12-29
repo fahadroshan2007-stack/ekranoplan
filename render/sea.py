@@ -382,8 +382,17 @@ def splash(scene, seconds, age, level=0.0, drops=45000):
     spray(scene, [([], [(float(p[0]), float(p[1]), float(p[2]) + level, float(q), 1.0) for p, q in zip(ends, size)])])
 
 
+EYE = []                                                              # (place, radius): spray is thinned out around the camera, so flying through it never blanks the picture
+
+
 def fog(scene, name, seconds, d, at, v, level=0.0, thickness=1.3):
     """A block of densities as a real volume that light passes through."""
+    if EYE:
+        (ex, ey, ez), r = EYE[0]
+        x, y, z = (((np.arange(n, dtype=np.float32) * v + a - e) ** 2) for n, a, e in zip(d.shape, (at[0], at[1], at[2] + level), (ex, ey, ez)))
+        far = np.sqrt(x[:, None, None] + y[None, :, None] + z[None, None, :])
+        t = np.clip((far - 0.55 * r) / (0.45 * r), 0, 1)
+        d = d * (t * t * (3 - 2 * t)).astype(d.dtype)
     try:
         import openvdb as vdb
     except ImportError:

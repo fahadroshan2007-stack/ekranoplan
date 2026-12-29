@@ -171,14 +171,14 @@ const bare = (n) => !WINGS.test(n);
 
 /** The wing from behind and a little to port, high in free air (k = 0) or just above the water (k = 1). */
 function tips(k, a, t, close) {
-  view({ to: [0, 0, lerp(2, 3.2, k)], yaw: -112, tilt: lerp(10, 13, k), dist: lerp(118, 104, close), lens: 50, spot: [1010, lerp(420, 470, k)] });
+  view({ to: [0, 0, lerp(2, 3.2, k)], yaw: -107, tilt: lerp(12, 15, k), dist: lerp(168, 150, close), lens: 50, spot: [985, lerp(330, 380, k)] });
   const h = lerp(1.5, 2.6, k), sea = lerp(-46, 0, k), half = 18.8;
   plane(t, { x: [-70, 130], y: [-90, 90], step: 3.6, z: sea, a: 0.5 });
   // a short, broad wing with plates at its ends, as one solid
   const w = new THREE.Group(); world.add(w); const g = cut(FOIL, half * 2, 17.6 / 92); const m = solid(g); world.remove(m); w.add(m); w.position.copy(v3(0, 0, h + 0.6));
   if (k > 0) cushion(-8.2, 8.2, -half, half, sea + 0.05, h, k * 0.72);
   for (const s of [-1, 1]) {
-    const wide = lerp(5.2, 7.6, k), tall = lerp(5.2, 1.75, k), drift = lerp(1.5, 11, k), long = 58, pts = many(200, (i) => { const u = i / 199, th = u * 26 - t * 5, r = 0.10 + 0.9 * u ** 0.6; return v3(-6 - u * long, s * (half + 0.4 + drift * u + Math.sin(th) * wide * r * 0.62), Math.max(sea + 0.3, h + 0.5 + lerp(0, -0.6, k) * u + Math.cos(th) * tall * r * 0.62)); });
+    const wide = lerp(5.2, 7.6, k), tall = lerp(5.2, 1.75, k), drift = lerp(1.0, 8, k), long = 64, pts = many(200, (i) => { const u = i / 199, th = u * 26 - t * 5, r = 0.10 + 0.9 * u ** 0.6; return v3(-6 - u * long, s * (half + 0.4 + drift * u + Math.sin(th) * wide * r * 0.62), Math.max(sea + 0.3, h + 0.5 + lerp(0, -0.6, k) * u + Math.cos(th) * tall * r * 0.62)); });
     tube(pts.slice(0, Math.max(3, Math.round(200 * a))), lerp(0.24, 0.13, k), { a: lerp(1, 0.75, k) });
     if (k < 1) for (const x of [-4, 1.5, 6]) { const q = many(16, (i) => { const th = (i / 15) * 4.4 * a; return v3(x - i * 0.12, s * (half - 3.6 + (i < 5 ? i * 0.85 : 3.6 + 2.4 * Math.sin((i - 4) * 0.42 * a))), h - 1.6 + (i < 5 ? 0 : 2.6 * (1 - Math.cos((i - 4) * 0.36 * a)))); }); tube(q, 0.12, { a: (1 - k) * a }); }
   }
@@ -195,7 +195,7 @@ const LUN = 'M73.8 4 C71.8 6.2 67.8 7 63.8 7.8 L63 8 L62 8 L61.8 6.9 L54.6 6.9 L
 const SHOTS = {
   // ---- the maker
   '3.1': [45, (p, t) => {
-    view({ to: [0, 0, 1], yaw: lerp(8, 20, ease(p)), tilt: lerp(1, 4, ease(p)), dist: 90, lens: 62, spot: [1010, 560] });
+    view({ to: [0, 0, 1], yaw: lerp(8, 20, ease(p)), tilt: lerp(2.5, 5, ease(p)), dist: 74, lens: 62, spot: [1010, 560] });
     const e = ease(p), lift = lerp(-1.75, 0.15, e);
     put('raketa', { nose: v3(13.5, 0, lift - 0.75), pitch: 1.6 * Math.sin(Math.PI * e) + 0.5 });
     plane(t * 3, { x: [-60, 40], y: [-45, 60], step: 1.5, a: 0.5, amp: 0.07 }); hull(lift, e, t);
@@ -309,7 +309,6 @@ const foilTop = (x) => { const u = (x / CHORD) * 92; return ((u > 0 ? 10.4 * Mat
 /** white water where a hull or its struts cut the surface */
 function hull(lift, e, t) {
   const calm = 1 - 0.75 * e; for (const s of [-1, 1]) for (let j = 0; j < 4; j++) stroke(many(50, (i) => { const u = i / 49; return v3(lerp(11 - 3 * e, -30, u), s * (0.5 + j * 0.5 + u * (5 + j * 2.2) * lerp(1, 0.55, e)), 0.05 + wave(u * 60 + j * 5, t * 6, 0.12 * calm)); }), { w: 1.8, a: 0.75 * calm + 0.15, dash: 1.1 + j * 0.3, gap: 0.5 + j * 0.2, slide: -t * 12 + j });
-  spray(9 - 3 * e, 0, 24, 1.5 * calm, Math.round(150 * calm), 5, 0.9 * calm, -3);
 }
 /** cloth thrown over a hull: a peaked section at each station, sagging a little between supports */
 function tarp(xs, top, base) {
