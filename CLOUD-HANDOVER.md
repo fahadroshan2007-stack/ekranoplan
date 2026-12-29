@@ -100,3 +100,15 @@ The browser tests are `scripts/drive.mjs` with `cloud/jumps.mjs`, `cloud/play.mj
 
 ## Browser test results
 
+Hidden Edge, 1600x900, software drawing, 10 s rest per chapter, stopped part-way to make the move. 404s are the pictures not made yet.
+
+```
+ch 1 first 60 ms, rest 60 ms, per s 10.0 long-tasks 0, lost 0
+ch 6 first 117 ms, rest 4825 ms, per s 24.0 long-tasks 0, lost 0
+ch 2 first 129 ms, rest 1334 ms, per s 23.9 long-tasks 0, lost 0
+ch 8 first 117 ms, rest 3475 ms, per s 10.0 long-tasks 0, lost 1
+ch 3 first 84 ms, rest 10119 ms, per s 1.6 long-tasks 0, lost 49
+ch 10 first 1718 ms, rest 4875 ms, per s 0.0 long-tasks 0, lost 49
+```
+
+Chapters not listed were not measured in this run. An earlier run without the browser workaround is not evidence either way.
