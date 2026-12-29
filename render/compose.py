@@ -120,16 +120,18 @@ def old_paper(a, frame, k):
     return np.clip(a + noise(300 + frame)[..., None] * 0.034 * k - 0.03 * k, 0, 1)
 
 
-def inked(a, frame, k=1.0):
+def inked(a, frame, k=1.0, tones=None):
     """Turn a rendered picture into a tinted drawing: tone in two inks, edges drawn over it."""
     g = blur(grey(a), 1.0)
-    q = np.quantile(g, [0.01, 0.97])
+    white = np.clip((g - 0.60) / 0.10, 0, 1) if tones else g * 0       # thrown water: brighter than any sky here, so it stays white on the page
+    q = tones or np.quantile(g, [0.01, 0.97])                          # a fixed range keeps the sky steady while a splash comes and goes
     g = np.clip((g - q[0]) / (q[1] - q[0]), 0, 1)
     dx, dy = np.abs(np.roll(g, -1, 1) - np.roll(g, 1, 1)), np.abs(np.roll(g, -1, 0) - np.roll(g, 1, 0))
-    line = np.clip((np.hypot(dx, dy) - 0.05) / 0.16, 0, 1)
+    line = np.clip((np.hypot(dx, dy) - 0.05) / 0.16, 0, 1) * (1 - 0.85 * np.clip(2.5 * blur(white, 3.0), 0, 1))
     tone = np.clip(0.18 + 0.95 * g, 0, 1)
     c = INK + (LINEN - INK) * tone[..., None]
     c = c * (1 - 0.75 * line[..., None]) + INK * 0.75 * line[..., None]
+    c = c + (1.0 - c) * (0.92 * white * np.clip(0.55 + 4.5 * (g - 0.9), 0.55, 1))[..., None]
     return old_paper(a * (1 - k) + c * k, frame, 0.6)
 
 
@@ -261,7 +263,7 @@ def shot(name, f):
     if name == '8.1' or name == '8.2':
         return old_paper(load(name, f, 'three'), f, 0.8)
     if name == '8.3':
-        return inked(load('8.3', f), f)
+        return inked(load('8.3', f), f, tones=(0.10, 0.72))
     if name == 'T8-9':
         k = ease(seg(p, 0.25, 0.9))
         a = old_paper(load('paper-fly', 0, 'three'), f, 0.8 * (1 - k))
