@@ -15,7 +15,7 @@ let count = 0;
 async function picture(s, name) {
   const f = +name.match(/-(\d{4})\.webp$/)[1], n = s.f || total[s.id] || 1, p = Math.min(1, f / n), img = readFileSync(join(pics, name)); count++;
   const where = n < 2 ? '' : p < 0.3 ? 'Start' : p > 0.9 ? 'End' : 'Middle';
-  let over = ''; try { over = overlay(s.id, p, s.id === '1.3' ? near(marks('1.3', 0), 1 + 0.04 * (1 - (1 - p) ** 2)) : marks(s.id, f)); } catch (e) { console.log('NO LABELS', s.id, f, e.message); }
+  let over = ''; try { over = overlay(s.id, p, s.id === '1.3' ? near(marks('1.3', 0), 1 + 0.04 * p * p * (3 - 2 * p)) : marks(s.id, f)); } catch (e) { console.log('NO LABELS', s.id, f, e.message); }
   return `<figure class="${lookOf(s, p) ? 'light' : 'dark'}"><div class="pic"><img alt="${s.h}${where ? `, ${where.toLowerCase()}` : ''}" loading="lazy" src="data:image/webp;base64,${img.toString('base64')}">${over}<div class="on"><h4>${s.h}</h4><p>${s.t || ''}</p></div></div>${where ? `<figcaption>${where}</figcaption>` : ''}</figure>`;
 }
 const all = [...SHOTS, ...INSPECT_SETS.filter((s) => s.id !== '11.b').map((s) => ({ ...s, ch: 11, h: s.what, t: '', from: '', to: '', moves: s.how, look: 'sea' }))];
