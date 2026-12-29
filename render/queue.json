@@ -1,21 +1,125 @@
 {
- "release": "last-fix",
+ "release": "splash-1",
  "keep": false,
  "jobs": [
   {
    "by": "blender",
-   "name": "last-0",
-   "items": "6.7:110",
+   "name": "storm-0",
+   "items": "7.1:40-55/3",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "storm-1",
+   "items": "7.1:58-73/3",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "storm-2",
+   "items": "7.1:76-91/3",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "storm-3",
+   "items": "7.1:94-105/3",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "crash-0",
+   "items": "8.3:8-16/2",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "crash-1",
+   "items": "8.3:18-26/2",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "crash-2",
+   "items": "8.3:28-36/2",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "crash-3",
+   "items": "8.3:38-44/2",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "nose-0",
+   "items": "7.2:52-67/3",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "nose-1",
+   "items": "7.2:70-85/3",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "nose-2",
+   "items": "7.2:88-105/3",
+   "samples": 10,
+   "width": 960,
+   "draft": true
+  },
+  {
+   "by": "blender",
+   "name": "sharp-0",
+   "items": "7.1:70",
    "samples": 16,
    "width": 1280,
    "draft": false
   },
   {
-   "by": "three",
-   "name": "ink-0",
-   "items": "5.2:0 5.2:30 5.2:60-84",
-   "samples": 1,
-   "width": 1920,
+   "by": "blender",
+   "name": "sharp-1",
+   "items": "7.2:64",
+   "samples": 16,
+   "width": 1280,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "sharp-2",
+   "items": "8.3:16",
+   "samples": 16,
+   "width": 1280,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "sharp-3",
+   "items": "8.3:24",
+   "samples": 16,
+   "width": 1280,
    "draft": false
   }
  ]

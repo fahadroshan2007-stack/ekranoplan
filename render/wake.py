@@ -107,52 +107,85 @@ def soften(d, times=1):
     return d
 
 
-def strike(age, hits, seed=11, voxel=0.24, lasts=0.8, drift=17.0):
-    """Water thrown up where the craft hits a crest, as jets that arc, tear apart and fall back.
+def along(v, seed, size):
+    """Smooth random values from 0 to 1 along a line, one new value every `size` metres."""
+    q = np.asarray(v, np.float64) / size
+    i = np.floor(q).astype(np.int64)
+    f = q - i
+    f = f * f * (3 - 2 * f)
+    r = np.random.default_rng(seed).random(4096)
+    return r[i % 4096] * (1 - f) + r[(i + 1) % 4096] * f
 
-    hits: (x, y, length of hull that hits, outward sign, speed, share). Returns the density, the first cell, the cell size,
-    and the fastest drops at the ends of the jets as (x, y, z).
+
+def thrown(now, gone, sources, voxel=0.22, life=2.4, foam=0.0, seed=11, jets=14, beads=100, step_t=1 / 240):
+    """Water thrown up wherever the craft hits the sea.
+
+    Every drop leaves the hull at one moment, flies as gravity and air drag say, and stays with the water while the craft runs on.
+    now: seconds. gone(times): metres of water that have passed by then. sources: dicts with
+      x, y      where the hull meets the water (metres from the craft's origin), run: length of hull that hits at once
+      out       side it is thrown to, 1 or -1. speed: metres a second of the fastest water. rise: angle above the water, degrees
+      power     function of the times, 0 (clear of the water) to 1 (a full hit)
+    Returns the density, the first cell, the cell size and the loose drops as (x, y, z). None if the craft is clear of the water.
     """
-    r = np.random.default_rng(seed)
-    pts, weight, tips = [], [], []
-    for x0, y0, run, out, speed, share in hits:
-        jets = int(260 * share)
-        n = 1300
-        turn = r.normal(0.15, 0.42, jets)[:, None]                     # mostly straight out from the side, some forwards
-        rise = r.uniform(0.35, 1.25, jets)[:, None]
-        push = speed * r.power(1.6, jets).clip(0.25)[:, None]
-        born = r.uniform(0, lasts, jets)[:, None]
-        along = born / lasts * run + r.normal(0, 0.8, jets)[:, None]     # the crest runs back along the hull
-        a = age - born - r.uniform(0, 0.16, (jets, n))
-        slow = r.uniform(0.12, 1.0, (jets, n)) ** 0.7                    # a jet stretches because its water leaves at different speeds
-        thin = 0.07 + 0.42 * np.maximum(a, 0) * (1.2 - slow)
-        travel = (1 - np.exp(-0.9 * np.maximum(a, 0))) / 0.9
-        v = push * slow
-        x = x0 - along - (drift - v * np.sin(turn) * 0.8) * travel + r.normal(0, 1, (jets, n)) * thin
-        y = y0 + out * v * np.cos(turn) * np.cos(rise) * travel + r.normal(0, 1, (jets, n)) * thin
-        z = v * np.sin(rise) * travel - 4.4 * np.maximum(a, 0) ** 2 + r.normal(0, 1, (jets, n)) * thin
-        ok = (a > 0) & (z > -0.4)
-        pts.append(np.stack([x[ok], y[ok], z[ok]], 1))
-        weight.append(np.exp(-0.75 * a[ok]))
-        far = ok & (slow > 0.9)
-        tips.append(np.stack([x[far], y[far], z[far]], 1))
-    p, w = np.concatenate(pts), np.concatenate(weight)
-    if len(p) < 10:
+    first, last = int(np.ceil((now - life) / step_t)), int(np.floor(now / step_t))
+    ks = np.arange(first, last + 1)
+    born = ks * step_t
+    slid, slid_now = np.asarray(gone(born), np.float64), float(gone(np.array([now]))[0])
+    pts, weight, drops = [], [], []
+    for index, q in enumerate(sources):
+        power = np.clip(np.asarray(q['power'](born), np.float64), 0, 1)
+        live = np.flatnonzero(power > 0.03)
+        if not len(live):
+            continue
+        out = []
+        for i in live:                                                 # each moment has its own dice, so a drop is the same drop in every frame
+            out.append(np.random.default_rng((seed + index, int(ks[i]) + 100000)).random((jets, 6 + 5 * beads)).astype(np.float32))
+        r = np.concatenate(out)                                        # one row per jet
+        rows = np.repeat(live, jets)
+        a = (now - born[rows])[:, None]
+        hit = power[rows][:, None]
+        reach = 0.55 + 0.75 * along(slid[rows] + 3.1 * r[:, 0], seed + 40 + index, 1.7)[:, None]      # the edge of the sheet breaks into fingers
+        reach = reach * (0.72 + 0.36 * r[:, 1:2])
+        lift = np.radians(q.get('rise', 50) + 30 * (r[:, 2:3] - 0.5) + 16 * (along(slid[rows], seed + 60 + index, 5.0)[:, None] - 0.5))
+        fan = np.radians(60 * (r[:, 3:4] - 0.5))
+        u, g1, g2, g3, kind = (r[:, 6 + k * beads:6 + (k + 1) * beads] for k in range(5))
+        slow = 0.06 + 0.94 * u ** 0.75                                 # a jet stretches because its water leaves at different speeds
+        v = q['speed'] * np.sqrt(hit) * reach * slow
+        mist = kind < 0.4
+        drag = np.where(mist, 1.5, 0.35)
+        go = (1 - np.exp(-drag * a)) / drag
+        wide = 0.10 + np.where(mist, 1.05, 0.40) * a * (0.35 + 0.65 * slow)
+        bell = lambda g: np.log(np.clip(g, 1e-3, 1 - 1e-3) / (1 - np.clip(g, 1e-3, 1 - 1e-3))) * 0.55
+        carried = q.get('carry', 0.12) * q['speed'] * slow
+        x = q['x'] - q.get('run', 4) * r[:, 4:5] - (slid_now - slid[rows])[:, None] + (v * np.cos(lift) * np.sin(fan) + carried) * go + bell(g1) * wide
+        y = q['y'] + q['out'] * v * np.cos(lift) * np.cos(fan) * go + bell(g2) * wide
+        z = (v * np.sin(lift) + 9.8 / drag) * go - 9.8 * a / drag + bell(g3) * wide * 0.8
+        w = hit * np.exp(-0.7 * a) * step(-a, -life, -0.6 * life)      # gone before its birth drops out of the count
+        up = z > -0.25
+        w = np.broadcast_to(w, z.shape)
+        pts.append(np.stack([x[up], y[up], z[up]], 1))
+        weight.append(w[up])
+        if foam:                                                       # what has fallen back lies on the water as foam
+            down = ~up & (a > 0.3)
+            pts.append(np.stack([x[down] + 2.2 * bell(g1)[down] * 0.5, y[down] + 2.2 * bell(g2)[down] * 0.5, 0.35 * g3[down]], 1))
+            weight.append(foam * w[down])
+        loose = up & ~mist & (slow > 0.7) & (z > 0.1)
+        drops.append(np.stack([x[loose], y[loose], z[loose]], 1))
+    if not pts or sum(len(q) for q in pts) < 50:
         return None
+    p, w = np.concatenate(pts), np.concatenate(weight)
     lo = np.floor(p.min(0) / voxel - 3) * voxel
-    shape = np.ceil((p.max(0) - lo) / voxel + 3).astype(int)
+    shape = np.ceil((p.max(0) - lo) / voxel + 4).astype(int)
     i = ((p - lo) / voxel).astype(int)
     d = np.bincount(np.ravel_multi_index(i.T, shape), w, int(np.prod(shape))).reshape(shape).astype(np.float32)
-    d = 0.6 * soften(d, 1) + 0.4 * soften(d, 5)                        # dense cores with thinner mist around them
+    d *= (0.24 / voxel) ** 3 * 540000 / (jets * beads / step_t)        # the same thickness whatever the cell size or number of drops
+    d = 0.7 * soften(d, 1) + 0.3 * soften(d, 4)
     cells = [lo[k] + np.arange(shape[k]) * voxel for k in range(3)]
-    torn = look(raw(3, 3.0), cells[0] + drift * age, cells[1], cells[2], 14.0) + 0.6 * look(raw(2, 3.6), cells[0] + drift * age, cells[1], cells[2], 6.0)
-    d = d * np.exp(0.9 * torn) * step(cells[2], -0.4, 0.2)
-    d = 0.9 * (1 - np.exp(-d * 0.055))
-    d[d < 0.012] = 0
-    return d.astype(np.float32), tuple(float(v) for v in lo), voxel, np.concatenate(tips)
-
-
-BOW = [(31, 2.4, 15, 1, 25.0, 1.0), (31, -2.4, 15, -1, 25.0, 1.0), (9, 18.9, 6, 1, 15.0, 0.3), (9, -18.9, 6, -1, 15.0, 0.3)]
+    torn = look(raw(3, 3.0), cells[0] + slid_now, cells[1], cells[2], 11.0) + 0.6 * look(raw(2, 3.6), cells[0] + slid_now, cells[1], cells[2], 5.0)
+    d = d * np.exp(0.8 * torn) * step(cells[2], -0.5, 0.15)
+    d = 0.95 * (1 - np.exp(-d * 0.16))
+    d[d < 0.010] = 0
+    return d.astype(np.float32), tuple(float(v) for v in lo), voxel, np.concatenate(drops)
 
 
 if __name__ == '__main__':
@@ -160,3 +193,10 @@ if __name__ == '__main__':
     d2, *_ = cloud(60.0 + v, [(4, -18.4), (4, 18.4)], -20)
     print('cells', d.shape, 'filled', round(float((d > 0).mean()), 3), 'max', round(float(d.max()), 2))
     print('moves back with the water:', round(float(np.corrcoef(d[41:-60].ravel()[::7], d2[40:-61].ravel()[::7])[0, 1]), 3))
+    U = 54.0
+    pulse = lambda q: np.exp(-((q - 1.0) / 0.12) ** 2)
+    for age in (0.1, 0.4, 0.8, 1.3):
+        d, at, v, loose = thrown(1.0 + age, lambda q: U * np.asarray(q), [dict(x=31, y=2.4 * s, out=s, speed=22, run=6, power=pulse) for s in (-1, 1)])
+        deep = d.sum(1) * v * 2.2                                      # how many times over the light is stopped, seen from the side
+        solid = np.argwhere(deep > 1.5)
+        print('age', age, 'cells', d.shape, 'thickest', round(float(deep.max()), 1), 'white from x', round(at[0] + solid[:, 0].min() * v), 'to', round(at[0] + solid[:, 0].max() * v), 'top', round(at[2] + solid[:, 1].max() * v, 1), 'drops', len(loose))

@@ -319,7 +319,7 @@ export const SHOTS: Shot[] = [
     moves: 'Nothing moves. The sheet is empty except for the waterline.', src: 'W, M',
   },
   {
-    id: '8.3', ch: 8, look: 'mix', by: 'three', f: 50, fb: 50, lp: 30,
+    id: '8.3', ch: 8, look: 'mix', by: 'three', f: 62, fb: 62, lp: 30,
     h: 'The KM goes ten months later',
     t: 'In December 1980 the KM’s nose was pulled too high on take-off, and power was cut when it should have been added. It stalled, rolled left and hit the water. The crew escaped unharmed. The craft is said to have floated for about a week before it went down. Nobody raised it.',
     from: 'Side elevation, nose high', to: 'Same, craft below the waterline',

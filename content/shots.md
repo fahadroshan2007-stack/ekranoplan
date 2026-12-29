@@ -2,7 +2,7 @@
 
 Generated from `src/shots.ts` by `npm run shots`. Edit the source, not this file.
 
-**Blender 1787 of 1800. three.js 1332 of about 1400.**
+**Blender 1799 of 1800. three.js 1344 of about 1400.**
 
 | Chapter | Blender | three.js |
 |---|---:|---:|
@@ -14,7 +14,7 @@ Generated from `src/shots.ts` by `npm run shots`. Edit the source, not this file
 | 5. The build | 0 | 327 |
 | 6. The machine | 852 | 0 |
 | 7. The flaws | 614 | 0 |
-| 8. The fall | 86 | 80 |
+| 8. The fall | 98 | 92 |
 | 9. The successors | 0 | 212 |
 | 10. The legacy | 0 | 129 |
 | 11. Inspect | 91 | 0 |
@@ -58,7 +58,7 @@ Every shot moves for its listed frames, then holds while the text is read. Where
 | T7-8 | mix | three.js | 30 + 8 Blender | Side view, home position | Same | Craft does not move. Colour drains out through the waterline and leaves a stamped, grainy drawing. | The fall |
 | 8.1 | mix | three.js | 30 | Side elevation with the title block | Close on the title block | Push in on the box where a drawing carries its designer’s name. The entry is struck through twice. | His name comes off the drawing (59 words) |
 | 8.2 | mix | three.js | 0 | Title block, still | Holds | Nothing moves. The sheet is empty except for the waterline. | 9 February 1980 (59 words) |
-| 8.3 | mix | three.js | 50 + 50 Blender + 30 loop | Side elevation, nose high | Same, craft below the waterline | The craft drops, settles, and sinks one step for each day of the week. | The KM goes ten months later (52 words) |
+| 8.3 | mix | three.js | 62 + 62 Blender + 30 loop | Side elevation, nose high | Same, craft below the waterline | The craft drops, settles, and sinks one step for each day of the week. | The KM goes ten months later (52 words) |
 | T8-9 | mix | three.js | 20 | Side elevation, home position | Same | Stamps and grain lift off. A clean drawing of the Orlyonok is left where the KM was. | The successors |
 | 9.1 | linen | three.js | 40 + 24 loop | Side elevation | Front quarter, nose open | The nose hinges open and a ramp unfolds onto the beach. | The Orlyonok could walk ashore (59 words) |
 | 9.2 | linen | three.js | 50 + 24 loop | Side elevation, landing | Same, running home without a tail | The rear hull separates and falls behind. The nose rises on its jets and the craft keeps going. | The day the tail came off (56 words) |

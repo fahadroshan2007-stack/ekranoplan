@@ -16,9 +16,9 @@ from PIL import Image, ImageDraw, ImageFilter
 HERE = Path(__file__).parent
 W, H = 1600, 900
 LOOP, FADE = 30, 6                                                     # frames in an idle loop, and how many extra ones are faded over its start
-LENGTH = {'2.1': 30, '6.1': 80, '6.2': 65, '6.3': 80, '6.4': 80, '6.5': 90, '6.6': 95, '6.7': 110, '7.1': 70, '7.2': 75, '7.5': 65, '7.6': 65, '8.3': 50}      # shots that have one
+LENGTH = {'2.1': 30, '6.1': 80, '6.2': 65, '6.3': 80, '6.4': 80, '6.5': 90, '6.6': 95, '6.7': 110, '7.1': 70, '7.2': 75, '7.5': 65, '7.6': 65, '8.3': 62}      # shots that have one
 DRAWN, STEPS = {'3.1': 45, '3.2': 55, '3.3': 40, '4.1': 50, '4.2': 80, '4.3': 50, '5.1d': 35, '5.2': 60, '5.3': 70, '9.1': 40, '9.2': 50, '9.3': 50, '10.3': 20}, 24      # drawings repeat exactly after 24 frames, played at 8 a second
-FRAMES = {'1.1': 55, '1.3': 30, '2.1': 30, '2.2': 30, 'T2-3': 20, 'T5-6': 30, 'T7-8': 30, '8.3': 50, 'T8-9': 20, 'T10-11': 20}
+FRAMES = {'1.1': 55, '1.3': 30, '2.1': 30, '2.2': 30, 'T2-3': 20, 'T5-6': 30, 'T7-8': 30, '8.3': 62, 'T8-9': 20, 'T10-11': 20}
 src, out = Path(), Path()
 
 
@@ -312,7 +312,7 @@ def main(a, b, *want):
         with ProcessPoolExecutor(3) as pool:
             return list(pool.map(loop, [(src, out, n) for n in (want[1:] or [*LENGTH, *DRAWN])]))
     plain = [m.groups() for q in sorted(src.glob('*.png')) if (m := re.match(r'(?:blender|three)-(.+)-(\d{4})\.png$', q.name)) and not m[1].startswith(('paper', 'rest', 'fly', 'spray', '8.3'))]
-    made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (9, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (6, 18, 35, 50)), ('T8-9', (0, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
+    made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (9, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (6, 16, 24, 36, 62)), ('T8-9', (0, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
     jobs = [(src, out, n, f) for n, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2' and int(f) <= (LENGTH | DRAWN).get(n, 9999)] + made) if not want or n in want]
     with ProcessPoolExecutor(4) as pool:
         list(pool.map(one, jobs))

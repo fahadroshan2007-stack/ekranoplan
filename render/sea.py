@@ -224,9 +224,10 @@ class Sea:
         return out
 
 
-def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, slid=0.0, centre=(20, 0), size=200, detail=18, foam=0.0, level=0.0, tiles=3, wake=None, meet=None, haze=11000.0):
+def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, slid=0.0, centre=(20, 0), size=200, detail=18, foam=0.0, level=0.0, tiles=3, wake=None, meet=None, haze=11000.0, past=None):
     """Sea surface around the craft. `height` is the significant wave height in metres, measured, then set exactly.
-    `slid` is how far the water has gone past. `meet` = (x, seconds, slid then): shifts the whole sea so its biggest crest is at x at that moment."""
+    `slid` is how far the water has gone past. `meet` = (x, seconds, slid then): shifts the whole sea so its biggest crest is at x at that moment.
+    `past` = (times, metres gone by then, places): also notes how high the water stood at each place at each of those times."""
     ob = bpy.data.objects.new('Sea', bpy.data.meshes.new('Sea'))
     scene.collection.objects.link(ob)
     m = ob.modifiers.new('Ocean', 'OCEAN')
@@ -246,6 +247,7 @@ def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, slid=0.0, centre=(
     m.time = 0.0                                                     # measured once at a fixed moment, so the scale does not breathe from frame to frame
     m.wave_scale = height / (4 * float(points_now()[:, 2].std()))
     m.choppiness = chop
+    shift = 0.0
     if meet:
         x, then, gone = meet
         m.time = then
@@ -255,8 +257,21 @@ def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, slid=0.0, centre=(
         bins = ((strip[:, 0] + size / 2) / 4).astype(int).clip(0, int(size / 4) - 1)
         high = np.bincount(bins, strip[:, 2], int(size / 4)) / np.maximum(np.bincount(bins, minlength=int(size / 4)), 1)
         top = (int(high.argmax()) + 0.5) * 4 - size / 2
-        slid = slid + (centre[0] + top + size / 2 - x) - gone            # see ob.location below: at `then` the crest lies at x
+        shift = (centre[0] + top + size / 2 - x) - gone
+        slid = slid + shift            # see ob.location below: at `then` the crest lies at x
         print(f'CREST {high.max():.2f} m, brought to x = {x}')
+    history = None
+    if past:
+        times, passed, places = past
+        history = np.zeros((len(places), len(times)))
+        for j, (q, s) in enumerate(zip(times, passed)):
+            m.time = float(q)
+            pts = points_now()
+            mid = (pts.max(0) + pts.min(0)) / 2
+            for i, (x, y) in enumerate(places):
+                dx = (pts[:, 0] - mid[0] - (x - centre[0] + s + shift - size / 2) + size / 2) % size - size / 2
+                dy = (pts[:, 1] - mid[1] - (y - centre[1]) + size / 2) % size - size / 2
+                history[i, j] = pts[(np.abs(dx) < 2.5) & (np.abs(dy) < 2.5), 2].mean()
     m.time, m.repeat_x, m.repeat_y = seconds, tiles, tiles
     m.use_foam, m.foam_layer_name, m.foam_coverage = True, 'foam', foam
     p = points_now()
@@ -267,7 +282,11 @@ def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, slid=0.0, centre=(
     print(f'SEA asked {height:.2f} m, got {4 * float(p[:, 2].std()):.2f} m')
     bpy.ops.mesh.primitive_plane_add(size=60000, location=(0, 0, level - 0.35 * height - 0.05))
     bpy.context.object.data.materials.append(ob.data.materials[0])
-    return Sea(ob, p)
+    out = Sea(ob, p)
+    out.past = history
+    if past:
+        print('CHECK past', round(float(history[0, -1]), 2), 'now', round(out.at(*places[0], 2.5) - level, 2))
+    return out
 
 
 # ---------------------------------------------------------------- spray
@@ -376,17 +395,17 @@ def water_drops():
     return m or Nodes('drops').set(Base_Color=(0.9, 0.95, 0.96, 1), Roughness=0.15).mat
 
 
-def splash(scene, seconds, age, level=0.0, drops=45000):
-    """The bow and floats hitting a crest `age` seconds ago: torn jets of water with loose drops at their ends."""
-    got = trails.strike(age, trails.BOW) if age > 0 else None
+def splash(scene, now, gone, sources, level=0.0, drops=90000, voxel=0.22, thickness=2.4, **more):
+    """Water thrown up by the hull and floats: see wake.thrown."""
+    got = trails.thrown(now, gone, sources, voxel=voxel, **more)
     if not got:
         return
-    d, at, v, ends = got
-    fog(scene, 'splash', seconds, d, at, v, level, 2.2)
+    d, at, v, loose = got
+    fog(scene, 'splash', now, d, at, v, level, thickness)
     r = np.random.default_rng(5)
-    ends = ends[r.choice(len(ends), min(drops, len(ends)), replace=False)]
-    size = 0.008 + 0.04 * r.random(len(ends)) ** 4
-    spray(scene, [([], [(float(p[0]), float(p[1]), float(p[2]) + level, float(q), 1.0) for p, q in zip(ends, size)])])
+    loose = loose[r.choice(len(loose), min(drops, len(loose)), replace=False)]
+    size = 0.008 + 0.045 * r.random(len(loose)) ** 4
+    spray(scene, [([], [(float(p[0]), float(p[1]), float(p[2]) + level, float(q), 1.0) for p, q in zip(loose, size)])])
 
 
 EYE = []                                                              # (place, radius): spray is thinned out around the camera, so flying through it never blanks the picture
