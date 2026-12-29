@@ -9,7 +9,7 @@ const n = (v: number) => +v.toFixed(1);
 
 interface T { c?: string; size?: number; w?: number; at?: 'start' | 'middle' | 'end'; a?: number }
 const text = (s: string, x: number, y: number, { c = WHITE, size = 19, w = 600, at = 'start', a = 1 }: T = {}) =>
-  a <= 0 ? '' : `<text x="${n(x)}" y="${n(y)}" fill="${c}" font-size="${size}" font-weight="${w}" text-anchor="${at}" opacity="${n(a * 10) / 10}">${s}</text>`;
+  a <= 0 ? '' : `<text x="${n(x)}" y="${n(y)}" fill="${c}" font-size="${size}" font-weight="${w}" text-anchor="${at}"${c === WHITE ? ' stroke="#0a1f26" stroke-opacity=".72" stroke-width="5" stroke-linejoin="round" paint-order="stroke"' : ''} opacity="${n(a * 10) / 10}">${s}</text>`;
 const line = (pts: P[], c = WHITE, w = 1.6, a = 1, dash = '') =>
   a <= 0 ? '' : `<polyline points="${pts.map((q) => `${n(q[0])},${n(q[1])}`).join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round" opacity="${a.toFixed(2)}"${dash ? ` stroke-dasharray="${dash}"` : ''}/>`;
 /** measuring line with end ticks; off moves the words away from it */
@@ -38,11 +38,11 @@ const block = (x: number, y: number, s: number, strikes: number) => {
 const I = { c: INK }, small = { c: INK, size: 17, w: 500 };
 
 const DRAW: Record<string, (p: number, m: Marks) => string> = {
-  '1.3': (p, m) => { const e = 1 - (1 - p) ** 3, l = 400 * (1 - e), a = seg(p, 0.7, 1), x0 = m.tail[0][0] - 14, x1 = m.nose[0][0] + 14, y0 = Math.min(m.port[0][1], m.starboard[0][1]) - 14, y1 = Math.max(m.port[0][1], m.starboard[0][1]) + 14; return corners(x0 - l, y0 - l / 2, x1 + l, y1 + l / 2) + dim([m.tail[0][0], y1 + 50], [m.nose[0][0], y1 + 50], 'nose to tail', WHITE, a) + dim([m.port[0][0] + 170, m.port[0][1]], [m.port[0][0] + 170, m.starboard[0][1]], '37.6 m', WHITE, a); },
+  '1.3': (p, m) => { const e = 1 - (1 - p) ** 3, l = 400 * (1 - e), a = seg(p, 0.7, 1), x0 = m.tail[0][0] - 14, x1 = m.nose[0][0] + 14, y0 = Math.min(m.port[0][1], m.starboard[0][1]) - 14, y1 = Math.max(m.port[0][1], m.starboard[0][1]) + 14; return corners(x0 - l, y0 - l / 2, x1 + l, y1 + l / 2) + dim([m.tail[0][0], y1 + 50], [m.nose[0][0], y1 + 50], 'nose to tail', WHITE, a) + dim([x1 + 42, m.port[0][1]], [x1 + 42, m.starboard[0][1]], '', WHITE, a) + text('37.6 m', x1 + 56, m.port[0][1] < m.starboard[0][1] ? m.port[0][1] - 18 : m.starboard[0][1] - 18, { at: 'end', a }); },
   '3.1': (p, m) => dim(m.clear[0], m.clear[1], 'hull clear', INK, seg(p, 0.75, 0.9), 40),
   '3.2': (p, m) => { const k = m.speed[0][0]; return text(`${k} knots`, 1500, 790, { c: INK, size: 60, w: 700, at: 'end' }) + text(`${Math.round(k * 1.852)} km/h`, 1500, 830, { c: INK, size: 24, w: 500, at: 'end' }); },
   '4.1': (p, m) => text('lift', m.lift[0][0] - 22, m.lift[0][1], { ...I, at: 'end' }) + text('drag starts here', m.tip[0][0], m.tip[0][1], { ...I, at: 'middle', a: seg(p, 0.4, 0.8) }),
-  '4.2': (p, m) => text('lift', m.lift[0][0] - 22, m.lift[0][1], { ...I, at: 'end' }) + text(p > 0.5 ? 'less drag at the tips' : 'drag starts here', m.tip[0][0], m.tip[0][1], { ...I, at: 'middle' }),
+  '4.2': (p, m) => text('lift', m.lift[0][0] - 22, m.lift[0][1], { ...I, at: 'end' }) + text(p > 0.5 ? 'less drag at the tips' : 'drag starts here', Math.min(m.tip[0][0], 1470), m.tip[0][1], { ...I, at: 'middle' }),
   '4.3': (p, m) => dim(m.chord[0], m.chord[1], p > 0.95 ? 'chord, about 17.6 m' : p < 0.04 ? '1 m' : 'chord', INK, 1, -18) + dim(m.height[0], m.height[1], 'height', INK, 1, 24),
   '5.1': (p, m) => ([['sm1', 'SM-1', '1961'], ['sm2', 'SM-2', '1962'], ['sm5', 'SM-5', '1963, quarter scale']] as const).map(([k, a, b], i) => m[k] ? `<g opacity="${seg(p, i * 0.3 + 0.1, i * 0.3 + 0.28).toFixed(2)}">${text(a, m[k][0][0], m[k][0][1] + 40, { c: INK, size: 26, w: 700 })}${text(b, m[k][0][0] + 76, m[k][0][1] + 40, small)}</g>` : '').join('') + text('Lost 24 August 1964', 1500, 650, { c: RUST, size: 22, w: 700, at: 'end', a: seg(p, 0.93, 0.98) }),
   '5.2': (p, m) => text('SM-5, same scale', m.sm5[0][0] + 12, m.sm5[0][1] + 4, { ...small, a: seg(p, 0.5, 0.6) }) + dim([m.long[0][0], 330], [m.long[1][0], 330], '92 m or 97.4 m', INK, seg(p, 0.85, 0.95), -18),
