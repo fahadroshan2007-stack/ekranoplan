@@ -64,7 +64,7 @@ def recon(a, frame, grain=0.085, lo=0.02, hi=0.98, gamma=0.92, soft=1.1, stripes
     """What a film camera in orbit sends back: grey, contrasty, a little soft, with grain and faint scan lines."""
     g = grey(a)
     q = np.quantile(g, [lo, hi])
-    g = np.clip((g - q[0]) / (q[1] - q[0]), 0, 1) ** gamma
+    g = np.clip((g - q[0]) / max(q[1] - q[0], 1e-6), 0, 1) ** gamma             # a bare table is one flat grey
     g = blur(g, soft)
     g = 0.07 + 0.83 * (g * g * (3 - 2 * g) * 0.55 + g * 0.45)
     line = np.random.default_rng(4).standard_normal(H)[:, None] * 0.010 * stripes
