@@ -1,70 +1,14 @@
 {
- "release": "crash-stills",
+ "release": "crash-loop",
  "keep": false,
  "jobs": [
   {
    "by": "blender",
-   "name": "still-0",
-   "items": "7.2:10 8.3:40",
-   "samples": 16,
-   "width": 1280,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "still-1",
-   "items": "7.2:36 8.3:56",
-   "samples": 16,
-   "width": 1280,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "still-2",
-   "items": "7.2:84 8.3:72",
-   "samples": 16,
-   "width": 1280,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "still-3",
-   "items": "7.2:100 8.3:96",
-   "samples": 16,
-   "width": 1280,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "still-4",
-   "items": "7.2:124 8.3:160",
-   "samples": 16,
-   "width": 1280,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "still-5",
-   "items": "7.2:168",
-   "samples": 16,
-   "width": 1280,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "still-6",
-   "items": "8.3:8",
-   "samples": 16,
-   "width": 1280,
-   "draft": false
-  },
-  {
-   "by": "three",
-   "name": "ink-0",
-   "items": "5.1d:20",
-   "samples": 1,
-   "width": 1920,
-   "draft": false
+   "name": "c7l-0",
+   "items": "7.2:169-234",
+   "samples": 6,
+   "width": 640,
+   "draft": true
   }
  ]
 }
