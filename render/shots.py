@@ -1114,7 +1114,11 @@ def s11_a(scene, p, t, more=0.0):
 
 
 def s11_c(scene, p, t, more=0.0):
-    """One fixed view, five wave heights. p picks the height, from flat to 4 m."""
+    at_sea(scene, p, t, t * 4)
+
+
+def at_sea(scene, p, t, turn):
+    """One fixed view. p picks the wave height, from flat to 4 m. turn: where the craft is in its rocking, one round per loop."""
     height = lerp(0.3, 4.0, p)
     w = p
     light(scene, 0.85 * w, -80)
@@ -1122,7 +1126,7 @@ def s11_c(scene, p, t, more=0.0):
     surface = sea.ocean(scene, height, t, wind=14, chop=1.2, slid=slid, foam=0.16 * w, centre=(0, 0), tiles=5, wake=painted(1 - 0.4 * w), meet=(12, 0.5, 27.5), past=(np.sort(t - BACK), np.sort(t - BACK) * 55, PLACES))
     crest = float(np.percentile(surface.pts[:, 2], 99.6))
     up = lerp(FLY, crest - 2.2, seg(w, 0.2, 0.6))
-    root, _ = craft(scene, up, 0.8 + 1.6 * w * sin(t * 4), 1.5 * w * sin(t * 3), cruise=1, spin=t)
+    root, _ = craft(scene, up, 0.8 + 1.1 * w * sin(turn), 0.9 * w * cos(turn), cruise=1, spin=t)
     for s in (-1, 1):
         sea.cushion(root, s, lerp(1, 0.75, w), -up, torn=w, slid=slid)
     sea.leave_wake(scene, slid, level=0.3 * w, voxel=thick(0.42), gust=1 + 0.5 * w, tip=TIP, tail=TAIL)
@@ -1130,6 +1134,46 @@ def s11_c(scene, p, t, more=0.0):
         slams(scene, t, lambda q: 55 * np.asarray(q), surface, np.sort(t - BACK), up, lambda q: seg(w, 0.4, 0.7))
     crew(root, [(16, 0)])
     pose(scene, dict(to=(4, 0, 6), yaw=24, tilt=4, dist=124, lens=34, spot=(980, 500), slide=0))
+
+
+SPIN = 30                                                              # pictures in one full turn
+
+
+def cruising(scene, t=2.0):
+    """The craft in level flight over a light sea, always at the same moment, so only the camera changes."""
+    light(scene, 0.0, -104)
+    slid = 60 * t
+    sea.ocean(scene, 0.4, t, wind=5, slid=slid, centre=(0, 0), tiles=5, wake=painted())
+    craft(scene, FLY, 0.6, cruise=1, spin=t)
+    sea.leave_wake(scene, slid, voxel=thick(0.42), tip=TIP, tail=TAIL, power=0.62, gust=0.35, tall=0.72, length=108)
+
+
+def s11_s(scene, p, t, more=0.0):
+    """Drag to turn: one full turn around the craft."""
+    cruising(scene)
+    pose(scene, dict(to=(0, 0, 8.5), yaw=27 + 360 / SPIN * round(t * FPS), tilt=9, dist=162, lens=43, spot=(1000, 470), slide=0))
+
+
+# in the order of the list on the page: what to look at, from where, and how close
+PARTS = [('hull', (4, 0, 5), 14, 2.5, 118, 43), ('wings', (0, -9, 6), 42, 30, 62, 43), ('flaps', (-10, -10, 5), -38, 24, 40, 43), ('floats', (-3, -18.4, 3.4), 24, 7, 36, 43),
+         ('front', (31, -7.6, 9), 52, 9, 30, 43), ('nozzles', (27, -7.6, 9), -34, 5, 26, 43), ('cruise', (-31, 0, 14.2), 34, 6, 28, 43), ('fin', (-37, 0, 14), 8, 3, 46, 43),
+         ('rudder', (-43, 0, 7.5), -32, 5, 36, 43), ('stab', (-41, 0, 21), -48, 24, 60, 43), ('elevators', (-45, -8, 22), -62, 18, 36, 43)]
+
+
+def s11_p(scene, p, t, more=0.0):
+    """One close-up for each part."""
+    cruising(scene)
+    _, to, yaw, tilt, dist, lens = PARTS[round(t * FPS)]
+    pose(scene, dict(to=to, yaw=yaw, tilt=tilt, dist=dist, lens=lens, spot=(1000, 470), slide=0))
+
+
+WAVE, HEIGHTS = 36, 5                                                  # 30 frames of loop and 6 to fade over its start, for each wave height
+
+
+def s11_w(scene, p, t, more=0.0):
+    """Raise the sea: the view of 11.c at five wave heights, each with its own idle loop."""
+    f = round(t * FPS)
+    at_sea(scene, min(HEIGHTS - 1, f // WAVE) / (HEIGHTS - 1), 2.0 + (f % WAVE) / FPS, 2 * pi * (f % WAVE) / 30)
 
 
 def spray_test(scene, p, t, more=0.0):
@@ -1145,7 +1189,7 @@ def spray_test(scene, p, t, more=0.0):
 # shot: (function, frames of movement)
 SHOTS = {'1.1': (s1_1, 55), '1.3': (s1_3, 30), '2.1': (s2_1, 30), '2.2': (s2_2, 30), **{f'6.{i + 1}': (tour(i), FRAMES6[i]) for i in range(7)},
          '7.1': (s7_1, 70), '7.2': (s7_2, 168), '7.3': (s7_3, 65), '7.4': (s7_4, 130), '7.5': (s7_5, 65), '7.6': (s7_6, 65), '8.3': (s8_3, 160),
-         'rest': (rest_home, 1), 'fly': (fly_home, 1), '11.a': (s11_a, 1), '11.c': (s11_c, 90), 'spray': (spray_test, 24)}
+         'rest': (rest_home, 1), 'fly': (fly_home, 1), '11.a': (s11_a, 1), '11.c': (s11_c, 90), '11.s': (s11_s, SPIN), '11.p': (s11_p, len(PARTS)), '11.w': (s11_w, WAVE * HEIGHTS), 'spray': (spray_test, 24)}
 
 
 def small_drops(scene):
@@ -1172,7 +1216,7 @@ def play(scene, name, f):
     more = max(0, f - n) / FPS
     t = f / FPS
     HAND.clear()
-    on = 0.0 if name in ('1.1', '1.3', '2.2', 'rest', 'fly', '11.a', '11.c', 'spray') else {'2.1': 0.8}.get(name, 1.0)
+    on = 0.0 if name in ('1.1', '1.3', '2.2', 'rest', 'fly', '11.a', '11.c', '11.s', '11.p', '11.w', 'spray') else {'2.1': 0.8}.get(name, 1.0)
     HAND.update(t=t + (sum(FRAMES6[:int(name[2]) - 1]) / FPS if name.startswith('6.') else 0), sway=on, on=on)
     if fn.__code__.co_argcount == 4:
         fn(scene, p, t, more)
