@@ -277,7 +277,7 @@ const SHOTS = {
     if (n > 0) { bank(n, t * 14); const lit = (x, z, w, h) => { const l = put2(new THREE.Mesh(new THREE.PlaneGeometry(w, h), plain('#f0dc9a', n)), true, 9); l.position.copy(v3(stern + 28 - x, -4, z + bob)); };
       for (const x of [8.7, 9.9, 11.1]) lit(x, 5.65, 0.7, 0.75); for (const x of [9.35, 11.55, 13.75, 15.95]) lit(x, 2.95, 0.55, 0.55); lit(13.3, 11.2, 0.34, 0.34);
       for (let i = 0; i < 9; i++) { const k = ((i / 9) + t / TURN) % 1, m = put2(new THREE.Mesh(new THREE.CircleGeometry(0.7 + 2.6 * k, 24), plain('#5d717a', n * 0.26 * (1 - k))), false, 1); m.position.copy(v3(stern + 12.6 - 26 * k, 3, 8.2 + 6.5 * k ** 0.7)); } }
-    water(t, { amp: 0.07, c: n > 0.5 ? dark.sea : WATER, wash: lerp(0.34, 0.8, n), flow: 7 });
+    water(t, { amp: 0.07, c: '#' + new THREE.Color(WATER).lerp(new THREE.Color(dark.sea), n).getHexString(), /* darkens with the sky */ wash: lerp(0.34, 0.8, n), flow: 7 });
     for (const [x, l, h] of [[stern + 27, 15, 0.55], [44, 22, 0.35]]) for (let j = 0; j < 3; j++) stroke(many(30, (i) => { const k = i / 29; return v3(x - l * k, -8, 0.15 + h * (1 - k) * Math.abs(Math.sin(k * 9 + j - t * W0 * 2)) - j * 0.28); }), { w: 1.6, a: 0.7 - 0.18 * j, c: palette.ink, front: true, z: 9 });
     mark('cover', v3(0, 0, 11)); mark('tug', v3(stern + 14, 0, 12)); mark('line', v3(stern - 6, 0, 1));
   }],
