@@ -77,7 +77,6 @@ const jumbo = shape(['M0 5.2 C1 8 4 10.6 9 11 L22 9 L60 8.8 L70.6 8 L70 7 L56 3.
 const lun = shape(['M0 4 C2 6.2 6 7 10 7.8 L13 8 L58 8 L73 7.4 L73 6.2 L46 1.6 L46 .7 L24 0 L8 .6 Z', 'M55 8 L64 14 L70.5 14 L72 7.4 Z', 'M62.5 13.8 L68 19.2 L72.4 19.2 L71.6 13.8 Z', 'M28 6 C30 7.2 38 7.2 46 5.8 L46 4.9 L28 5 Z', 'M28.6 6 L46 5.6 L47 3 L44 1 L33 .6 L28.4 3.6 Z', 'M12 8 L19 8 L20 6.8 L19 5.6 L12 5.6 L10.4 6.8 Z']);
 const viceroy = shape(['M0 1.6 C2 2.8 5 3.2 8 3.1 L16 2.4 L16.8 1.9 L10 .6 L4 .4 Z', 'M13.6 2.6 L15.4 5.6 L17 5.6 L16.6 2.1 Z', 'M5 3.4 L8.4 3.2 L8.4 2.8 L5 2.9 Z']);
 const x112 = shape(['M0 1 C2 1.8 5 1.8 8 1.2 L8 .7 L3 .3 Z', 'M6.6 1.3 L7.6 2.8 L8.6 2.8 L8.4 1 Z', 'M3 1.6 L6.6 1.3 L6.6 1 L3 1.2 Z']);
-const airfish = shape(['M0 1.4 C2 2.8 6 3.2 9 2.8 L17 1.8 L17 1.1 L6 .4 Z', 'M13.6 2.2 L15.4 4.2 L17.2 4.2 L16.8 1.7 Z', 'M5 1.7 L12.6 1.7 L12.6 1.3 L5 1.3 Z']);
 const ORL_BODY = 'M6 6.4 L40 6.2 L40 1.6 L30 .3 L14 0 L6 .7 Z', ORL_NOSE = 'M6 6.4 C4 6.8 2 5 .4 3.6 C0 3 .4 2.2 2 1.6 L6 .7 Z';
 const ORL_TAIL = ['M40 6.2 L57 6.2 L58 5.2 L40 1.6 Z', 'M43 6.2 L51 14.4 L55.4 14.4 L57 6.1 Z', 'M46.5 14.9 L56.5 14.9 L57.6 14 L47 13.6 Z', 'M54 15.4 L58 15.9 L58 15.4 Z', 'M46.4 11 L46.9 11 L46.9 17.4 L46.4 17.4 Z'];
 const ORL_WING = ['M19 3.4 L35 3 L35 2.3 L19 2.4 Z', 'M20 3.4 L35.4 3 L35 .9 L26 .4 L20 1.4 Z'];
@@ -283,13 +282,7 @@ export const SCENES: Record<string, Scene> = {
     near(g, DATUM + 6, t, 20, 0.6, '#8fa6ae'); depth(g, DATUM + 20, 1, t); spray(g, nx - 38 * s, DATUM, 300, 90 * b, 70, 12, b * 0.8, INK);
   },
   '9.3': (g, p) => { paper(g); const s = 12.2; g.save(); g.beginPath(); g.rect(0, 0, 1600, 900); g.clip(); g.beginPath(); g.rect(1440 - 75 * s * ease(p), 0, 1600, 900); g.clip(); lun(g, 1440, DATUM + 26, s, { fill: C.linenLight }); g.restore(); near(g, DATUM, 0, 2, 0.25, '#7d98a1'); dim(g, 1440 - 73.8 * s, 330, 1440, 330, '73.8 m', INK, seg(p, 0.85, 1)); },
-  '10.1': (g, p) => {
-    linen(g); const e = ease(p), rows: [number, string, [number, string, Craft, number][]][] = [
-      [330, 'Alexeyev', [[840, 'KM, 1966', (x, a, b, s) => side(x, { mode: 'linen', nx: a, y: b, s }), 3.1], [1160, 'Orlyonok, 1972', orlyonok, 3.1], [1470, 'Lun, 1987', lun, 3.1]]],
-      [610, 'Lippisch', [[840, 'X-112, 1963', x112, 11], [1160, 'AirFish 8', airfish, 11]]]];
-    for (const [y, n, items] of rows) { const end = items[items.length - 1][0], x1 = lerp(580, end, e); line(g, [[580, y], [x1, y]], INK, 3); text(g, n, 580, y + 30, { size: 22, w: 700 }); for (const [x, l, c, s] of items) if (x1 >= x - 4) { c(g, x, y, s); text(g, l, x, y + 30, { size: 17, align: 'right' }); } }
-    g.save(); g.globalAlpha = seg(p, 0.7, 1); text(g, 'No documented link', 1300, 508, { size: 17, align: 'center', w: 600 }); g.lineDashOffset = -live.t * 14; line(g, [[1190, 610], [1330, 610]], INK, 2, [4, 12]); g.lineDashOffset = 0; viceroy(g, 1470, 610, 11); line(g, [[1340, 610], [1476, 610]], INK, 3); text(g, 'Viceroy, 2026', 1470, 640, { size: 17, align: 'right' }); g.restore();
-  },
+  '10.1': (g, p) => { linen(g); g.save(); g.globalAlpha = ease(p); x112(g, 1470, DATUM, 90); text(g, 'X-112, 1963', 1470, DATUM + 44, { size: 22, w: 700, align: 'right' }); g.restore(); },
   '10.2': (g, p) => {
     paper(g, p * 2); const e = ease(p), k = 930 / 596, x0 = 550, x = x0 + 930 * e, h = 10 * k, y = (u: number) => DATUM - h * Math.sin(clamp(u * 5) * Math.PI / 2) * Math.cos(clamp((u - 0.85) / 0.15) * Math.PI / 2);
     line(g, Array.from({ length: 80 }, (_, i) => [x0 + (930 * e * i) / 79, y((e * i) / 79) - 3] as [number, number]), C.air, 4); viceroy(g, x + 12, y(e), k); dim(g, x0, DATUM + 46, x0 + 930, DATUM + 46, '596 m, about 30 seconds', INK, 1, 24);

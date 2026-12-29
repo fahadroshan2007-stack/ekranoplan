@@ -1,7 +1,7 @@
 """Everything that is not the KM: other craft, a ship, people, land. Plain numbers, no Blender calls.
 
 Craft use metres aft of the nose, metres to port and metres up, and are handed out facing +X with the nose at x = 0.
-Apart from the published lengths and spans these shapes are drawn by eye. They are for size and layout only.
+Lengths and spans are published figures. Shapes are traced from drawings and photographs, which are used for measuring only.
 """
 from math import cos, pi, sin, sqrt
 
@@ -90,86 +90,258 @@ def ready(d):
 
 
 # ---------------------------------------------------------------- craft
-def jumbo():
-    """Boeing 747-100: 70.66 m long, 59.6 m span, 19.3 m high."""
-    lo = [(0, 4.7), (1, 3.5), (3, 2.6), (7, 2.1), (45, 2.1), (58, 3.9), (68, 6.5), (70.3, 7.3)]
-    hi = [(0, 4.8), (1, 6.1), (3, 7.7), (5.5, 9.3), (8, 10.0), (18, 10.0), (25, 8.9), (31, 8.5), (55, 8.5), (66, 8.3), (70.3, 7.8)]
-    wide = [(0, 0.05), (1, 1.4), (3, 2.4), (7, 3.2), (12, 3.25), (46, 3.25), (58, 2.2), (67, 0.9), (70.3, 0.2)]
-    main = [wing(2.6, 12.0, (20.0, 28.6), (16.4, 9.2), (3.7, 4.8), 0.12), wing(12.0, 29.8, (28.6, 44.0), (9.2, 3.9), (4.8, 7.0), 0.10)]
-    eng = [q for y, x, z in ((11.7, 24.2, 2.5), (21.2, 32.6, 3.7)) for q in (pod(x, y, z, 1.32, 3.4, tail=0.85), pod(x + 2.6, y, z, 0.8, 3.6, tail=0.5), fin(z + 0.7, z + 2.0, (x + 1.6, x + 4.0), (4.5, 4.5), y, 0.05))]
-    return ready({'body': body(0, 70.3, lo, hi, wide, 2.05, n=90), 'wings': join(*(both(m) for m in main)), 'engines': join(*(both(m) for m in eng)),
-                  'fin': fin(8.0, 19.3, (51.5, 64.2), (13.5, 4.6)), 'tail': join(both(wing(0.6, 11.1, (57.5, 66.3), (9.3, 2.6), (7.6, 8.9), 0.09)))})
+def airliner():
+    """Boeing 707-320, from the FlightGear model in render/models/b707 (see the licence there). 46.6 m long, 43.4 m span, wheels up.
+    Returns {part: (vertices, faces, texture place of each face corner)} facing +X with the nose at the origin and the belly at 0."""
+    import json
+    from pathlib import Path
+    d = json.loads((Path(__file__).parent.parent / 'models/b707/b707.json').read_text())
+    return {k: (np.array(p['v'], np.float32) / 1000, p['f'], p['uv']) for k, p in d.items()}
+
+
+def screen(x0, x1, z0, z1, w, slope=0.75):
+    """A small sloping windscreen."""
+    q = lambda x, z, h: [(x, -h, z), (x, h, z), (x + 0.05, h, z), (x + 0.05, -h, z)]
+    return Mesh().loft([q(x0, z0, w), q(x1, z1, w * slope)], 'glass', sharp=(0, 1, 2, 3))
+
+
+def strut(a, b, r=0.05):
+    """A straight round bar between two points."""
+    d = [q - p for p, q in zip(a, b)]
+    n = sqrt(sum(v * v for v in d))
+    d = [v / n for v in d]
+    u = (0, 0, 1) if abs(d[2]) < 0.8 else (1, 0, 0)
+    e = [d[1] * u[2] - d[2] * u[1], d[2] * u[0] - d[0] * u[2], d[0] * u[1] - d[1] * u[0]]
+    k = sqrt(sum(v * v for v in e))
+    e = [v / k for v in e]
+    f = [d[1] * e[2] - d[2] * e[1], d[2] * e[0] - d[0] * e[2], d[0] * e[1] - d[1] * e[0]]
+    ring = lambda p: [tuple(p[i] + r * (cos(2 * pi * j / 8) * e[i] + sin(2 * pi * j / 8) * f[i]) for i in range(3)) for j in range(8)]
+    return Mesh().loft([ring(a), ring(b)], 'dark')
+
+
+def blade(root, tip, t=0.10, mat='paint'):
+    """A flat fin given as (front, back, height) at its foot and at its top."""
+    return fin(root[2], tip[2], (root[0], tip[0]), (root[1] - root[0], tip[1] - tip[0]), 0.0, t, mat)
 
 
 def raketa():
     """Raketa river hydrofoil: 27 m long, 5 m wide. Its foils are the lowest points, at z = 0."""
-    lo = [(0, 3.0), (2, 2.2), (6, 1.75), (13, 1.6), (13.05, 1.75), (22, 1.8), (26.5, 2.3), (27, 2.5)]
-    hi = [(0, 3.15), (2, 3.3), (6, 3.35), (24, 3.25), (27, 3.1)]
-    wide = [(0, 0.05), (2, 1.0), (5, 1.75), (10, 2.1), (24, 1.9), (27, 1.4)]
-    hull = body(0, 27, lo, hi, wide, 3.2, 0.7, n=70)
-    cabin = body(3.6, 25.4, [(3.6, 3.1), (25.4, 3.0)], [(3.6, 3.2), (5.4, 4.0), (8, 4.75), (12, 4.8), (21, 4.65), (25.4, 3.3)], [(3.6, 0.5), (6, 1.55), (10, 1.85), (22, 1.7), (25.4, 0.9)], 2.8)
-    house = body(5.6, 10.4, [(5.6, 4.0), (10.4, 4.6)], [(5.6, 4.2), (6.6, 5.3), (7.6, 5.55), (10.4, 4.85)], [(5.6, 0.6), (7, 1.05), (10.4, 0.7)], 2.6)
-    foils = [join(both(wing(0, 2.5, (x, x + 0.5), (1.5, 0.9), (0.0, 0.35), 0.09)), *(fin(0.1, 2.2, (x + 0.35, x + 0.1), (0.8, 1.1), y, 0.10) for y in (-1.5, 0, 1.5))) for x in (5.4, 21.0)]
-    panes = join(*(both(box(x, x + 1.15, 1.72, 1.86, 3.75, 4.25, 'glass')) for x in spread(9.0, 20.4, 8)))
-    return ready({'hull': hull, 'cabin': cabin, 'house': house, 'foil_front': foils[0], 'foil_rear': foils[1], 'panes': panes})
+    lo = [(0, 3.05), (1.2, 2.55), (4, 1.95), (9, 1.62), (15, 1.55), (15.05, 1.72), (22, 1.8), (26.0, 2.1), (27, 2.45)]
+    hi = [(0, 3.25), (2, 3.32), (6, 3.35), (22, 3.25), (27, 3.05)]
+    wide = [(0, 0.04), (1.0, 0.75), (3, 1.45), (6, 2.0), (10, 2.25), (23, 2.15), (27, 1.55)]
+    hull = body(0, 27, lo, hi, wide, 3.4, 0.75, n=80)
+    cabin = body(4.6, 25.6, [(4.6, 3.1), (25.6, 3.0)], [(4.6, 3.35), (6.2, 4.2), (8.5, 4.85), (12, 4.95), (22, 4.8), (24.2, 4.4), (25.6, 3.4)], [(4.6, 0.6), (6.5, 1.55), (10, 1.95), (22, 1.85), (25.6, 1.0)], 3.4, n=60)
+    house = body(5.9, 11.2, [(5.9, 4.0), (11.2, 4.7)], [(5.9, 4.2), (6.9, 5.35), (8.0, 5.7), (9.6, 5.65), (11.2, 5.0)], [(5.9, 0.7), (7, 1.2), (9.5, 1.2), (11.2, 0.8)], 3.0)
+    engine = body(19.4, 24.4, [(19.4, 4.6), (24.4, 4.0)], [(19.4, 4.9), (20.4, 5.25), (23, 5.1), (24.4, 4.4)], [(19.4, 0.7), (21, 1.0), (24.4, 0.7)], 3.0)
+    foils = [join(both(wing(0, w, (x, x + 0.35), (1.35, 0.8), (0.0, 0.42), 0.09)), *(fin(0.05, 2.3, (x + 0.30, x + 0.05), (0.75, 1.15), y, 0.10) for y in (-1.6, 0, 1.6))) for x, w in ((5.2, 2.5), (21.4, 2.3))]
+    side = lambda x: 1.95 if x < 22 else 1.86
+    panes = join(*(both(box(x, x + 0.92, side(x) - 0.10, side(x) + 0.03, 3.72, 4.32, 'glass')) for x in spread(8.6, 21.6, 13)))
+    front = join(*(both(box(x, x + 0.62, 1.10, 1.24, 4.95, 5.36, 'glass')) for x in (7.0, 7.8, 8.6)), screen(6.42, 6.86, 4.92, 5.34, 0.9, 0.9))
+    rail = join(*(both(strut((x, 1.9, 3.3), (x, 1.9, 3.95), 0.03)) for x in (24.8, 25.6, 26.4)), *both(strut((24.8, 1.9, 3.95), (26.8, 1.6, 3.95), 0.03)), strut((9.6, 0, 5.6), (10.4, 0, 7.4), 0.05), strut((10.2, -0.7, 6.9), (10.2, 0.7, 6.9), 0.04))
+    return ready({'hull': hull, 'cabin': cabin, 'house': house, 'motor': engine, 'foil_front': foils[0], 'foil_rear': foils[1], 'panes': panes, 'panes_front': front, 'rail': rail})
 
 
 def sm1():
-    """SM-1, 1961: 20 m long, two sets of wings in line."""
-    b = body(0, 20, [(0, 1.0), (3, 0.45), (8, 0.3), (15, 0.5), (20, 1.25)], [(0, 1.1), (3, 1.7), (8, 1.9), (15, 1.8), (20, 1.5)], [(0, 0.05), (2, 0.55), (7, 0.75), (14, 0.65), (20, 0.12)], 2.3, 0.5)
-    w = [q for x, s in ((5.0, 4.6), (13.4, 5.2)) for q in (*both(wing(0.4, s, (x, x), (3.0, 3.0), (0.75, 0.6), 0.10)), *both(fin(0.05, 0.95, (x - 0.2, x), (3.6, 3.0), s, 0.05)))]
-    seats = join(*(body(x, x + 1.5, [(x, 1.7), (x + 1.5, 1.7)], [(x, 1.75), (x + 0.5, 2.25), (x + 1.5, 1.85)], [(x, 0.1), (x + 0.5, 0.36), (x + 1.5, 0.2)], 2, n=12, mat='glass') for x in (4.4, 6.4, 8.4)))
-    return ready({'body': b, 'wings': join(*w), 'seats': seats, 'engine': pod(10.8, 0, 2.35, 0.52, 4.2), 'fin': fin(1.4, 3.5, (15.8, 17.6), (3.4, 1.9)), 'tail': join(both(wing(0, 2.2, (17.4, 18.1), (1.9, 1.2), (3.5, 3.7), 0.08)))})
+    """SM-1, 1961: 20.0 m long, 10.3 m span. Side shape traced from a published drawing and checked against four photographs."""
+    b = body(0, 19.9, [(0, 0.55), (1.5, 0.42), (3.5, 0.22), (6, 0.06), (13.8, 0.05), (16, 0.28), (18.5, 0.72), (19.9, 1.12)], [(0, 0.64), (1, 0.76), (3, 0.84), (8.7, 0.98), (19.6, 1.12), (19.9, 1.2)],
+             [(0, 0.05), (0.8, 0.22), (3, 0.38), (8, 0.46), (14.5, 0.45), (18, 0.22), (19.9, 0.05)], 2.6, 0.4, n=90)
+    deck = body(8.7, 19.4, [(8.7, 0.8), (19.4, 0.95)], [(8.7, 0.98), (9.6, 1.42), (12.8, 1.44), (15, 1.38), (19.4, 1.36)], [(8.7, 0.1), (9.5, 0.40), (13, 0.40), (15.2, 0.28), (19.4, 0.06)], 3.0, n=50)
+    main = [q for s in (1,) for q in both(wing(0.4, 5.1, (7.9, 7.9), (3.5, 3.5), (0.62, 0.48), 0.11))] + both(fin(0.03, 0.88, (8.2, 7.4), (3.0, 4.2), 5.13, 0.035))
+    rear = both(wing(0.2, 4.1, (16.8, 17.7), (3.1, 2.2), (0.95, 0.72), 0.09)) + both(fin(0.50, 1.12, (17.9, 17.4), (1.9, 2.6), 4.12, 0.035))
+    holes = join(*(box(x, x + 0.62, -0.27, 0.27, 1.30, 1.50, 'dark') for x in (9.75, 11.05, 12.15)))
+    seats = join(*(box(x + 0.42, x + 0.60, -0.16, 0.16, 1.3, 1.78) for x in (9.75, 11.05, 12.15)))
+    jet = join(Mesh().revolve([(0.0, 0.02), (0.0, 0.20), (0.35, 0.25), (0.55, 0.20), (0.75, 0.30), (1.5, 0.33), (2.0, 0.30), (2.25, 0.22), (2.55, 0.17), (2.55, 0.02)], 12.6, 0, 2.2, 28, sharp_rings=(1, 3, 4, 8)))
+    ribs = join(*(Mesh().revolve([(0, 0.30), (0, 0.37), (0.06, 0.37), (0.06, 0.30)], x, 0, 2.2, 28, 'dark', sharp_rings=(1, 2)) for x in (13.35, 13.8, 14.3)))
+    legs = join(*(both(strut((a, 0.24, 1.35), (c, 0.18, 1.95), 0.035)) for a, c in ((13.3, 13.7), (14.3, 13.8), (13.7, 14.2), (14.5, 14.35))))
+    return ready({'body': b, 'deck': deck, 'wing_main': join(*main), 'wing_rear': join(*rear), 'holes': holes, 'seats': seats, 'glass': screen(8.95, 9.6, 1.18, 1.62, 0.32), 'engine': jet, 'ribs': ribs, 'legs': legs,
+                  'fin_front': blade((10.4, 12.0, 1.35), (12.35, 12.85, 3.0), 0.09), 'fin': blade((14.9, 18.35, 1.25), (18.0, 18.95, 2.75), 0.06), 'rudder': blade((18.4, 19.35, 1.25), (19.0, 19.75, 2.75), 0.06),
+                  'ski': box(0.25, 1.15, -0.22, 0.22, 0.22, 0.28), 'spray': join(both(box(3.2, 6.0, 0.30, 0.52, 0.12, 0.17)))})
 
 
 def sm2():
-    """SM-2, 1962: one broad wing, a high tail, and a jet in the nose that blows under the wing."""
-    b = body(0, 19.8, [(0, 1.1), (3, 0.4), (8, 0.15), (10.8, 0.12), (10.9, 0.35), (15, 0.6), (19.8, 1.5)], [(0, 1.25), (2.4, 1.95), (4, 2.15), (10, 2.0), (16, 1.95), (19.8, 1.8)], [(0, 0.08), (2, 0.72), (6, 0.85), (13, 0.7), (19.8, 0.14)], 2.4, 0.5)
-    w = [*both(wing(0.5, 5.6, (7.0, 7.4), (5.0, 4.4), (1.05, 0.85), 0.11)), *both(fin(0.0, 1.35, (6.6, 7.2), (5.6, 4.8), 5.75, 0.05))]
-    seats = join(*(body(x, x + 1.6, [(x, 1.95), (x + 1.6, 1.9)], [(x, 2.0), (x + 0.5, 2.55), (x + 1.6, 2.05)], [(x, 0.1), (x + 0.5, 0.40), (x + 1.6, 0.2)], 2, n=12, mat='glass') for x in (4.6, 6.6)))
-    return ready({'body': b, 'wings': join(*w), 'seats': seats, 'intake': pod(1.7, 0, 1.95, 0.42, 2.4), 'engine': pod(12.6, 0, 2.35, 0.48, 3.6), 'fin': fin(1.7, 5.0, (13.4, 16.6), (5.4, 2.6)), 'tail': join(both(wing(0, 3.3, (16.4, 17.6), (2.7, 1.7), (5.0, 5.5), 0.08)))})
+    """SM-2, 1962: 20.0 m long, 11.5 m span. One broad wing, a high tail, and a jet in the nose that blows under the wing."""
+    b = body(0, 19.3, [(0, 0.62), (0.8, 0.42), (3, 0.10), (6.5, 0.04), (13.8, 0.04), (13.85, 0.16), (17, 0.34), (18.8, 0.60), (19.3, 0.95)], [(0, 1.0), (0.5, 1.1), (3, 1.16), (8, 1.22), (12, 1.22), (19.3, 1.24)],
+             [(0, 0.24), (0.5, 0.38), (2, 0.46), (12, 0.47), (16, 0.42), (19.3, 0.16)], 3.0, 0.35, n=90)
+    deck = body(7.4, 13.4, [(7.4, 1.05), (13.4, 1.1)], [(7.4, 1.2), (8.0, 1.5), (11.2, 1.52), (12.6, 1.42), (13.4, 1.3)], [(7.4, 0.15), (8.0, 0.40), (11.4, 0.40), (13.4, 0.25)], 3.2)
+    dorsal = body(12.3, 19.0, [(12.3, 1.1), (19.0, 1.1)], [(12.3, 1.86), (13.2, 1.84), (15.0, 1.66), (19.0, 1.5)], [(12.3, 0.34), (14, 0.36), (17, 0.26), (19.0, 0.14)], 2.8)
+    w = both(wing(0.42, 5.7, (8.2, 8.2), (3.5, 3.5), (0.72, 0.50), 0.11)) + both(fin(0.04, 1.02, (9.0, 8.1), (3.0, 4.5), 5.73, 0.035))
+    flaps = both(wing(0.5, 5.6, (11.74, 11.74), (0.62, 0.62), (0.70, 0.48), 0.10))
+    holes = join(*(box(x, x + 0.72, -0.27, 0.27, 1.38, 1.58, 'dark') for x in (8.2, 9.3, 10.45)))
+    seats = join(*(box(x + 0.50, x + 0.70, -0.16, 0.16, 1.4, 1.84) for x in (8.2, 9.3, 10.45)))
+    mouth = join(Mesh().revolve([(-0.03, 0.01), (-0.03, 0.20)], 0.0, 0, 0.82, 24, 'dark', caps=(True, True)), box(12.22, 12.32, -0.24, 0.24, 1.36, 1.76, 'dark'))
+    vents = join(*both(box(3.9, 4.6, 0.40, 0.50, 0.58, 0.84, 'dark')))
+    tail = both(wing(0.0, 5.0, (17.4, 18.75), (2.55, 1.2), (3.17, 3.3), 0.07))
+    return ready({'body': b, 'deck': deck, 'dorsal': dorsal, 'wings': join(*w), 'flaps': join(*flaps), 'front_wing': join(both(wing(0.4, 1.7, (3.85, 3.95), (0.75, 0.6), (0.95, 0.95), 0.10))), 'holes': holes, 'seats': seats, 'glass': screen(7.5, 8.1, 1.3, 1.72, 0.32),
+                  'mouth_dark': mouth, 'vents_dark': vents, 'fin': blade((13.6, 18.7, 1.5), (17.4, 18.75, 3.12), 0.055), 'rudder': blade((18.75, 19.2, 1.0), (18.8, 19.25, 3.12), 0.10), 'tail': join(*tail), 'mast': strut((6.1, 0, 1.2), (6.0, 0, 1.85), 0.04)})
 
 
-OLO = [(0, 3.0), (2, 1.8), (6, 0.8), (14, 0.15), (29, 0.1), (29.1, 0.55), (40, 1.6), (52, 4.0), (58.1, 5.3)]
-OHI = [(0, 3.2), (2, 4.7), (6, 6.1), (12, 6.8), (38, 6.7), (52, 6.3), (58.1, 5.9)]
-OWD = [(0, 0.1), (2, 1.45), (6, 2.0), (12, 2.15), (38, 2.05), (52, 1.05), (58.1, 0.25)]
+def sm5():
+    """SM-5, 1963: 18.0 m long, 9.5 m span, the KM's layout at about a fifth of its length. Traced from the one good photograph."""
+    b = body(0, 17.0, [(0, 0.95), (1, 0.62), (3, 0.30), (6, 0.10), (9.5, 0.06), (9.55, 0.20), (14.5, 0.38), (17.0, 0.95)], [(0, 1.05), (1, 1.18), (3, 1.42), (6, 1.52), (12, 1.58), (15, 1.5), (17.0, 1.1)],
+             [(0, 0.04), (1, 0.34), (3, 0.62), (6, 0.72), (11, 0.68), (14, 0.48), (17.0, 0.06)], 2.6, 0.45, n=90)
+    cab = body(1.5, 3.6, [(1.5, 1.1), (3.6, 1.35)], [(1.5, 1.22), (2.2, 1.68), (2.9, 1.72), (3.6, 1.48)], [(1.5, 0.12), (2.3, 0.36), (3.6, 0.22)], 2.4)
+    dorsal = body(7.9, 12.4, [(7.9, 1.4), (12.4, 1.45)], [(7.9, 2.12), (8.6, 2.10), (12.4, 1.6)], [(7.9, 0.42), (10, 0.36), (12.4, 0.12)], 2.8)
+    shield = join(box(6.1, 7.75, -0.55, 0.55, 1.45, 2.02))
+    w = both(wing(0.6, 4.7, (6.1, 6.1), (3.3, 3.3), (0.95, 0.62), 0.11)) + both(fin(0.18, 1.08, (7.0, 5.7), (2.0, 4.1), 4.73, 0.035))
+    pipes = join(*both(pod(11.0, 0.62, 1.12, 0.24, 2.7, nose=0.35, tail=0.7)))
+    vents = join(*both(pod(4.1, 0.62, 1.22, 0.20, 1.3, nose=0.4, tail=0.85)))
+    return ready({'body': b, 'cab': cab, 'dorsal': dorsal, 'shield': shield, 'wings': join(*w), 'pipes': pipes, 'nozzles': vents, 'glass': screen(1.78, 2.12, 1.38, 1.66, 0.26), 'mouth_dark': box(7.84, 7.92, -0.32, 0.32, 1.56, 2.02, 'dark'),
+                  'fin': blade((11.4, 15.0, 1.5), (15.4, 17.0, 3.18), 0.055), 'rudder': blade((15.05, 15.9, 0.55), (17.05, 17.6, 3.18), 0.07), 'tail': join(both(wing(0.0, 2.9, (15.3, 16.5), (2.3, 1.5), (3.22, 3.36), 0.07))),
+                  'line_dark': join(*both(box(3.2, 14.6, 0.55, 0.70, 0.80, 0.86, 'dark')))})
+
+
+OLO = [(0, 3.6), (1.2, 3.45), (2.2, 2.6), (4, 1.6), (6.5, 0.7), (10, 0.12), (30, 0.02), (33, 0.05), (33.1, 0.45), (40, 1.7), (45.5, 3.4), (46.2, 4.0)]
+OHI = [(0, 4.1), (0.6, 4.55), (1.6, 4.6), (3, 4.85), (5, 5.25), (7, 5.6), (12, 5.75), (30, 5.75), (45, 5.55), (46.2, 5.3)]
+OWD = [(0, 0.08), (0.5, 0.50), (1.5, 0.75), (3, 1.55), (5, 2.15), (8, 2.35), (12, 1.95), (30, 1.88), (40, 1.55), (45, 0.65), (46.2, 0.12)]
 
 
 def orlyonok():
-    """A-90 Orlyonok: 58.1 m long, 31.5 m span. The nose and the tail are separate parts, because both come away in the story."""
-    part = lambda a, b, n: body(a, b, OLO, OHI, OWD, 2.7, 0.45, n=n)
-    cab = body(8.2, 13.5, [(8.2, 6.2), (13.5, 6.6)], [(8.2, 6.3), (9.6, 7.5), (11, 7.7), (13.5, 6.85)], [(8.2, 0.6), (10, 1.15), (13.5, 0.6)], 2.4, mat='glass')
-    w = [*both(wing(1.8, 15.0, (16.5, 22.0), (17.0, 11.0), (2.7, 2.5), 0.10)), *both(body_at(15.35, 20.0, 35.0, 0.4, 3.0, 0.42))]
-    tail = [part(40, 58.1, 30), fin(5.9, 14.6, (41.5, 50.6), (15.0, 7.2), 0, 0.10), *both(wing(0, 13.8, (49.6, 54.6), (8.0, 3.6), (14.7, 16.2), 0.08))]
-    return ready({'nose': part(0, 8, 24), 'body': part(8, 40, 50), 'cab': cab, 'wings': join(*w), 'intakes': join(both(pod(5.0, 1.55, 5.0, 0.62, 3.6))),
-                  'tail': join(*tail), 'engine': pod(47.6, 0, 15.2, 0.85, 8.4, nose=0.45, tail=0.4), 'props': join(prop(47.5, 0, 15.2, 3.0), prop(47.0, 0, 15.2, 3.0, turn=0.6))})
+    """A-90 Orlyonok: 58.1 m long, 31.5 m span. Traced from a published drawing and photographs of the craft kept in Moscow.
+    The nose and the tail are separate parts, because both come away in the story. The nose hinges 11.5 m aft."""
+    H = 11.5
+    part = lambda a, b, n: body(a, b, OLO, OHI, OWD, 2.7, 0.55, n=n, k=48)
+    cheeks = [q for q in both(moved(body(2.6, 10.4, [(2.6, 3.9), (5, 2.6), (8, 2.2), (10.4, 2.6)], [(2.6, 4.5), (4.4, 5.2), (8, 5.0), (10.4, 4.0)], [(2.6, 0.15), (4.5, 0.75), (8.5, 0.95), (10.4, 0.62)], 2.2, n=30), 1.75))]     # the two jets sit inside the bow
+    pipes = join(*both(Mesh().revolve([(-0.5, 0.60), (0.35, 0.56), (0.40, 0.50), (0.0, 0.46), (0.0, 0.02)], 10.2, 2.35, 3.0, 28, 'dark', sharp_rings=(1, 2))))
+    brow = join(*both(moved(body(2.0, 4.3, [(2.0, 4.42), (4.3, 4.95)], [(2.0, 4.55), (3.0, 5.02), (4.3, 5.18)], [(2.0, 0.12), (3.0, 0.62), (4.3, 0.55)], 2.2, n=16, mat='glass'), 0.85)))
+    cab = body(5.0, 10.6, [(5.0, 4.9), (10.6, 5.4)], [(5.0, 5.15), (6.4, 6.05), (7.6, 6.35), (9.0, 6.35), (10.6, 5.85)], [(5.0, 0.7), (6.5, 1.35), (8.5, 1.35), (10.6, 0.9)], 2.6)
+    panes = join(*(both(box(x, x + 0.52, 1.18, 1.36, 5.72, 6.05, 'glass')) for x in (6.5, 7.15, 7.8)), *(box(5.72, 6.12, y, y + 0.55, 5.62, 5.92, 'glass') for y in (-1.2, -0.6, 0.05, 0.65)))
+    turret = join(Mesh().revolve([(5.6, 0.85), (6.65, 0.75), (7.0, 0.45), (7.05, 0.02)], 9.9, 0, 0, 24, axis='z'), *both(strut((9.4, 0.16, 6.75), (7.9, 0.16, 6.8), 0.05)))
+    radar = join(Mesh().revolve([(5.6, 0.32), (7.0, 0.28)], 14.0, 0, 0, 16, axis='z'), Mesh().revolve([(6.95, 0.02), (6.98, 0.85), (7.2, 1.05), (7.45, 0.85), (7.5, 0.02)], 14.0, 0, 0, 32, axis='z'))
+    root = both(wing(1.5, 3.6, (16.2, 19.6), (14.6, 10.4), (1.75, 1.72), 0.12))
+    w = root + both(wing(3.6, 15.2, (19.6, 22.0), (8.5, 6.4), (1.72, 1.35), 0.12))
+    flaps = join(*both(wing(3.8, 14.9, (28.15, 28.45), (1.75, 1.45), (1.62, 1.32), 0.10)))
+    floats = join(*both(body_at(15.5, 19.0, 30.5, 0.15, 1.75, 0.36)))
+    back = join(*(box(x, x + 3.6, -0.55, 0.55, 5.6, 6.0) for x in (20, 24, 28, 32)))
+    ports = join(*(both(moved(Mesh().revolve([(-0.05, 0.02), (-0.05, 0.19), (0.05, 0.19), (0.05, 0.02)], 0, 0, 0, 16, 'glass'), 0, spin=True, at=(x, 1.90, 3.75))) for x in (13.5, 17, 21, 25, 29, 33)))
+    door = join(*both(box(22.6, 23.7, 1.80, 1.93, 2.5, 4.2)))
+    ski = join(*both(box(20.5, 24.5, 0.6, 1.3, -0.35, 0.05)))
+    fin_ = join(blade((35.0, 45.0, 5.5), (41.5, 49.6, 10.2), 0.09), blade((41.5, 49.6, 10.2), (45.0, 52.0, 12.0), 0.11))
+    rudder = blade((45.1, 46.6, 4.9), (52.05, 53.4, 12.0), 0.10)
+    stab = join(*both(wing(0.2, 12.8, (44.4, 55.6), (6.4, 2.3), (12.1, 12.9), 0.08)))
+    elev = join(*both(wing(1.2, 12.6, (51.4, 57.7), (1.7, 0.75), (12.14, 12.88), 0.06)))
+    engine = body(38.9, 49.5, [(38.9, 12.2), (41, 11.9), (46, 12.0), (49.5, 12.7)], [(38.9, 13.6), (41, 13.9), (45, 13.8), (49.5, 13.1)], [(38.9, 0.62), (41, 0.92), (45, 0.85), (49.5, 0.2)], 2.2)
+    spinner = Mesh().revolve([(0, 0.02), (0.25, 0.28), (0.8, 0.48), (2.2, 0.60), (2.2, 0.02)], 36.8, 0, 12.9, 28, 'red')
+    props = join(paddle(37.7, 0, 12.9, 3.0, 4, 0.0), paddle(38.5, 0, 12.9, 3.0, 4, pi / 4))
+    return ready({'nose': part(0, H, 50), 'nose_cheeks': join(*cheeks), 'nose_pipes_dark': pipes, 'nose_brow_dark': brow, 'nose_cab': cab, 'nose_panes_glass': panes, 'nose_turret': turret,
+                  'body': part(H, 34, 40), 'hold_dark': box(H - 0.06, H, -1.35, 1.35, 1.0, 4.5, 'dark'), 'tear_dark': box(34.0, 34.05, -1.6, 1.6, 0.9, 5.2, 'dark'), 'radar': radar, 'wings': join(*w), 'flaps': flaps, 'floats': floats, 'back': back, 'ports_glass': ports, 'door': door, 'ski': ski,
+                  'tail': part(34, 46.2, 24), 'tail_fin': fin_, 'tail_rudder': rudder, 'tail_stab': stab, 'tail_elevators': elev, 'engine': engine, 'engine_spinner': spinner, 'props': props})
+
+
+LLO = [(0, 4.5), (1.5, 3.9), (3, 2.6), (6, 1.2), (10, 0.35), (16, 0.05), (46, 0.0), (46.1, 0.4), (56, 2.4), (62, 4.6), (64.8, 6.2)]
+LHI = [(0, 5.2), (0.8, 5.75), (2, 5.8), (4, 6.5), (7, 7.2), (18, 7.35), (52, 7.35), (60, 7.7), (64.8, 7.6)]
+LWD = [(0, 0.08), (0.6, 0.6), (2, 0.9), (4, 1.7), (8, 2.35), (20, 2.5), (48, 2.4), (58, 1.5), (64.8, 0.35)]
+
+
+def lun():
+    """Lun: 73.8 m long, 44 m span, 19.2 m high. Traced from a published three-view drawing and photographs taken at Kaspiysk and Derbent."""
+    hull = body(0, 64.8, LLO, LHI, LWD, 2.8, 0.55, n=130, k=48)
+    cab = body(4.6, 10.0, [(4.6, 5.8), (10, 7.0)], [(4.6, 6.4), (6.0, 7.5), (7.5, 7.75), (10, 7.4)], [(4.6, 0.7), (6, 1.5), (10, 1.3)], 2.6)
+    panes = join(*(both(box(x, x + 0.6, 1.36, 1.54, 6.85, 7.25, 'glass')) for x in (6.2, 6.95, 7.7)), *(box(5.35, 5.72, y, y + 0.6, 6.75, 7.1, 'glass') for y in (-1.35, -0.67, 0.07, 0.75)))
+    ey = (3.65, 5.55, 7.45, 9.35)
+    pylon = join(*both(wing(1.8, 9.6, (10.4, 10.4), (5.4, 5.4), (6.0, 6.0), 0.18)))
+    engines = join(*(both(Mesh().revolve([(0.35, 0.60), (0.0, 0.66), (0.05, 0.74), (0.6, 0.90), (3.2, 0.95), (5.4, 0.86), (6.7, 0.66), (6.7, 0.52)], 9.6, y, 6.25, 32, sharp_rings=(6,))) for y in ey))
+    mouths = join(*(both(Mesh().revolve([(0.34, 0.01), (0.34, 0.61)], 9.6, y, 6.25, 28, 'dark', caps=(True, True))) for y in ey))
+    pipes = join(*(both(Mesh().revolve([(0.0, 0.62), (0.9, 0.52), (0.9, 0.44), (0.2, 0.40), (0.2, 0.02)], 16.3, y, 6.2, 28, 'dark', sharp_rings=(1, 2))) for y in ey))
+
+    def tube(x, y):                                                    # one launch tube: a box with rounded corners that slopes up towards the bow
+        rings, long, rise = [], 11.2, 2.75
+        for u in spread(0, 1, 8):
+            ring = []
+            for i in range(24):
+                c, s = cos(2 * pi * i / 24), sin(2 * pi * i / 24)
+                ring.append((x + long * u, y + 0.78 * abs(c) ** 0.6 * (1 if c >= 0 else -1), 8.1 + rise * (1 - u) + 0.98 * abs(s) ** 0.6 * (1 if s >= 0 else -1)))
+            rings.append(ring)
+        return Mesh().loft(rings, 'paint', sharp_rings=(0, 7))
+    tubes = [join(*both(tube(x, 0.86))) for x in (15.2, 26.8, 38.6)]
+    lids = join(*(both(box(x - 0.10, x + 0.02, 0.20, 1.52, 10.0, 11.75, 'dark')) for x in (15.2, 26.8, 38.6)))
+    cradles = join(*(body(x + 1.2, x + 10.5, [(x + 1.2, 7.2), (x + 10.5, 7.2)], [(x + 1.2, 9.3), (x + 4, 8.9), (x + 10.5, 7.6)], [(x + 1.2, 0.7), (x + 4, 1.3), (x + 10.5, 1.2)], 2.6, n=16) for x in (15.2, 26.8, 38.6)))
+    w = both(wing(2.0, 21.6, (26.6, 26.9), (15.4, 11.6), (3.3, 2.2), 0.12))
+    flaps = join(*both(wing(2.4, 21.2, (39.6, 36.3), (2.4, 2.2), (3.15, 2.1), 0.08)))
+    floats = join(*both(body_at(21.8, 25.0, 40.2, 0.1, 3.0, 0.42)))
+    fin_ = join(blade((51.0, 64.0, 7.2), (59.4, 69.0, 16.4), 0.075), body(52.6, 58, [(52.6, 11.2), (58, 11.0)], [(52.6, 12.3), (54, 13.4), (58, 13.2)], [(52.6, 0.25), (54.2, 0.75), (58, 0.4)], 2.2, n=16),
+                body(54.4, 61, [(54.4, 14.0), (61, 14.4)], [(54.4, 15.4), (56, 17.2), (61, 17.2)], [(54.4, 0.35), (56.5, 1.05), (61, 0.5)], 2.2, n=16))
+    top = body(58.6, 66, [(58.6, 16.2), (66, 16.4)], [(58.6, 17.6), (60.4, 19.2), (63.5, 19.1), (66, 17.4)], [(58.6, 0.4), (61, 1.15), (66, 0.35)], 2.2, n=20)
+    rudder = blade((64.1, 65.6, 7.6), (69.1, 70.9, 16.4), 0.09)
+    stab = join(*both(wing(0.2, 17.6, (59.6, 70.4), (7.6, 3.4), (16.5, 18.2), 0.08)))
+    elev = join(*both(wing(1.6, 17.4, (67.4, 73.0), (2.0, 0.9), (16.62, 18.15), 0.06)))
+    gun = body(57.6, 65.6, [(57.6, 6.8), (65.6, 6.6)], [(57.6, 7.8), (60, 8.6), (64, 8.4), (65.6, 7.6)], [(57.6, 0.4), (60, 1.0), (65.6, 0.6)], 2.4, n=20)
+    ports = join(*(both(moved(Mesh().revolve([(-0.05, 0.02), (-0.05, 0.2), (0.05, 0.2), (0.05, 0.02)], 0, 0, 0, 16, 'glass'), 0, spin=True, at=(x, 2.44, 4.75))) for x in (17.5, 19.8, 22.0, 24.5, 30.4, 33, 40.6, 58)))
+    return ready({'hull': hull, 'cab': cab, 'panes_glass': panes, 'pylon': pylon, 'engines': engines, 'mouths_dark': mouths, 'pipes_dark': pipes, 'tubes_a': tubes[0], 'tubes_b': tubes[1], 'tubes_c': tubes[2], 'lids': lids, 'cradles': cradles,
+                  'wings': join(*w), 'flaps': flaps, 'floats': floats, 'fin': fin_, 'fin_top': top, 'rudder': rudder, 'stab': stab, 'elevators': elev, 'gun': gun, 'ports_glass': ports})
+
+
+def moved(m, y, spin=False, at=None):
+    """Slide a mesh out to one side, or stand a small disc against the hull side at a place."""
+    if spin:
+        m.v = [(at[0] + b, at[1] + a, at[2] + c) for a, b, c in m.v]
+    else:
+        m.v = [(a, b + y, c) for a, b, c in m.v]
+    return m
 
 
 def body_at(y, x0, x1, z0, z1, w):
     """A float: a narrow hull at the wingtip."""
-    m = body(x0, x1, [(x0, lerp(z0, z1, 0.7)), (x0 + 3, z0 + 0.1), (x1, z0 + 0.3)], [(x0, lerp(z0, z1, 0.8)), (x0 + 4, z1), (x1, z1 * 0.9)], [(x0, 0.05), (x0 + 3, w), (x1, w * 0.6)], 2.6, 0.4, n=30, k=24)
-    m.v = [(a, b + y, c) for a, b, c in m.v]
+    a = min(1.0, (x1 - x0) / 11)
+    m = body(x0, x1, [(x0, lerp(z0, z1, 0.7)), (x0 + 3 * a, z0 + 0.1 * a), (x1, z0 + 0.3 * a)], [(x0, lerp(z0, z1, 0.8)), (x0 + 4 * a, z1), (x1, lerp(z0, z1, 0.9))], [(x0, 0.05 * a), (x0 + 3 * a, w), (x1, w * 0.6)], 2.6, 0.4, n=30, k=24)
+    return moved(m, y)
+
+
+def paddle(x, y, z, r, blades, turn):
+    """A broad propeller with round tips and a twist, like the ones on Soviet turboprops."""
+    m = Mesh()
+    for k in range(blades):
+        a, rings = turn + 2 * pi * k / blades, []
+        for q in spread(0.14, 1.0, 9):
+            w = r * 0.085 * min(1, (q / 0.3) ** 0.7) * (1 if q < 0.8 else max(0.12, sqrt(max(0, 1 - ((q - 0.8) / 0.205) ** 2))))
+            tw = lerp(1.15, 0.42, q)
+            rings.append([(x + d * sin(tw) + e * cos(tw), y + r * q * cos(a) - (d * cos(tw) - e * sin(tw)) * sin(a), z + r * q * sin(a) + (d * cos(tw) - e * sin(tw)) * cos(a)) for d, e in ((-w, 0), (-w * 0.3, 0.04), (w * 0.5, 0.035), (w, 0), (w * 0.4, -0.03), (-w * 0.4, -0.03))])
+        m.loft(rings, 'dark', sharp=(0, 3))
     return m
 
 
 def viceroy():
-    """REGENT Viceroy: about 17 m long, 20 m span, twelve propellers."""
-    b = body(0, 16.8, [(0, 1.7), (2, 0.8), (6, 0.45), (10, 0.7), (16.8, 2.3)], [(0, 1.9), (2.2, 3.0), (4, 3.35), (9, 3.3), (16.8, 2.7)], [(0, 0.1), (2, 0.95), (6, 1.15), (10, 0.9), (16.8, 0.15)], 2.5, 0.5)
-    ys = spread(1.9, 9.0, 6)
-    w = both(wing(0.3, 9.9, (5.2, 6.6), (2.7, 1.5), (3.3, 3.8), 0.13))
-    eng = join(*(both(pod(lerp(4.6, 6.0, (y - 0.3) / 9.6), y, lerp(3.25, 3.7, y / 10), 0.2, 1.5)) for y in ys))
-    props = join(*(both(prop(lerp(4.55, 5.95, (y - 0.3) / 9.6), y, lerp(3.25, 3.7, y / 10), 0.66, 5, y)) for y in ys))
-    return ready({'body': b, 'wings': join(*w), 'pods': eng, 'props': props, 'fin': fin(2.5, 5.9, (12.8, 15.0), (3.4, 1.7)), 'tail': join(both(wing(0, 3.0, (14.7, 15.5), (1.7, 1.0), (5.9, 6.1), 0.09)))})
+    """REGENT Viceroy: 17.5 m long, 19.8 m span. High wing with twelve propellers, drooping tips with floats, a boxed tail, and two hydrofoils. Shape read from the maker's flight photographs."""
+    b = body(0, 12.6, [(0, 1.75), (0.8, 1.2), (2.5, 0.72), (6, 0.55), (9, 0.75), (12.6, 1.5)], [(0, 1.95), (1.2, 2.35), (2.4, 3.1), (3.8, 3.55), (9.5, 3.6), (12.6, 3.5)], [(0, 0.12), (1, 0.62), (2.6, 1.0), (5, 1.12), (9.5, 0.95), (12.6, 0.22)], 3.0, 0.45, n=70)
+    wide = lambda y: (y - 0.0) / 8.6
+    inner = both(wing(0.2, 8.6, (4.6, 5.5), (2.0, 1.45), (3.62, 3.72), 0.14))
+    droop = both(wing(8.6, 9.7, (5.5, 5.95), (1.45, 1.35), (3.72, 2.9), 0.13)) + both(fin(1.0, 2.95, (6.15, 5.95), (1.15, 1.35), 9.78, 0.12, y1=9.72))
+    floats = join(*both(body_at(9.8, 5.2, 8.2, 0.55, 1.05, 0.26)))
+    ys = spread(1.7, 8.3, 6)
+    eng = join(*(both(pod(lerp(4.0, 4.95, wide(y)), y, lerp(3.55, 3.64, wide(y)), 0.17, 1.5, nose=0.5, tail=0.35)) for y in ys))
+    props = join(*(both(prop(lerp(4.08, 5.03, wide(y)), y, lerp(3.55, 3.64, wide(y)), 0.60, 5, y)) for y in ys))
+    fin_ = blade((10.2, 12.6, 3.4), (14.0, 15.8, 4.15), 0.12)
+    deck = [q for z in (3.75, 4.6) for q in both(wing(0.0, 2.7, (14.2, 14.5), (1.6, 1.4), (z, z + 0.05), 0.11))]
+    ends = both(fin(3.75, 4.65, (14.5, 14.5), (1.45, 1.45), 2.72, 0.08))
+    foils = join(fin(0.0, 1.0, (4.0, 3.9), (0.5, 0.6), 0, 0.16, 'dark'), *both(wing(0, 1.2, (4.0, 4.25), (0.5, 0.25), (0.0, 0.05), 0.12, mat='dark')), fin(0.1, 2.6, (11.7, 11.6), (0.42, 0.5), 0, 0.18, 'dark'), *both(wing(0, 0.8, (11.7, 11.85), (0.4, 0.2), (0.1, 0.12), 0.12, mat='dark')))
+    panes = join(*(both(box(x, x + 0.52, 1.0, 1.17, 2.55, 3.2, 'glass')) for x in (5.4, 6.35, 7.3, 8.25, 9.2)))
+    nose = body(1.75, 4.2, [(1.75, 2.45), (4.2, 2.45)], [(1.75, 2.72), (2.7, 3.34), (3.6, 3.6), (4.2, 3.62)], [(1.75, 0.55), (2.7, 1.04), (3.6, 1.13), (4.2, 1.13)], 2.9, n=16, mat='glass')
+    strake = join(blade((10.6, 12.6, 2.6), (14.1, 15.4, 3.8), 0.1))
+    out = ready({'body': b, 'wings': join(*inner, *droop), 'floats': floats, 'pods': eng, 'props': props, 'fin': fin_, 'boom': strake, 'tail': join(*deck, *ends), 'foils': foils, 'panes_glass': panes, 'nose_glass': nose})
+    for m in out.values():                                             # stretched to the published length
+        m.v = [(x * 1.1, y, z) for x, y, z in m.v]
+    return out
 
 
-def delta(long, span, back, name):
-    """Lippisch's idea: a wing with a straight front edge that tapers backwards and droops to small floats."""
-    s = long / 8.0
-    b = body(0, long, [(0, 0.9 * s), (1.5 * s, 0.35 * s), (4 * s, 0.3 * s), (long, 1.2 * s)], [(0, 1.0 * s), (1.6 * s, 1.7 * s), (3 * s, 1.75 * s), (long, 1.4 * s)], [(0, 0.05), (1.5 * s, 0.5 * s), (4 * s, 0.45 * s), (long, 0.08)], 2.3, 0.4)
-    w = both(wing(0.3 * s, span / 2, (2.2 * s, 2.5 * s), (back * s, 0.9 * s), (1.25 * s, 0.35 * s), 0.10))
-    f = both(body_at(span / 2, 1.9 * s, 4.4 * s, 0.05 * s, 0.6 * s, 0.17 * s))
-    return ready({'body': b, 'wings': join(*w, *f), 'fin': fin(1.2 * s, 2.7 * s, (6.2 * s, 7.0 * s), (1.6 * s, 0.9 * s)), 'tail': join(both(wing(0, 1.5 * s, (6.9 * s, 7.1 * s), (1.0 * s, 0.7 * s), (2.7 * s, 2.8 * s), 0.08))),
-                  'engine': pod(2.9 * s, 0, 2.1 * s, 0.26 * s, 1.5 * s), 'prop': prop(4.5 * s if name == 'airfish' else 2.85 * s, 0, 2.1 * s, 0.75 * s, 3)})
+def x112():
+    """Collins X-112, 1963: 7.62 m long, 4.27 m span. Outline from a traced side photograph."""
+    b = body(0, 7.0, [(0, 0.95), (0.3, 0.62), (1.6, 0.35), (5.6, 0.28), (7.0, 0.98)], [(0, 1.05), (0.4, 1.28), (1.7, 1.28), (5.6, 1.24), (7.0, 1.2)], [(0, 0.10), (0.5, 0.36), (2, 0.40), (5, 0.24), (7.0, 0.05)], 2.5, 0.2)
+    w = both(wing(0.3, 2.0, (1.15, 1.35), (4.8, 1.0), (0.78, 0.18), 0.09)) + both(body_at(2.02, 0.9, 3.0, 0.02, 0.36, 0.12))
+    return ready({'body': b, 'wings': join(*w), 'fin': blade((5.4, 7.1, 1.2), (6.3, 7.6, 2.4), 0.10), 'tail': join(both(wing(0.0, 1.35, (6.25, 6.7), (1.2, 0.8), (2.42, 2.55), 0.09))), 'hole_dark': box(1.35, 1.95, -0.25, 0.25, 1.2, 1.34, 'dark'), 'glass': screen(1.0, 1.25, 1.22, 1.5, 0.24), 'prop': prop(-0.06, 0, 1.0, 0.62, 2, 1.1)})
+
+
+def tug():
+    """A river pusher tug of the 1950s, 28 m long, drawn as a type and not as one known vessel. Waterline at z = 0."""
+    hull = body(0, 28, [(0, 1.4), (1.5, -0.6), (5, -1.5), (24, -1.4), (28, -0.2)], [(0, 3.1), (5, 2.35), (12, 1.75), (24, 1.75), (28, 2.0)], [(0, 0.10), (1.5, 1.5), (5, 2.75), (11, 3.3), (23, 3.2), (28, 2.2)], 4.0, 0.35, n=60)
+    low = join(box(7.2, 19.5, -2.2, 2.2, 1.6, 4.0), box(8.4, 13.2, -1.7, 1.7, 4.0, 4.2))
+    bridge = join(box(8.0, 12.2, -1.6, 1.6, 4.1, 6.5), box(7.6, 12.6, -1.95, 1.95, 6.5, 6.7))
+    stack = Mesh().revolve([(4.0, 0.95), (7.6, 0.85), (7.6, 0.6), (7.4, 0.02)], 15.4, 0, 0, 28, axis='z', sharp_rings=(1, 2))
+    band = Mesh().revolve([(6.3, 0.80), (6.3, 0.96), (6.9, 0.94), (6.9, 0.78)], 15.4, 0, 0, 28, 'red', axis='z', sharp_rings=(1, 2))
+    panes = join(*(both(box(x, x + 0.8, 1.5, 1.66, 5.2, 6.1, 'glass')) for x in (8.3, 9.5, 10.7)), *(box(7.94, 8.06, y, y + 0.8, 5.2, 6.1, 'glass') for y in (-1.35, -0.4, 0.55)))
+    lamps = join(*(both(box(x, x + 0.7, 2.1, 2.26, 2.6, 3.3, 'glass')) for x in (9.0, 11.2, 13.4, 15.6, 17.6)))
+    mast = join(strut((12.9, 0, 4.0), (13.3, 0, 11.2), 0.10), strut((13.15, -1.2, 9.2), (13.15, 1.2, 9.2), 0.06), strut((21.5, -0.8, 1.7), (21.5, -0.8, 3.0), 0.16), strut((21.5, 0.8, 1.7), (21.5, 0.8, 3.0), 0.16), strut((21.5, -1.4, 2.7), (21.5, 1.4, 2.7), 0.14))
+    tyres = join(*(both(moved(Mesh().revolve([(-0.16, 0.28), (-0.16, 0.55), (0.16, 0.55), (0.16, 0.28)], 0, 0, 0, 18, 'dark'), 0, spin=True, at=(x, 3.34, 1.0))) for x in (9, 12.5, 16, 19.5)))
+    boat = body(17.2, 21.0, [(17.2, 4.3), (19, 4.0), (21, 4.3)], [(17.2, 4.7), (21, 4.65)], [(17.2, 0.1), (18.4, 0.7), (21, 0.4)], 3, 0.4, n=16)
+    return ready({'hull': hull, 'low': low, 'bridge': bridge, 'stack': stack, 'band_dark': band, 'panes_glass': panes, 'lamps_glass': lamps, 'mast': mast, 'tyres_dark': tyres, 'boat': boat})
 
 
 def ship():
@@ -241,15 +413,83 @@ BARGE = [(322, 160), (372, 180), (288, 330), (242, 318)]
 WALL = [(740, 176), (752, 200), (738, 250), (762, 296), (806, 322)], [(806, 378), (770, 402), (764, 432), (668, 600), (590, 578), (560, 560)]
 
 
+def lies(px, py):
+    """Place in the 1600 x 900 view of the real photograph (shot 1.2) to metres."""
+    return (px - 999) / 10.2, -(py - 500) / 10.2
+
+
+# Floating decks and buildings around the craft, read off the photograph in that view. (corners, height, kind)
+DECKS = [([(985, 236), (1298, 236), (1298, 302), (985, 302)], 1.5, 'steel'), ([(975, 302), (1000, 302), (1000, 424), (975, 424)], 1.4, 'steel'),                                      # beyond the port wing
+         ([(1214, 324), (1362, 330), (1360, 436), (1214, 436)], 1.4, 'planks'), ([(1362, 366), (1440, 372), (1440, 442), (1362, 440)], 1.3, 'steel'),                                    # between the engines and the shore
+         ([(1482, 332), (1640, 332), (1640, 470), (1520, 470), (1482, 440)], 1.7, 'planks'), ([(1486, 470), (1640, 470), (1640, 628), (1560, 628), (1486, 580)], 1.7, 'planks'),        # round the nose
+         ([(1200, 538), (1412, 540), (1412, 606), (1560, 612), (1560, 632), (1270, 630), (1200, 624)], 1.4, 'planks'),                                                                  # under the starboard engines
+         ([(626, 600), (920, 592), (922, 704), (612, 718)], 1.9, 'planks'), ([(955, 700), (1262, 704), (1262, 764), (955, 768)], 1.5, 'steel'), ([(602, 722), (664, 722), (664, 800), (602, 800)], 1.7, 'pale'),
+         ([(742, 40), (764, 40), (764, 330), (742, 330)], 1.6, 'pale'), ([(800, 60), (842, 60), (842, 318), (800, 318)], 1.6, 'planks'), ([(734, 326), (832, 326), (832, 386), (770, 388), (734, 352)], 1.8, 'steel'),
+         ([(1452, 300), (1600, 128), (1660, 128), (1660, 200), (1484, 322)], 1.5, 'pale'), ([(1096, 768), (1120, 768), (1124, 900), (1100, 900)], 1.6, 'pale')]
+# things standing on the decks: (x, y, length, width, height, turn) in the same view, sizes in metres
+ON_DECK = [(1150, 285, 10, 3, 3.2, 0), (1030, 262, 4, 3, 2.6, 0), (1250, 262, 5, 3, 2.2, 0), (1290, 352, 5, 3.4, 2.6, 0), (1240, 410, 3, 2, 1.8, 0), (1404, 404, 4, 3, 2.4, 10), (1560, 360, 7, 3.6, 3.0, 0), (1610, 430, 5, 4, 3.4, 0), (1530, 545, 6, 3, 2.4, 20),
+           (1605, 590, 4, 4, 2.8, 0), (1300, 580, 6, 2.2, 1.5, 0), (1370, 566, 3, 2, 2.0, 0), (1240, 570, 2, 2, 1.8, 0), (690, 650, 6, 4, 3.0, 4), (820, 638, 7, 2.6, 2.0, 8), (770, 690, 5, 2, 1.6, -4), (880, 676, 5, 4.4, 3.4, 0), (650, 690, 3, 3, 2.2, 0),
+           (1000, 734, 4, 3, 2.6, 0), (1170, 722, 5, 2.4, 2.0, 0), (1235, 738, 3, 4, 3.0, 0), (1080, 730, 3, 2, 1.6, 0), (633, 744, 3.4, 3, 3.2, 0), (820, 90, 3, 3, 3, 0), (752, 110, 2, 1.6, 2, 0), (780, 356, 5, 3, 2.6, 0), (1520, 262, 2.4, 2.4, 2.8, 40), (1575, 180, 2.4, 2.4, 2.8, 40)]
+HALLS = [([(414, 2), (690, 2), (690, 104), (414, 104)], 9.0), ([(104, 716), (184, 716), (184, 806), (104, 806)], 5.0), ([(232, 540), (300, 540), (300, 660), (232, 660)], 5.5), ([(420, 158), (545, 172), (540, 212), (416, 198)], 5.0),
+         ([(116, 240), (134, 240), (150, 420), (130, 420)], 3.0), ([(122, 500), (140, 500), (146, 660), (128, 660)], 3.0), ([(330, 560), (386, 560), (386, 740), (330, 740)], 4.6), ([(870, 850), (1050, 838), (1056, 900), (876, 912)], 6.5), ([(1180, 836), (1300, 846), (1290, 900), (1176, 890)], 5.0)]
+FENCES = [[(330, 6), (92, 70), (92, 706), (190, 706), (190, 818), (96, 830), (90, 1000)], [(700, 0), (730, 90), (700, 130)], [(1500, 790), (1640, 830)]]
+ROADS = [([(214, 1100), (212, 480), (236, 250), (330, 150), (412, 126), (700, 122), (735, 60), (742, -400)], 2.6), ([(40, -300), (40, 1200)], 2.4), ([(860, 132), (1080, 100), (1230, 70), (1560, -20), (2300, -260)], 5.0), ([(1110, 900), (1112, 1500)], 2.2), ([(214, 860), (700, 930), (1110, 910), (1700, 960), (2600, 940)], 2.4),
+         ([(742, -400), (900, -1200)], 3.0), ([(40, 400), (-700, 380), (-2600, 520)], 3.0), ([(1112, 1500), (600, 2300)], 2.6), ([(-700, 380), (-760, -1500)], 2.4), ([(-700, 380), (-640, 1900)], 2.4)]
+BOATS = [(855, 386, 9.0, 0), (888, 426, 4.6, 5), (850, 779, 7.0, 0), (1330, 200, 11, -24), (1390, 178, 8, -24), (560, 740, 6, 80)]
+
+
 def dock(size=1100.0, step=1.6):
-    """Height of the ground around the basin. Returns vertices and faces."""
+    """Height of the ground around the basin. Returns vertices, faces, and how much each point belongs to a road."""
     xs = np.arange(-size * 0.55, size * 0.55, step)
     ys = np.arange(-size * 0.42, size * 0.42, step)
     X, Y = np.meshgrid(xs, ys, indexing='ij')
     n1, n2 = noise(X.shape, 4, 2.6), noise(X.shape, 9, 1.8)
     d = -inside(X, Y, [dock_point(*p) for p in BASIN]) + n1 * 1.2 + n2 * 0.5          # metres from the water's edge
     z = np.clip(d * 0.16, -4, 2.2) + np.clip(d / 60, 0, 1) * (0.5 * n1 + 0.25 * n2 + 0.6)
-    return grid(xs, ys, z)
+    road = np.zeros_like(X)
+    for pts, half in ROADS:
+        q = [lies(*c) for c in pts]
+        for a, b in zip(q, q[1:]):
+            road = np.maximum(road, np.clip((half - near_line(X, Y, a, b) + n2 * 0.5) / 1.6 + 0.5, 0, 1))
+    v, f = grid(xs, ys, z)
+    return v, f, road.ravel()
+
+
+def near_line(x, y, a, b):
+    """Distance from points to a straight piece of road."""
+    ex, ey = b[0] - a[0], b[1] - a[1]
+    t = np.clip(((x - a[0]) * ex + (y - a[1]) * ey) / max(ex * ex + ey * ey, 1e-9), 0, 1)
+    return np.hypot(x - a[0] - t * ex, y - a[1] - t * ey)
+
+
+def town(seed=12):
+    """Houses and sheds along the roads outside the yard, as (x, y, length, width, height, turn, roof)."""
+    r, out = np.random.default_rng(seed), []
+    shore = [dock_point(*p) for p in BASIN]
+    lines = [[lies(*c) for c in pts] for pts, _ in ROADS]
+    legs_ = [(a, b) for q in lines for a, b in zip(q, q[1:])]
+    keep = [(sum(lies(*c)[0] for c in q) / len(q), sum(lies(*c)[1] for c in q) / len(q), 16) for q, _ in HALLS]
+    for a, b in legs_:
+        long, turn = sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2), np.arctan2(b[1] - a[1], b[0] - a[0])
+        for s in np.arange(6, long, 13.0):
+            for side in (-1, 1):
+                for row in (0, 1, 2):
+                    if r.random() < (0.42, 0.62, 0.78)[row]:
+                        continue
+                    big = r.random() < 0.10
+                    l, w = (r.uniform(18, 42), r.uniform(10, 16)) if big else (r.uniform(7, 14), r.uniform(5, 8))
+                    off = side * (6 + w / 2 + row * 17 + r.uniform(0, 5))
+                    x, y = a[0] + s * cos(turn) - off * sin(turn) + r.normal() * 1.5, a[1] + s * sin(turn) + off * cos(turn) + r.normal() * 1.5
+                    if abs(x) > 590 or abs(y) > 450 or (-92 < x < 70 and -45 < y < 52):
+                        continue
+                    if any((x - u) ** 2 + (y - v) ** 2 < (e + max(l, w) * 0.56 + 1) ** 2 for u, v, e in keep):
+                        continue
+                    here = np.array([[x]]), np.array([[y]])
+                    if inside(*here, shore)[0, 0] > -(l * 0.6 + 3) or min(near_line(*here, *q)[0, 0] for q in legs_) < w * 0.5 + 3:
+                        continue
+                    keep.append((x, y, max(l, w) * 0.56))
+                    out.append((x, y, l, w, r.uniform(6, 9) if big else r.uniform(3, 5), turn + (pi / 2 if r.random() < 0.3 else 0) + r.normal() * 0.04, int(r.integers(4))))
+    return out
 
 
 def island(high=230.0, long=2600.0, deep=1300.0, step=9.0):
@@ -279,10 +519,10 @@ def city(points):
 
 if __name__ == '__main__':
     from shape import closed, shells, volume
-    for name, d in {'jumbo': jumbo(), 'raketa': raketa(), 'sm1': sm1(), 'sm2': sm2(), 'orlyonok': orlyonok(), 'viceroy': viceroy(), 'x112': delta(7.7, 5.8, 3.6, 'x112'), 'airfish': delta(17.2, 15.0, 3.6, 'airfish'), 'ship': ship(), 'person': {'p': person()}}.items():
+    for name, d in {'raketa': raketa(), 'sm1': sm1(), 'sm2': sm2(), 'sm5': sm5(), 'orlyonok': orlyonok(), 'lun': lun(), 'viceroy': viceroy(), 'x112': x112(), 'tug': tug(), 'ship': ship(), 'person': {'p': person()}}.items():
         v = [p for m in d.values() for p in m.v]
         bad = [n for n, m in d.items() for s in shells(m) if closed(m, s) and volume(m, s) < 0]
         print(f'{name:9} ' + ' '.join(f'{max(p[k] for p in v) - min(p[k] for p in v):6.1f}' for k in range(3)), sum(len(m.f) for m in d.values()), 'faces', 'inside out: ' + str(bad) if bad else 'ok')
     c = city(SHORE)
     print('Manhattan', round(max(sqrt((a - e) ** 2 + (b - f) ** 2) for a, b in c for e, f in c)), 'm long. Nose at', dock_point(370, 262), 'tail', dock_point(612, 420), 'barge', [tuple(round(q) for q in dock_point(*p)) for p in BARGE])
-    print('dock', [a.shape for a in dock()], 'island', [a.shape for a in island()], round(float(island()[0][:, 2].max())))
+    print('dock', [a.shape for a in dock()], len(town()), 'houses', 'island', [a.shape for a in island()], round(float(island()[0][:, 2].max())))

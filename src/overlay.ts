@@ -37,6 +37,10 @@ const block = (x: number, y: number, s: number, strikes: number) => {
 };
 const I = { c: INK }, small = { c: INK, size: 17, w: 500 };
 
+const LINE = [['sm1', 'SM-1', '20.0 m'], ['sm2', 'SM-2', '20.0 m'], ['sm5', 'SM-5', '18.0 m']] as const;
+/** sizes on a drawing sheet, where one square is a metre */
+const sheet = (p: number, m: Marks, long: string, span: string) => { const a = seg(p, 0.75, 0.95); return dim([m.long[0][0], m.long[0][1] + 34], [m.long[1][0], m.long[1][1] + 34], long, INK, a, 24) + dim([m.span[0][0] - 26, m.span[0][1]], [m.span[1][0] - 26, m.span[1][1]], span, INK, a, -22) + text('1.8 m', m.person[0][0], m.person[0][1] - 10, { ...small, at: 'middle', a }) + text('one square is one metre', m.long[1][0], 86, { ...small, at: 'end', a }); };
+
 const DRAW: Record<string, (p: number, m: Marks) => string> = {
   '1.3': (p, m) => { const e = 1 - (1 - p) ** 3, l = 400 * (1 - e), a = seg(p, 0.7, 1), x0 = m.tail[0][0] - 14, x1 = m.nose[0][0] + 14, y0 = Math.min(m.port[0][1], m.starboard[0][1]) - 14, y1 = Math.max(m.port[0][1], m.starboard[0][1]) + 14; return corners(x0 - l, y0 - l / 2, x1 + l, y1 + l / 2) + dim([m.tail[0][0], y1 + 50], [m.nose[0][0], y1 + 50], 'nose to tail', WHITE, a) + dim([x1 + 42, m.port[0][1]], [x1 + 42, m.starboard[0][1]], '', WHITE, a) + text('37.6 m', x1 + 56, m.port[0][1] < m.starboard[0][1] ? m.port[0][1] - 18 : m.starboard[0][1] - 18, { at: 'end', a }); },
   '3.1': (p, m) => dim(m.clear[0], m.clear[1], 'hull clear', INK, seg(p, 0.75, 0.9), 40),
@@ -44,11 +48,14 @@ const DRAW: Record<string, (p: number, m: Marks) => string> = {
   '4.1': (p, m) => text('lift', m.lift[0][0] - 22, m.lift[0][1], { ...I, at: 'end' }) + text('drag starts here', m.tip[0][0], m.tip[0][1], { ...I, at: 'middle', a: seg(p, 0.4, 0.8) }),
   '4.2': (p, m) => text('lift', m.lift[0][0] - 22, m.lift[0][1], { ...I, at: 'end' }) + text(p > 0.5 ? 'less drag at the tips' : 'drag starts here', Math.min(m.tip[0][0], 1470), m.tip[0][1], { ...I, at: 'middle' }),
   '4.3': (p, m) => dim(m.chord[0], m.chord[1], p > 0.95 ? 'chord, about 17.6 m' : p < 0.04 ? '1 m' : 'chord', INK, 1, -18) + dim(m.height[0], m.height[1], 'height', INK, 1, 24),
-  '5.1': (p, m) => ([['sm1', 'SM-1', '1961'], ['sm2', 'SM-2', '1962'], ['sm5', 'SM-5', '1963, quarter scale']] as const).map(([k, a, b], i) => m[k] ? `<g opacity="${seg(p, i * 0.3 + 0.1, i * 0.3 + 0.28).toFixed(2)}">${text(a, m[k][0][0], m[k][0][1] + 40, { c: INK, size: 26, w: 700 })}${text(b, m[k][0][0] + 76, m[k][0][1] + 40, small)}</g>` : '').join('') + text('Lost 24 August 1964', 1500, 650, { c: RUST, size: 22, w: 700, at: 'end', a: seg(p, 0.93, 0.98) }),
-  '5.2': (p, m) => text('SM-5, same scale', m.sm5[0][0] + 12, m.sm5[0][1] + 4, { ...small, a: seg(p, 0.5, 0.6) }) + dim([m.long[0][0], 330], [m.long[1][0], 330], '92 m or 97.4 m', INK, seg(p, 0.85, 0.95), -18),
+  '5.1a': (p, m) => sheet(p, m, '20.0 m', '10.3 m'), '5.1b': (p, m) => sheet(p, m, '20.0 m', '11.5 m'),
+  '5.1c': (p, m) => sheet(p, m, '18.0 m', '9.5 m') + text('Lost 24 August 1964', 1512, 846, { c: RUST, size: 22, w: 700, at: 'end', a: seg(p, 0.93, 0.98) }),
+  '5.1d': (p, m) => LINE.map(([k, a, l], i) => dim([m[k][0][0], 676], [m[k][1][0], 676], l, INK, seg(p, 0.55 + i * 0.08, 0.7 + i * 0.08), 24) + text(a, (m[k][0][0] + m[k][1][0]) / 2, 740, { c: INK, size: 24, w: 700, at: 'middle', a: seg(p, 0.55, 0.7) })).join(''),
+  '5.2': (p, m) => LINE.map(([k, a]) => text(a, (m[k][0][0] + m[k][1][0]) / 2, 664, { ...small, at: 'middle', a: seg(p, 0.45, 0.6) })).join('') + dim([m.km[0][0], 700], [m.km[1][0], 700], 'KM, 92 m or 97.4 m', INK, seg(p, 0.85, 0.95), 24),
+  '5.3': (p, m) => { const a = seg(p, 0.75, 0.9); return tag('river tug', m.tug[0], 0, -70, WHITE, a) + tag('hull under a cover, wings removed', m.cover[0], -40, -190, WHITE, a); },
   '6.4': (p, m) => tag('the step', m.step[0], -90, 110, WHITE, seg(p, 0.8, 0.95)),
   '6.5': (p, m) => { const a = seg(p, 0.75, 0.95), l = m.ladder; return line(l, WHITE, 2, a) + l.map((q, i) => line([[q[0] - 9, q[1]], [q[0] + 9, q[1]]], WHITE, 2, a) + text(`${i * 5} m`, q[0] - 18, q[1] + 6, { size: 17, at: 'end', a })).join(''); },
-  '6.7': (p, m) => m.km ? dim(m.km[0], m.km[1], 'KM, 92 m or 97.4 m', WHITE, seg(p, 0.9, 1), 26) + dim(m.jumbo[0], m.jumbo[1], '747-100, 70.7 m', WHITE, seg(p, 0.9, 1), -18) : '',
+  '6.7': (p, m) => m.km ? dim(m.km[0], m.km[1], 'KM, 92 m or 97.4 m', WHITE, seg(p, 0.9, 1), 26) + dim(m.airliner[0], m.airliner[1], 'Boeing 707-320, 46.6 m', WHITE, seg(p, 0.9, 1), -18) : '',
   '7.2': (p, m) => { const a = seg(p, 0.12, 0.3), c = m.lift?.[0]; return (m.ceiling ? line([[620, m.ceiling[0][1]], [1500, m.ceiling[0][1]]], AIR, 2.4, a, '16 11') + text('ground effect ends about here', 1500, m.ceiling[0][1] - 14, { at: 'end', a }) : '') + (c ? arrow(c[0], c[1], c[0], c[1] - lerp(150, 22, seg(p, 0.1, 0.6)), WHITE, 6, 1 - seg(p, 0.7, 0.85)) : ''); },
   '7.3': (p, m) => {
     const r = seg(p, 0.6, 0.97), e = r * r * (3 - 2 * r), t = m.turn, last = Math.max(1, Math.round((t.length - 1) * e)), far = seg(p, 0.55, 0.7), a = seg(p, 0.88, 1); let g = '';
@@ -66,9 +73,9 @@ const DRAW: Record<string, (p: number, m: Marks) => string> = {
   '8.3': (p) => { const f = seg(p, 0.3, 0.32), d = Math.floor(seg(p, 0.4, 0.98) * 7); return Array.from({ length: 7 }, (_, i) => `<rect x="${1332 + i * 25}" y="150" width="16" height="34" fill="${INK}" opacity="${((i < d ? 1 : 0.22) * f).toFixed(2)}"/>`).join('') + text('about a week afloat', 1500, 216, { c: INK, at: 'end', a: f }); },
   'T8-9': (p) => stamp(0.4 * (1 - seg(p, 0, 0.5))),
   '9.1': (p, m) => dim(m.long[0], m.long[1], '58.1 m', INK, seg(p, 0.9, 0.97), 24),
-  '9.3': (p, m) => dim([m.long[0][0], 330], [m.long[1][0], 330], '73.8 m', INK, seg(p, 0.85, 1), -18),
-  '10.1': (p, m) => text('Alexeyev', 560, 362, { c: INK, size: 22, w: 700 }) + text('Lippisch', 560, 652, { c: INK, size: 22, w: 700 }) + ([['km', 'KM, 1966'], ['orlyonok', 'Orlyonok, 1972'], ['lun', 'Lun, 1987'], ['x112', 'X-112, 1963'], ['airfish', 'AirFish 8'], ['viceroy', 'Viceroy, 2026']] as const).map(([k, s]) => m[k] ? text(s, m[k][0][0], m[k][0][1] + 32, { ...small, at: 'end' }) : '').join('') + (m.gap ? text('No documented link', m.gap[0][0], m.gap[0][1] + 66, { ...I, size: 17, at: 'middle', a: seg(p, 0.7, 1) }) : ''),
-  '10.2': (p, m) => dim([m.track[0][0], 660], [m.track[1][0], 660], '596 m, about 30 seconds', INK, 1, 24) + text('KM, same scale', m.km[0][0] + 16, m.km[0][1] - 2, small) + text('Viceroy, enlarged', m.viceroy[0][0], m.viceroy[0][1] + 36, { ...small, at: 'end' }),
+  '9.3': (p, m) => dim(m.long[0], m.long[1], '73.8 m', INK, seg(p, 0.9, 1), 24),
+  '10.1': (p, m) => sheet(p, m, '7.6 m', '4.3 m'),
+  '10.2': (p, m) => dim([m.track[0][0], 660], [m.track[1][0], 660], '596 m, about 30 seconds', INK, seg(p, 0.85, 1), 24) + text('KM, same scale', m.km[0][0] + 16, m.km[0][1] - 2, { ...small, a: seg(p, 0.85, 1) }) + tag('Viceroy', m.viceroy[0], -10, -60, INK, seg(p, 0.85, 1)),
 };
 /** Everything that lies over one picture, or an empty string. */
 export const overlay = (id: string, p: number, marks: Marks) => { const g = DRAW[id]?.(p, marks); return g ? `<svg viewBox="0 0 1600 900" font-family="'Archivo Variable',sans-serif" aria-hidden="true">${g}</svg>` : ''; };

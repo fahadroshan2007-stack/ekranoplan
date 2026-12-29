@@ -2,18 +2,22 @@
 
 uv run --with pillow --with numpy render/compose.py <folder of rendered pngs> <out folder>
 Reads <renderer>-<shot>-<frame>.png, writes <shot>-<frame>.webp. Every picture depends only on its frame number.
+With `loops` as the third word it reads the frames past the end of each shot and writes its seamless idle loop, as frames and as one moving preview.
 """
+import json
 import re
 import sys
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = Path(__file__).parent
 W, H = 1600, 900
-FRAMES = {'1.1': 60, '1.3': 30, '2.1': 30, '2.2': 30, 'T2-3': 20, 'T5-6': 30, 'T7-8': 30, '8.3': 50, 'T8-9': 20, 'T10-11': 20}
+LOOP, FADE = 30, 6                                                     # frames in an idle loop, and how many extra ones are faded over its start
+LENGTH = {'2.1': 30, '6.1': 80, '6.2': 65, '6.3': 80, '6.4': 80, '6.5': 90, '6.6': 95, '6.7': 110, '7.1': 70, '7.2': 75, '7.5': 65, '7.6': 65, '8.3': 50}      # shots that have one
+FRAMES = {'1.1': 55, '1.3': 30, '2.1': 30, '2.2': 30, 'T2-3': 20, 'T5-6': 30, 'T7-8': 30, '8.3': 50, 'T8-9': 20, 'T10-11': 20}
 src, out = Path(), Path()
 
 
@@ -128,41 +132,109 @@ def inked(a, frame, k=1.0):
     return old_paper(a * (1 - k) + c * k, frame, 0.6)
 
 
+DIGITS = {'0': [[(.5, 0), (.12, .22), (.08, .7), (.42, 1), (.82, .8), (.9, .3), (.5, 0)]], '1': [[(.25, .22), (.58, 0), (.52, 1)]], '2': [[(.1, .22), (.5, 0), (.86, .24), (.5, .62), (.08, 1), (.92, .96)]],
+          '4': [[(.62, 0), (.08, .66), (.95, .62)], [(.66, .34), (.62, 1)]], '7': [[(.08, .04), (.92, 0), (.4, 1)]], '8': [[(.55, .46), (.16, .24), (.5, 0), (.84, .22), (.5, .47), (.1, .74), (.48, 1), (.9, .74), (.55, .46)]]}
+# where each print lies on the table: middle, width, turn, number. Uneven on purpose
+TABLE = [(742, 232, 372, -8.0, '01'), (1156, 170, 318, 5.5, '02'), (1408, 372, 352, -12.5, '04'), (872, 612, 408, 6.5, '07'), (1262, 668, 366, -4.0, '08')]
+
+
+def number(im, text, at, size, strength):
+    """A pass number in white grease pencil."""
+    big = Image.new('L', (im.width * 2, im.height * 2))
+    d, r = ImageDraw.Draw(big), np.random.default_rng(int(text))
+    for i, c in enumerate(text):
+        for line in DIGITS[c]:
+            pts = [(2 * (at[0] + (i * 0.72 + x * 0.52) * size + r.normal() * size * 0.012), 2 * (at[1] + y * size + r.normal() * size * 0.012)) for x, y in line]
+            d.line(pts, fill=round(245 * strength), width=max(2, round(size * 0.30)), joint='curve')
+    im.paste((244, 243, 236), (0, 0), big.resize(im.size, Image.LANCZOS))
+
+
 def prints(dock, p, frame):
-    """Five passes over the same dock, side by side, that slide together until they are one."""
+    """Five passes over the same dock, scattered like photographs on a table, that slide together until they are one."""
     e = ease(seg(p, 0.30, 0.95))
     im = Image.fromarray((dock * 255).astype(np.uint8))
     sheet = Image.new('RGB', (W, H), (18, 20, 20))
-    for i in range(5):
+    for i, (mx, my, wide, turn, text) in enumerate(TABLE):
         a = seg(p, i * 0.05, i * 0.05 + 0.10)
         if a <= 0:
             continue
-        col, row = (i % 3, 0) if i < 3 else (i - 3 + 0.5, 1)
-        x, y, w, h = lerp(560 + col * 336, 0, e), lerp(170 + row * 262, 0, e), lerp(316, W, e), lerp(238, H, e)
-        z = max(w / W, h / H) * lerp(1.13, 1.0, e)                                         # how large the dock is drawn
-        cw, ch = w / z, h / z
-        cx, cy = lerp(985, W / 2, e), lerp(500, H / 2, e)
         r = np.random.default_rng(20 + i)
-        tilt = r.uniform(-7, 7) * (1 - e)
-        crop = im.rotate(tilt, Image.BICUBIC, center=(999, 500), fillcolor=(60, 62, 60)).crop((round(cx - cw / 2), round(cy - ch / 2), round(cx + cw / 2), round(cy + ch / 2))).resize((max(1, round(w)), max(1, round(h))), Image.LANCZOS)
+        w, h = lerp(wide, W, e), lerp(wide * 0.76, H, e)
+        cx, cy = lerp(mx, W / 2, e), lerp(my, H / 2, e)
+        z = max(w / W, h / H) * lerp(r.uniform(1.12, 1.42), 1.0, e)                         # every pass was flown a little differently
+        cw, ch = w / z, h / z
+        lx, ly = lerp(985 + r.uniform(-70, 70), W / 2, e), lerp(500 + r.uniform(-45, 45), H / 2, e)
+        crop = im.rotate(r.uniform(-9, 9) * (1 - e), Image.BICUBIC, center=(999, 500), fillcolor=(60, 62, 60)).crop((round(lx - cw / 2), round(ly - ch / 2), round(lx + cw / 2), round(ly + ch / 2))).resize((round(w), round(h)), Image.LANCZOS)
         g = np.asarray(crop, np.float32) / 255
-        g = np.clip((g - 0.5) * lerp(r.uniform(0.8, 1.25), 1, e) + 0.5 + r.uniform(-0.09, 0.09) * (1 - e), 0, 1)
-        g[:, :max(1, round(3 * (1 - e)))] = g[:max(1, round(3 * (1 - e)))] = 0.9 if e < 1 else g[:1, :1]
+        g = np.clip((g - 0.5) * lerp(r.uniform(0.75, 1.25), 1, e) + 0.5 + r.uniform(-0.10, 0.10) * (1 - e), 0, 1)
+        rim = round(9 * (1 - e))
+        if rim:
+            g[:rim], g[-rim:], g[:, :rim], g[:, -rim:] = (0.87,) * 4
+        one = Image.fromarray((g * 255).astype(np.uint8))
+        if e < 0.6:
+            number(one, text, (rim + 12, rim + 12) if i % 2 == 0 else (one.width - rim - 12 - 1.24 * 44, rim + 12), 44, 1 - seg(e, 0.2, 0.6))
+        solid = Image.new('L', one.size, 255)
+        tilt = turn * (1 - e)
+        if tilt:
+            one, solid = one.rotate(tilt, Image.BICUBIC, expand=True), solid.rotate(tilt, Image.BICUBIC, expand=True)
         a *= lerp(1, 1 / (i + 1), ease(seg(e, 0.15, 0.7)))                 # once they overlap, all five show through each other
-        old = np.asarray(sheet.crop((round(x), round(y), round(x) + crop.width, round(y) + crop.height)), np.float32) / 255
-        sheet.paste(Image.fromarray(((old * (1 - a) + g * a) * 255).astype(np.uint8)), (round(x), round(y)))
+        x, y = round(cx - one.width / 2), round(cy - one.height / 2)
+        shade = Image.new('L', (W, H))
+        shade.paste(solid.point(lambda v: round(v * 0.6 * a * (1 - e))), (x + 5, y + 8))
+        sheet.paste((4, 5, 5), (0, 0), shade.filter(ImageFilter.GaussianBlur(9)))
+        sheet.paste(one, (x, y), solid.point(lambda v: round(v * a)))
     return np.asarray(sheet, np.float32) / 255
 
 
+def closer(a, k):
+    """The same picture, enlarged k times about the middle of the craft."""
+    im = Image.fromarray((a * 255).astype(np.uint8))
+    x, y = 999 * (1 - 1 / k), 500 * (1 - 1 / k)
+    return np.asarray(im.resize((W, H), Image.BICUBIC, (x, y, x + W / k, y + H / k)), np.float32) / 255
+
+
+TOWED, TOW_SCALE, TOW_NOSE = 70, 6.8, 1176.0                          # last frame of 5.3, its pixels per metre, and where the bow is in it
+
+
+def nearer(a, e):
+    im, k = Image.fromarray((a * 255).astype(np.uint8)), exp_lerp(1, 10.2 / TOW_SCALE, e)
+    x = TOW_NOSE - lerp(TOW_NOSE, 1468.2, e) / k                       # keeps the bow and the waterline in line all the way
+    y = 610 - 610 / k
+    return np.asarray(im.transform((W, H), Image.AFFINE, (1 / k, 0, x, 0, 1 / k, y), Image.BICUBIC), np.float32) / 255
+
+
+def exp_lerp(a, b, t):
+    return a * (b / a) ** t
+
+
+def streaked(a, name, f):
+    """The pull of acceleration: the edges of the view smear away from the point the craft is heading for."""
+    q = src / f'blender-{name}-{f:04d}.json'
+    hit = json.loads(q.read_text())['marks'].get('rush') if q.exists() else None
+    if not hit:
+        return a
+    x, y, k = hit[0]
+    x, y = min(2400, max(-800, x)), min(900, max(0, y))
+    im, total = Image.fromarray((a * 255 + 0.5).astype(np.uint8)), np.zeros_like(a)
+    n = 12
+    for i in range(n):
+        s = 1 + 0.055 * k * i / (n - 1)
+        total += np.asarray(im.resize((W, H), Image.BILINEAR, (max(0, x - x / s) if x > 0 else 0, max(0, y - y / s), min(W, x + (W - x) / s) if x < W else W, min(H, y + (H - y) / s))), np.float32) / 255
+    yy, xx = np.mgrid[0:H, 0:W]
+    out = np.hypot((xx - 900) / 900, (yy - 450) / 560)
+    m = (np.clip((out - 0.50) / 0.55, 0, 1) ** 1.3)[..., None]
+    return a * (1 - m) + total / n * m
+
+
 def shot(name, f):
-    p = f / max(1, FRAMES.get(name, 1))
+    p = min(1.0, f / max(1, FRAMES.get(name, 1)))
     if name == '1.1':
         a = load('1.1', f)
         return recon(coarse(a, lerp(26, 1100, ease(p) ** 2.2)), f, 0.10)
     if name == '1.2':
         return np.clip(photo() + noise(7)[..., None] * 0.02, 0, 1)
     if name == '1.3':
-        return recon(load('1.3', f), f)
+        return recon(closer(load('1.3', 0), lerp(1, 1.04, ease(p))), f)
     if name == '2.1':
         return recon(coarse(load('2.1', f), 620), f, 0.11, gamma=1.05)
     if name == '2.2':
@@ -176,7 +248,10 @@ def shot(name, f):
         a = a * (1 - ink * drawn) + np.array([1.0, 0.98, 0.92]) * ink * drawn
         return a * (1 - clear) + b * clear
     if name == 'T5-6':
-        return rise(ease(seg(p, 0.30, 1)), load('rest', 0), load('paper-rest', 0, 'three'))
+        a, near = load('paper-rest', 0, 'three'), ease(seg(p, 0, 0.30))
+        if near < 1:                                                   # move in from the tow on the river until the hull lies in the home position
+            a = nearer(load('5.3', TOWED, 'three'), near) * (1 - ease(seg(p, 0.10, 0.30))) + a * ease(seg(p, 0.10, 0.30))
+        return rise(ease(seg(p, 0.30, 1)), load('rest', 0), a)
     if name == 'T7-8':
         k = 1 - ease(seg(p, 0, 0.75))
         return old_paper(rise(k, load('fly', 0), load('paper-fly', 0, 'three')), f, seg(p, 0.5, 0.9))
@@ -191,7 +266,7 @@ def shot(name, f):
     if name == 'T10-11':
         return rise(ease(p), load('fly', 0), load('paper-fly', 0, 'three'))
     by = 'three' if (src / f'three-{name}-{f:04d}.png').exists() else 'blender'
-    return load(name, f, by)
+    return streaked(load(name, f, by), name, f)
 
 
 def one(job):
@@ -204,12 +279,37 @@ def one(job):
     Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)).save(out / f'{name}-{f:04d}.webp', quality=76, method=4)
 
 
+def loop(job):
+    """The frames after the last one, made endless: the first few are faded over by the ones that would have come next.
+    Craft and camera repeat exactly, so only water and spray are ever mixed."""
+    global src, out
+    src, out, name = job
+    n = LENGTH[name]
+    try:
+        q = [shot(name, n + i) for i in range(LOOP + FADE)]
+    except FileNotFoundError as e:
+        return print('NO LOOP', name, Path(e.filename).name)
+    for i in range(FADE):
+        k = ease((i + 0.5) / FADE)
+        q[i] = q[LOOP + i] * (1 - k) + q[i] * k
+    ims = [Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8)) for a in q[:LOOP]]
+    for i, im in enumerate(ims):
+        im.save(out / f'{name}-loop-{i:02d}.webp', quality=76, method=4)
+    small = [im.resize((960, 540), Image.LANCZOS) for im in ims]
+    small[0].save(out / f'{name}-loop.webp', save_all=True, append_images=small[1:], duration=42, loop=0, quality=70, method=3)
+    step = [float(np.abs(a - b).mean()) for a, b in zip(q[:LOOP], q[1:LOOP] + q[:1])]
+    print(name, 'change per frame', round(sum(step[:-1]) / (LOOP - 1), 4), 'at the join', round(step[-1], 4))
+
+
 def main(a, b, *want):
     src, out = Path(a), Path(b)
     out.mkdir(parents=True, exist_ok=True)
+    if want[:1] == ('loops',):
+        with ProcessPoolExecutor(3) as pool:
+            return list(pool.map(loop, [(src, out, n) for n in (want[1:] or LENGTH)]))
     plain = [m.groups() for q in sorted(src.glob('*.png')) if (m := re.match(r'(?:blender|three)-(.+)-(\d{4})\.png$', q.name)) and not m[1].startswith(('paper', 'rest', 'fly', 'spray', '8.3'))]
-    made = [('1.2', 0), *(('2.2', f) for f in (6, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (6, 18, 35, 50)), ('T8-9', (0, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
-    jobs = [(src, out, n, f) for n, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2'] + made) if not want or n in want]
+    made = [('1.2', 0), ('1.3', 30), *(('2.2', f) for f in (7, 16, 30)), *((n, f) for n, fs in (('T2-3', (4, 11, 20)), ('T5-6', (0, 5, 20, 30)), ('T7-8', (0, 13, 30)), ('8.3', (6, 18, 35, 50)), ('T8-9', (0, 12, 20)), ('T10-11', (0, 10, 20))) for f in fs)]
+    jobs = [(src, out, n, f) for n, f in dict.fromkeys([(n, int(f)) for n, f in plain if n != '2.2' and int(f) <= LENGTH.get(n, 9999)] + made) if not want or n in want]
     with ProcessPoolExecutor(4) as pool:
         list(pool.map(one, jobs))
 

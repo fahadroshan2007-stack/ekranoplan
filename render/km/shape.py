@@ -473,7 +473,9 @@ def nozzle(e, y, z, hood=False):
     m.revolve([(0.0, r - 0.05), (0.02, r - 0.015), (0.30, r - 0.03), (0.55, r - 0.08), (0.58, r - 0.10), (0.55, r - 0.12), (0.3, r - 0.09), (0.0, r - 0.09)],
               x, y, z, 56, sharp_rings=(3, 5), pick=lambda i, j: 'heat' if i < 4 else 'duct')
     m.revolve([(-0.1, 0.34), (0.2, 0.30), (0.5, 0.14), (0.62, 0.01)], x, y, z, 32, 'heat', caps=(True, True))
-    if hood:
+    if hood:                                                           # a round joint like the ball in a socket: it fills the gap that would open when the pipe tilts
+        ball = r - 0.012
+        m.revolve([(-0.44, sqrt(ball ** 2 - 0.44 ** 2) - 0.05), *((k, sqrt(ball ** 2 - k ** 2)) for k in (-0.44, -0.34, -0.24, -0.14, -0.05, 0.05, 0.14, 0.24, 0.32))], x, y, z, 64, 'heat')
         rings = []
         for k in (0.30, 0.8, 1.3):
             arc = [pi * (0.10 + 0.80 * i / 16) for i in range(17)]

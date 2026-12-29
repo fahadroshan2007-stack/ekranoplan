@@ -83,7 +83,7 @@ The brief was mostly right. These points changed when I rechecked them.
 | Orlyonok troops | 150, or 250 | M; OMP | **disputed** |
 | Lun | 73.8 m long, 44 m span, 380 t, eight engines, one of eight planned | W; MF | agreed |
 | Lun sea limits | Not even mildly rough seas (W); waves up to 2.5 m (CNN, via MF) | | **disputed** |
-| Boeing 747-100 | 70.66 m long, 59.6 m span, 333 t maximum | W | agreed |
+| Boeing 707-320 | 46.6 m long, 43.4 m span, 312,000 lb (141.5 t) maximum | W, Boeing 707 | agreed |
 
 ## Added after the first mockup review
 
@@ -99,8 +99,7 @@ The brief was mostly right. These points changed when I rechecked them.
 |---|---|
 | KM led to the Lun | **Documented influence** (W, OMP) |
 | SM-6 led to the Orlyonok | **Documented influence** (W, OMP) |
-| Lippisch's X-112 (1963) led through Rhein-Flugzeugbau and Hanno Fischer to the AirFish 8 | **Documented influence** (W) |
-| "The influence of Alexeyev and Lippisch remains noticeable in most GEVs seen today" | Wikipedia says this with no detail. Not enough to claim a direct line |
+| Lippisch | Born 2 November 1894, died 11 February 1976. Delta gliders, Me 163, then X-112 (1963), X-113 and X-114. Shown once, as a short summary in 10.1 (Wikipedia, Alexander Lippisch) |
 | REGENT Viceroy | **Same problem, solved later.** I found no source tying it to Soviet work |
 | Liberty Lifter | **Same problem, solved later.** Same caveat |
 

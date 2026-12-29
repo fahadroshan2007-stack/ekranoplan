@@ -61,8 +61,8 @@ function layout() {
 // ---- drawing -------------------------------------------------------------------------
 function draw(g: CanvasRenderingContext2D, i: number, p: number, f: number) {
   g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 1; g.clearRect(0, 0, canvas.width, canvas.height);
-  g.setTransform(fit.s, 0, 0, fit.s, fit.x, fit.y); labels.scale = !phone || SHOTS[i].id === '8.1' ? 1 : ['5.1', '10.1'].includes(SHOTS[i].id) ? 1.2 : 1.6;
-  g.save(); SCENES[SHOTS[i].id](g, p, f); g.restore();
+  g.setTransform(fit.s, 0, 0, fit.s, fit.x, fit.y); labels.scale = !phone || SHOTS[i].id === '8.1' ? 1 : SHOTS[i].id.startsWith('5.1') ? 1.2 : 1.6;
+  g.save(); (SCENES[SHOTS[i].id] ?? SCENES[SHOTS[i].id.slice(0, -1)])(g, p, f); g.restore();
 }
 const themeOf = (s: Shot, p: number) => {
   if (s.look === 'recon' || (s.id === 'T2-3' && p < 0.62)) return 'grey';

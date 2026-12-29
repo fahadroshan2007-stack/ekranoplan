@@ -5,6 +5,7 @@ The camera places its target on a chosen spot of a 1600 x 900 picture, so the le
 """
 import os
 from math import asin, atan2, cos, exp, log, pi, radians, sin, sqrt
+from pathlib import Path
 
 import bpy
 import numpy as np
@@ -22,6 +23,9 @@ REST, FLY = -2.45, 2.2                                                # keel hei
 TIP, TAIL = 5.0, -22.0                                                # where the floats and the hull let go of the water
 HOME = dict(to=(0, 0, 6), yaw=0, tilt=0, dist=320, lens=73.44, spot=(999, 548.8), slide=1)      # 10.2 pixels per metre, waterline at 610
 marks = {}
+LOOP = 30                                                             # frames before an idle loop repeats. A few more are rendered and faded over its start
+W0 = 2 * pi * FPS / LOOP                                              # everything that sways does so in whole turns per loop, so craft and camera meet themselves again
+HAND = {}                                                             # how hard the camera is shaken right now, set for each frame
 
 
 # ---------------------------------------------------------------- small helpers
@@ -59,6 +63,34 @@ def track(keys, p):
 
 
 # ---------------------------------------------------------------- camera
+def shaken(spot):
+    """A camera held by someone on a chase boat: a slow sway, and a finer rattle from the engines. In pixels of a 1600-wide picture, plus a little roll."""
+    t, k, r = HAND.get('t', 0.0), HAND.get('sway', 0.0), HAND.get('rattle', 0.0)
+    wave = lambda *q: sum(a * sin(n * W0 * t + b) for a, n, b in q)
+    x = 6.0 * k * wave((0.62, 1, 0.4), (0.34, 2, 2.1), (0.20, 3, 5.0)) + r * wave((0.7, 5, 1.0), (0.5, 7, 2.6))
+    y = 5.0 * k * wave((0.58, 1, 2.2), (0.36, 2, 0.3), (0.22, 3, 3.7)) + r * wave((0.8, 6, 0.2), (0.5, 7, 4.4))
+    return (spot[0] + x, spot[1] + y), radians(0.13 * k * wave((0.7, 1, 1.3), (0.3, 2, 4.0)) + 0.03 * r * wave((1, 5, 0.6)))
+
+
+def hold(sway=1.0, rattle=0.0):
+    HAND['sway'], HAND['rattle'] = HAND.get('sway', 0.0) * sway, HAND.get('on', 0.0) * rattle
+
+
+def rush(scene, k):
+    """Picks out the point the craft is heading for (or coming from) and how strong the pull of speed is. The streaks are added in 2D."""
+    if k < 0.02:
+        return
+    eye, look = scene.camera.matrix_world.translation, scene.camera.matrix_world.to_quaternion() @ Vector((0, 0, -1))
+    mark('rush', *[eye + Vector((1e4 if look.x > 0 else -1e4, 0, 0))])
+    HAND['rush'] = k
+
+
+def heave(k=1.0):
+    """The craft is never quite still: metres up, degrees of pitch, degrees of roll."""
+    t = HAND.get('t', 0.0)
+    return 0.07 * k * sin(W0 * t + 1.0), 0.16 * k * sin(W0 * t + 2.4), 0.30 * k * (sin(W0 * t) + 0.4 * sin(2 * W0 * t + 1))
+
+
 def orbit(to, yaw, tilt, dist):
     """yaw 0 looks at the starboard side, 90 at the nose, -90 at the tail."""
     a, b = radians(yaw), radians(tilt)
@@ -87,8 +119,9 @@ def camera(scene, at, to, lens, spot=(1000, 450), slide=0.0, near=0.2):
     cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))
     scene.collection.objects.link(cam)
     scene.camera = cam
+    spot, roll = shaken(spot)
     turn, (cam.data.shift_x, cam.data.shift_y) = frame(at, to, lens, spot, slide)
-    cam.matrix_world = Matrix.Translation(Vector(at)) @ turn.to_4x4()
+    cam.matrix_world = Matrix.Translation(Vector(at)) @ turn.to_4x4() @ Matrix.Rotation(roll, 4, 'Z')
     cam.data.sensor_width, cam.data.lens, cam.data.clip_start, cam.data.clip_end = 36, lens, near, 90000
     return cam
 
@@ -98,7 +131,8 @@ def from_above(scene, scale, centre=(0, 0), spot=(999, 500), lens=1200.0):
     cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))
     scene.collection.objects.link(cam)
     scene.camera = cam
-    cam.location = (*centre, 1600 * lens / 36 / scale)
+    spot, roll = shaken(spot)
+    cam.location, cam.rotation_euler = (*centre, 1600 * lens / 36 / scale), (0, 0, roll)
     cam.data.shift_x, cam.data.shift_y = (800 - spot[0]) / 1600, (spot[1] - 450) / 1600
     cam.data.sensor_width, cam.data.lens, cam.data.clip_start, cam.data.clip_end = 36, lens, 1.0, 200000
     return cam
@@ -117,7 +151,10 @@ def mark(name, *at):
 def flat_marks(scene):
     from bpy_extras.object_utils import world_to_camera_view as see
     bpy.context.view_layer.update()
-    return {k: [[round(q.x * 1600, 1), round((1 - q.y) * 900, 1), round(q.z, 1)] for q in (see(scene, scene.camera, Vector(p)) for p in v)] for k, v in marks.items()}
+    out = {k: [[round(q.x * 1600, 1), round((1 - q.y) * 900, 1), round(q.z, 1)] for q in (see(scene, scene.camera, Vector(p)) for p in v)] for k, v in marks.items()}
+    if 'rush' in out:
+        out['rush'][0][2] = round(HAND['rush'], 3)
+    return out
 
 
 # ---------------------------------------------------------------- craft
@@ -128,6 +165,35 @@ def thing(name, meshes, mats, at=(0, 0, 0), turn=0.0, size=1.0):
     for k, m in meshes.items():
         build.add(f'{name} {k}', m, mats, bpy.context.scene.collection).parent = root
     root.location, root.rotation_euler, root.scale = at, (0, 0, turn), (size,) * 3
+    return root
+
+
+def airliner(at):
+    """The Boeing 707-320 with its painted texture. `at` is where its nose goes, with the belly at that height."""
+    n = Nodes('707')
+    img = n.t.nodes.new('ShaderNodeTexImage')
+    img.image = bpy.data.images.load(str(Path(__file__).parent / 'models/b707/b707.png'), check_existing=True)
+    rest = n.t.nodes.new('ShaderNodeTexCoord').outputs['Object']
+    streaks, blots = n.noise(rest, 1.0, 7.0, (0.12, 2.0, 2.0)), n.noise(rest, 1.3, 7.0)
+    c = n.mix(n.math('MULTIPLY', n.ramp(streaks, 0.45, 0.75), 0.30), img.outputs[0], rgb('#6d6a66'))
+    c = n.mix(n.math('MULTIPLY', n.ramp(blots, 0.5, 0.75), 0.16), c, rgb('#5a5753'))
+    x, _, z = n.split(rest)
+    lines = n.math('MAXIMUM', *(n.ramp(n.math('ABSOLUTE', n.math('SUBTRACT', n.math('FRACT', n.math('DIVIDE', v, size)), 0.5)), 0.5 - 0.012 / size, 0.5 - 0.003 / size) for v, size in ((x, 2.4), (z, 1.1))))      # sheet joints
+    c = n.mix(n.math('MULTIPLY', lines, 0.30), c, rgb('#3d3f41'))
+    n.set(Base_Color=c, Roughness=n.ramp(blots, 0.3, 0.7, 0.24, 0.44), Metallic=0.25, Normal=n.bump(n.math('SUBTRACT', n.math('MULTIPLY', n.noise(rest, 0.9, 2.0), 1.0), n.math('MULTIPLY', lines, 0.4)), 0.4, 0.012))
+    root = bpy.data.objects.new('707', None)
+    bpy.context.scene.collection.objects.link(root)
+    root.location = at
+    for name, (v, f, uv) in others.airliner().items():
+        me = bpy.data.meshes.new('707 ' + name)
+        me.from_pydata(v.tolist(), [], f)
+        me.uv_layers.new(name='place').data.foreach_set('uv', [q for p in uv for q in p])
+        me.materials.append(n.mat)
+        me.polygons.foreach_set('use_smooth', [True] * len(f))
+        me.set_sharp_from_angle(angle=0.6)
+        o = bpy.data.objects.new('707 ' + name, me)
+        bpy.context.scene.collection.objects.link(o)
+        o.parent = root
     return root
 
 
@@ -262,10 +328,12 @@ def grey(name, colour, rough=0.85, spots=0.0, scale=0.2):
 
 
 def heights(name, vf, mat, at=(0, 0, 0), smooth=True):
-    v, f = vf
+    v, f, *road = vf
     me = bpy.data.meshes.new(name)
     me.from_pydata(v.tolist(), [], f.tolist())
     me.polygons.foreach_set('use_smooth', [smooth] * len(f))
+    if road:
+        me.attributes.new('road', 'FLOAT', 'POINT').data.foreach_set('value', road[0].astype(np.float32))
     me.materials.append(mat)
     o = bpy.data.objects.new(name, me)
     o.location = at
@@ -283,6 +351,83 @@ def slab(name, corners, z0, z1, mat):
     return o
 
 
+def strip(a, b, half):
+    """The four corners of a straight band from a to b."""
+    q = sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
+    nx, ny = -(b[1] - a[1]) / q * half, (b[0] - a[0]) / q * half
+    return [(a[0] - nx, a[1] - ny), (b[0] - nx, b[1] - ny), (b[0] + nx, b[1] + ny), (a[0] + nx, a[1] + ny)]
+
+
+def block(at, l, w, a, z0, z1, mat):
+    c, s = cos(a), sin(a)
+    return slab('Block', [(at[0] + u * c - v * s, at[1] + u * s + v * c) for u, v in ((-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2))], z0, z1, mat)
+
+
+def hall(corners, z0, high, ridge, mat, trim):
+    """A building with a pitched roof along its longer side."""
+    c = [Vector((*q, 0)) for q in corners]
+    if (c[1] - c[0]).length < (c[2] - c[1]).length:
+        c = c[1:] + c[:1]
+    top, a, b = z0 + high, (c[0] + c[3]) / 2, (c[1] + c[2]) / 2
+    v = [(q.x, q.y, z) for z in (z0 - 1, top) for q in c] + [(q.x, q.y, top + ridge) for q in (a, b)]
+    me = bpy.data.meshes.new('Hall')
+    me.from_pydata(v, [], [(0, 1, 5, 4), (2, 3, 7, 6), (1, 2, 6, 9, 5), (3, 0, 4, 8, 7), (4, 5, 9, 8), (6, 7, 8, 9)])
+    me.materials.append(trim)
+    me.materials.append(mat)
+    me.polygons.foreach_set('material_index', [0, 0, 0, 0, 1, 1])
+    o = bpy.data.objects.new('Hall', me)
+    bpy.context.scene.collection.objects.link(o)
+    if high > 5.4:                                                     # a row of vents along the roof
+        n = int((b - a).length / 6)
+        for i in range(n):
+            q = a.lerp(b, (i + 0.5) / max(n, 1))
+            d = (b - a).normalized()
+            block((q.x, q.y), 1.7, 1.1, atan2(d.y, d.x), top + ridge - 0.4, top + ridge + 0.7, trim)
+    return o
+
+
+def edge(corners, h, mat):
+    """A raised rim with posts, so a deck reads as something built."""
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        slab('Rim', strip(a, b, 0.16), h - 0.3, h + 0.35, mat)
+        q = sqrt((b[0] - a[0]) ** 2 + (b[1] - a[1]) ** 2)
+        for i in range(int(q / 5)):
+            f = (i + 0.5) / int(q / 5)
+            block((lerp(a[0], b[0], f), lerp(a[1], b[1], f)), 0.5, 0.5, 0, h, h + 0.9, mat)
+
+
+def crane(at, a, reach, high, mat):
+    """A harbour crane: four legs, a cabin and a lattice arm."""
+    c, s = cos(a), sin(a)
+    P = lambda u, v: (at[0] + u * c - v * s, at[1] + u * s + v * c)
+    for u, v in ((-2.4, -2.4), (2.4, -2.4), (2.4, 2.4), (-2.4, 2.4)):
+        block(P(u, v), 0.6, 0.6, a, 0, high - 3, mat)
+    block(at, 6.0, 3.6, a, high - 3, high, mat)
+    for v in (-0.7, 0.7):
+        slab('Arm', strip(P(0, v), P(reach, v * 0.35), 0.16), high, high + 0.4, mat)
+    n = int(reach / 2)
+    for i in range(n):
+        f, g = i / n, (i + 1) / n
+        w, k = lerp(0.7, 0.25, f), 1 if i % 2 else -1
+        slab('Brace', strip(P(reach * f, -k * w), P(reach * g, k * w), 0.09), high + 0.1, high + 0.3, mat)
+
+
+def planks():
+    """Weathered timber decking, laid across."""
+    n = Nodes('planks')
+    at = n.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
+    x, y, z = n.split(at)
+    row = n.math('FLOOR', n.math('DIVIDE', x, 0.6))
+    pick = n.t.nodes.new('ShaderNodeTexWhiteNoise')
+    pick.noise_dimensions = '1D'
+    n.put(pick.inputs['W'], row)
+    c = n.mix(pick.outputs[0], rgb('#6d675c'), rgb('#96907f'))
+    c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.35, 8.0), 0.45, 0.7), 0.6), c, rgb('#45423b'))
+    c = n.mix(n.ramp(n.math('ABSOLUTE', n.math('SUBTRACT', n.math('FRACT', n.math('DIVIDE', x, 0.6)), 0.5)), 0.44, 0.49), c, rgb('#2c2a26'))
+    n.set(Base_Color=c, Roughness=0.9)
+    return n.mat
+
+
 def dock(scene, t, p=1.0):
     """Kaspiysk from straight above, laid out from the 1968 photograph."""
     light(scene, heading=-140)
@@ -292,28 +437,47 @@ def dock(scene, t, p=1.0):
     c = n.mix(n.ramp(n.noise(at, 0.035, 9.0), 0.36, 0.64), rgb('#4d4b45'), rgb('#8a867b'))
     c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.22, 9.0), 0.44, 0.70), 0.45), c, rgb('#34352f'))                   # scrub
     c = n.mix(n.math('MULTIPLY', n.ramp(n.noise(at, 0.05, 6.0, (0.12, 1.0, 1.0)), 0.54, 0.62), 0.55), c, rgb('#b5b0a2'))     # tracks
+    c = n.mix(n.math('MULTIPLY', n.attr('road'), 0.8), c, n.mix(n.ramp(n.noise(at, 0.5, 6.0), 0.35, 0.65), rgb('#c3beb0'), rgb('#a39d8f')))
     c = n.mix(n.ramp(z, 0.05, 1.2, 0.75, 0.0), c, rgb('#4d4b43'))                                                        # wet edge
     n.set(Base_Color=c, Roughness=0.95)
     heights('Ground', others.dock(), n.mat)
     roof, dark, pale, steel = grey('roof', '#55565a', 0.8, 0.25, 0.3), grey('shed', '#2f3134', 0.8, 0.2, 0.4), grey('pale', '#b9b6ac', 0.8, 0.15, 0.5), grey('steel', '#8d9193', 0.6, 0.2, 0.25)
+    kinds = {'steel': steel, 'pale': pale, 'planks': planks()}
     P = lambda q: [others.dock_point(*c) for c in q]
-    for i, s in enumerate(others.SHEDS):
-        slab('Shed', P(s), 0, 7 + 2 * (i % 2), dark if i < 2 else roof)
-    slab('Pier', P(others.PIER), -2, 2.4, pale)
-    slab('Stage', P(others.STAGE), -2, 2.2, steel)
+    L = lambda q: [others.lies(*c) for c in q]
+    for i, q in enumerate(others.SHEDS):
+        hall(P(q), 1.0, 6 + 2 * (i % 2), 1.8, dark if i < 2 else roof, pale)
+    for i, (q, h) in enumerate(others.HALLS):
+        hall(L(q), 0.8, h, 0.22 * h, (roof, dark, pale)[(0, 1, 0, 1, 2, 2, 0, 1, 0)[i]], pale)
+    for q, h, kind in others.DECKS:
+        slab('Deck', L(q), -1, h, kinds[kind])
+        edge(L(q), h, steel if kind == 'planks' else dark)
+    for x, y, l, w, h, a in others.ON_DECK:
+        x, y = others.lies(x, y)
+        block((x, y), l, w, radians(-a), 1.2, 1.4 + h, (pale, dark, steel, roof)[round(l * 10 + w * 10) % 4])
     slab('Barge', P(others.BARGE), -1, 3.0, steel)
     b = P(others.BARGE)
     m = (sum(q[0] for q in b) / 4, sum(q[1] for q in b) / 4)
     slab('Hold', [(m[0] + (q[0] - m[0]) * 0.72, m[1] + (q[1] - m[1]) * 0.84) for q in b], 2.9, 3.1, dark)
-    for w in others.WALL:
-        w = P(w)
-        for (ax, ay), (bx, by) in zip(w, w[1:]):
-            q = sqrt((bx - ax) ** 2 + (by - ay) ** 2)
-            nx, ny = -(by - ay) / q * 0.6, (bx - ax) / q * 0.6
-            slab('Wall', [(ax - nx, ay - ny), (bx - nx, by - ny), (bx + nx, by + ny), (ax + nx, ay + ny)], 0, 3.4, dark)
+    for w in [P(w) for w in others.WALL] + [L(w) for w in others.FENCES]:
+        for a, b in zip(w, w[1:]):
+            slab('Wall', strip(a, b, 0.6), 0, 3.4, dark)
+    for x, y, l, a in others.BOATS:
+        x, y = others.lies(x, y)
+        w, c, q = l * 0.15, cos(radians(-a)), sin(radians(-a))
+        turned = lambda pts: [(x + u * c - v * q, y + u * q + v * c) for u, v in pts]
+        slab('Boat', turned([(-l / 2, -w), (l * 0.2, -w), (l / 2, 0), (l * 0.2, w), (-l / 2, w)]), -0.4, 0.9, pale)
+        slab('Cabin', turned([(-l * 0.25, -w * 0.6), (l * 0.05, -w * 0.6), (l * 0.05, w * 0.6), (-l * 0.25, w * 0.6)]), 0.8, 2.1, dark)
+    crane(others.lies(880, 226), radians(200), 24, 17, dark)
+    crane(others.lies(1640, 560), radians(160), 30, 21, dark)
+    crane(others.lies(560, 250), radians(-70), 20, 15, dark)
+    for x, y, l, w, h, a, k in others.town():
+        c, q = cos(a), sin(a)
+        hall([(x + u * c - v * q, y + u * q + v * c) for u, v in ((-l / 2, -w / 2), (l / 2, -w / 2), (l / 2, w / 2), (-l / 2, w / 2))], 0.5, h, w * 0.24, (roof, dark, pale, roof)[k], pale)
     shore = P(others.BASIN)
     r = np.random.default_rng(6)
-    taken = [(sum(c[0] for c in P(s)) / len(s), sum(c[1] for c in P(s)) / len(s), 14) for s in (*others.SHEDS, others.STAGE, others.PIER)]
+    taken = [(sum(c[0] for c in P(s)) / len(s), sum(c[1] for c in P(s)) / len(s), 14) for s in others.SHEDS]
+    taken += [(sum(others.lies(*c)[0] for c in q) / len(q), sum(others.lies(*c)[1] for c in q) / len(q), 13) for q, _ in others.HALLS]
     for cx, cy, sx, sy, k in ((590, 170, 70, 40, 26), (660, 115, 50, 30, 18), (630, 215, 40, 25, 18), (180, 375, 30, 15, 6), (600, 330, 50, 20, 16)):      # lorries, crates and huts
         for _ in range(k * 3):
             px, py, a, l, w = cx + r.normal() * sx * 0.9, cy + r.normal() * sy * 0.9, radians(-32) + pi / 2 * r.integers(2) + r.normal() * 0.08, r.uniform(2, 11), r.uniform(1.6, 3.5)
@@ -345,12 +509,12 @@ def s1_3(scene, p, t):
     from_above(scene, 10.2 * lerp(1, 1.04, ease(p)))
 
 
-def s2_1(scene, p, t):
+def s2_1(scene, p, t, more=0.0):
     """A dark shape crossing an empty horizon, seen from a boat."""
     light(scene, heading=62)
     x = lerp(-126, 72, p)
     slid = 90 * t
-    sea.ocean(scene, 0.7, t, wind=7, centre=(0, -700), tiles=5, size=260)
+    sea.ocean(scene, 0.7, t, wind=7, slid=90 * more, centre=(0, -700), tiles=5, size=260)
     root, _ = craft(scene, 1.4, 0.8, x=x, spin=t, cruise=0.4)
     sea.leave_wake(scene, slid, voxel=thick(0.55), tip=x + TIP, tail=x + TAIL, drops=0, length=300)
     camera(scene, (0, -900, 5), (0, 0, 5), 93.2, (999, 560), 1)
@@ -371,10 +535,10 @@ LEGS = [
          up=[(0.15, REST), (0.65, FLY)], speed=[(0.1, 20), (0.5, 60)], cruise=[(0.3, 0.6)], front=[(0.3, 0.5)], air=[(0.45, 0), (0.9, 1)], glass=[(0.5, 0), (0.85, 1)], pitch=[(0.6, 0.6)]),
     # forward along the wing to the engines
     dict(to=[(0.5, (24, -12, 5.0)), (1, (30.5, -8.5, 5.6))], yaw=[(1, 27)], tilt=[(0.5, 4), (1, 5)], dist=[(0.5, 30), (1, 25)], lens=[(1, 29)], spot=[(1, (1030, 430))],
-         up=[(0.7, 0.9)], speed=[(0.7, 38)], nozzle=[(0.35, 0), (0.75, 1)], flaps=[(0.35, 0), (0.75, 24)], front=[(0.7, 1)], jet=[(0.5, 0), (0.9, 1)], glass=[(0.4, 0)], air=[(0.5, 0.5), (1, 0.9)]),
+         up=[(0.32, -1.1), (0.48, -1.1), (1, 0.9)], speed=[(0.32, 18), (0.46, 18), (1, 82)], nozzle=[(0.2, 0), (0.5, 1)], flaps=[(0.2, 0), (0.5, 24)], front=[(0.32, 0.15), (0.52, 1)], jet=[(0.42, 0), (0.66, 1)], glass=[(0.4, 0)], air=[(0.5, 0.5), (1, 0.9)]),
     # back with the exhaust to the wingtip, turning to look forward
     dict(to=[(0.4, (18, -14, 4)), (0.75, (8, -18, 2.6)), (1, (5, -18, 2.4))], yaw=[(0.3, 14), (1, -47)], tilt=[(0.5, 4), (1, 6)], dist=[(0.5, 24), (1, 23)], lens=[(1, 30)], spot=[(1, (1040, 470))],
-         up=[(0.7, 1.6)], speed=[(0.8, 55)], nozzle=[(1, 0.6)], jet=[(0.45, 1), (0.8, 0)], glass=[(0.4, 0), (0.75, 0.55), (1, 0.55)], air=[(1, 0.9)]),
+         up=[(0.7, 1.6)], speed=[(0.8, 62)], nozzle=[(1, 0.6)], jet=[(0.45, 1), (0.8, 0)], glass=[(0.4, 0), (0.75, 0.55), (1, 0.55)], air=[(1, 0.9)]),
     # inward along the trailing edge to the step
     dict(to=[(0.45, (-3, -8, 2.4)), (1, (-5.5, -1.6, 0.6))], yaw=[(0.5, -38), (1, -42)], tilt=[(0.5, 7), (1, 1.0)], dist=[(0.5, 22), (1, 14.5)], lens=[(1, 24)], spot=[(1, (1010, 440))],
          up=[(0.35, -1.7), (0.5, -1.7), (1, 1.9)], speed=[(0.4, 30), (1, 62)], nozzle=[(0.3, 1), (1, 0.3)], front=[(1, 1)], cruise=[(0.4, 1)], glass=[(0.3, 0)], air=[(0.3, 0), (0.5, 0), (1, 0.7)], pitch=[(0.4, 1.5), (1, 1.2)]),
@@ -383,10 +547,10 @@ LEGS = [
          up=[(0.45, -1.2), (1, -1.2)], speed=[(0.4, 9), (1, 9)], nozzle=[(0.3, 0)], flaps=[(0.3, 0)], front=[(0.3, 0)], cruise=[(0.3, 0.25)], air=[(0.2, 0)], pitch=[(0.4, 0)]),
     # over behind the tail to the far side, and in beside the fin
     dict(to=[(0.5, (-31, 0, 13.0)), (1, (-27.5, 1.6, 11.6))], yaw=[(0.5, -98), (1, -121)], tilt=[(0.45, 19), (0.72, 7), (1, 11)], dist=[(0.45, 42), (0.72, 27), (1, 17.5)], lens=[(1, 25)], spot=[(1, (1130, 470))],
-         up=[(0.4, 3.4)], speed=[(0.4, 64)], cruise=[(0.4, 1)], front=[(0.2, 0), (0.4, 1), (0.7, 1), (0.95, 0)], air=[(0.5, 0)], pitch=[(0.4, 0.6)]),
+         up=[(0.4, 3.4)], speed=[(0.5, 112)], cruise=[(0.4, 1)], front=[(0.2, 0), (0.4, 1), (0.7, 1), (0.95, 0)], air=[(0.5, 0)], pitch=[(0.4, 0.6)]),
     # forward along the spine, round the nose, and the only pull-back of the chapter
     dict(to=[(0.25, (-4, 2, 9)), (0.42, (26, 0, 7)), (0.62, (34, 0, 6.2)), (1, (4, 14, 4.6))], yaw=[(0.25, -146), (0.45, -205), (0.62, -268), (1, -326)], tilt=[(0.25, 14), (0.62, 3.5), (1, 9)], dist=[(0.25, 34), (0.45, 32), (0.62, 38), (1, 205)],
-         lens=[(0.6, 30), (1, 40)], spot=[(0.4, (1010, 460)), (1, (985, 540))], up=[(0.3, 3.4), (0.7, REST)], speed=[(0.3, 64), (0.7, 0)], cruise=[(0.7, 0)], pitch=[(0.5, 0)]),
+         lens=[(0.6, 30), (1, 40)], spot=[(0.4, (1010, 460)), (1, (985, 540))], up=[(0.3, 3.4), (0.7, REST)], speed=[(0.15, 108), (0.7, 0)], cruise=[(0.7, 0)], pitch=[(0.5, 0)]),
 ]
 
 
@@ -411,6 +575,13 @@ def tour_at(i, p):
     return {n: (exp(track([(a, log(b)) for a, b in v], p)) if n in ('dist', 'lens') else track(v, p)) for n, v in k.items()}
 
 
+def surge(i, p):
+    """How hard the craft is speeding up, 0 to 1. Strongest when the front eight are lit."""
+    keys, h = ROUTE[i]['speed'], 0.01
+    gain = (track(keys, min(1, p + h)) - track(keys, max(0, p - h))) / (min(1, p + h) - max(0, p - h)) * FPS / FRAMES6[i]      # metres per second, every second
+    return ease(clamp(gain / 50)) * lerp(0.35, 1, clamp(track(ROUTE[i]['front'], p)))
+
+
 def slid_at(i, p, more):
     """Metres of water gone past since chapter 6 began."""
     d = 0.0
@@ -425,13 +596,18 @@ def tour(i):
     def shot(scene, p, t, more=0.0):
         k = tour_at(i, p)
         t += sum(FRAMES6[:i]) / FPS                                    # one clock for the whole chapter
+        fast, pull = seg(k['speed'], 12, 55), surge(i, p)
+        hold((seg(p, 0, 0.15) if i == 0 else 1) * lerp(0.55, 1.0, fast) * (1 + 0.9 * pull), 0.7 * fast + 0.5 * k['front'] + 3.2 * pull)
+        k['lens'] *= 1 - 0.17 * pull                                   # the view widens and the camera drops back, as if it cannot quite keep up
+        k['dist'] *= 1 + 0.12 * pull
+        bob, nod, lean = heave(fast)
+        k['up'] += bob
         up, slid = k['up'], slid_at(i, p, more)
         light(scene, heading=-118)
-        fast = seg(k['speed'], 12, 55)
         wake = painted(fast)
         level = track([(0, 0.32), (1, 0.4)], fast)
         sea.ocean(scene, level, t, wind=5, slid=slid, centre=(0, 0), wake=wake, tiles=5 if k['dist'] > 60 else 3)
-        root, parts = craft(scene, up, k['pitch'], nozzle=k['nozzle'], flaps=k['flaps'], front=k['front'], cruise=k['cruise'], spin=t)
+        root, parts = craft(scene, up, k['pitch'] + nod, lean, nozzle=k['nozzle'], flaps=k['flaps'], front=k['front'], cruise=k['cruise'], spin=t)
         eye = orbit((k['to'][0], k['to'][1], k['to'][2] + up), k['yaw'], k['tilt'], k['dist'])
         sea.EYE[:] = [(tuple(eye), min(0.95 * k['dist'], 26))]
         for s in ('starboard', 'port') if i in (2, 3) else ('starboard',):
@@ -462,6 +638,7 @@ def tour(i):
                 sea.leave_wake(scene, slid, voxel=thick(0.22), power=0.55 * off, gust=0, tips=[(-6.9, -1.7), (-6.9, 0.0), (-6.9, 1.7)], tail=-60, tall=0.26, drops=50000, name='step', length=64)
         cam = dict(k, to=(k['to'][0], k['to'][1], k['to'][2] + up))
         pose(scene, cam)
+        rush(scene, pull)
         if i == 0:
             mark('span', (26, 0, 0.1), (26, -18.8, 0.1))
         if i == 3:
@@ -470,11 +647,9 @@ def tour(i):
             mark('ladder', *[(-46.5, 0, h) for h in (0, 5, 10, 15, 20)])
         if i == 6 and p > 0.62:
             crew(root, [(17, -7), (14, -10), (16, -6), (11, -13), (8, -9), (22, 0), (28, 0.5), (-12, 0), (17, 9)], max(0.01, seg(p, 0.62, 0.72)))
-            white = {'paint': build.simple('model', '#a9b0b3', 0.5), 'dark': build.simple('modeldark', '#8d9698', 0.6)}
-            rise = ease(seg(p, 0.66, 0.9))
-            thing('747', others.jumbo(), white, (22, lerp(150, 52, rise), 0.4))
+            airliner((23, lerp(150, 47, ease(seg(p, 0.66, 0.9))), 2.6))      # a 707 flies in alongside
             mark('km', (46, -27, 0), (-46, -27, 0))
-            mark('jumbo', (22, 52, 21.5), (22 - 70.66, 52, 21.5))
+            mark('airliner', (23, 47, 15.5), (23 - 46.6, 47, 15.5))
     return shot
 
 
@@ -484,17 +659,20 @@ def s7_1(scene, p, t, more=0.0):
     e = ease(p)
     height, storm = lerp(0.32, 3.5, e), e
     light(scene, storm, -70)
-    slid, end = 52 * t, 70 / FPS
-    surface = sea.ocean(scene, height, t, wind=14, chop=lerp(0.9, 1.25, e), slid=slid, foam=0.16 * seg(e, 0.35, 1), centre=(0, 0), tiles=5, wake=painted(lerp(1, 0.6, e)), meet=(30, end, 52 * end))
+    end = 70 / FPS
+    going = lambda q: 88 * q - 34 * min(q, end) ** 2 / (2 * end) - 34 * max(0.0, q - end)      # it loses speed as the waves build, and the sea passes just that much slower
+    slid = going(t)
+    hold(lerp(0.7, 1.5, e), 0.8 + 1.2 * e)
+    surface = sea.ocean(scene, height, t, wind=14, chop=lerp(0.9, 1.25, e), slid=slid, foam=0.16 * seg(e, 0.35, 1), centre=(0, 0), tiles=5, wake=painted(lerp(1, 0.6, e)), meet=(30, end, going(end)))
     crest = float(np.percentile(surface.pts[:, 2], 99.6))            # height of the biggest crests, the same for the whole shot
-    up = lerp(FLY, crest - 1.7, seg(e, 0.35, 1)) + 0.35 * e * sin(t * 5)      # low enough that those crests meet the hull
-    root, _ = craft(scene, up, 0.6 + 1.6 * e * sin(t * 4.1 + 0.5), 1.8 * e * sin(t * 3.0), cruise=1, spin=t, front=0.25 * e)
+    up = lerp(FLY, crest - 1.7, seg(e, 0.35, 1)) + 0.35 * e * sin(t * W0) + heave(1 - e)[0]      # low enough that those crests meet the hull
+    root, _ = craft(scene, up, 0.6 + 1.6 * e * sin(t * W0 + 0.5) + heave(1 - e)[1], 1.8 * e * sin(t * W0 - 0.8) + heave(1 - e)[2], cruise=1, spin=t, front=0.25 * e)
     for s in (-1, 1):
         sea.cushion(root, s, lerp(1.0, 0.75, e), -up, torn=e, slid=slid)
     sea.leave_wake(scene, slid, level=0.3 * e, voxel=thick(0.45), power=1, gust=1 + 0.6 * e, tip=TIP, tail=TAIL)
     hit = seg(e, 0.55, 1)
     if hit > 0:
-        sea.splash(scene, t, lerp(0.15, 0.62, hit), surface.at(30, 0, 4) - 0.2)
+        sea.splash(scene, t, lerp(0.15, 0.62, hit) + more, surface.at(30, 0, 4) - 0.2)
     print('HULL', round(up, 2), 'crest', round(crest, 2), 'at the bow', round(surface.at(30, 0, 3), 2))
     pose(scene, HOME)
 
@@ -505,7 +683,10 @@ def s7_2(scene, p, t, more=0.0):
     rise, fall = ease(seg(p, 0.08, 0.62)), seg(p, 0.68, 1) ** 1.8
     up = FLY + rise * 24 - fall * 24.5
     pitch, roll = 24 * rise - 33 * fall, 16 * fall
-    slid = 85 * t * (1 - 0.1 * rise)
+    n7 = 75
+    pace = lambda q: lerp(112, 58, ease(seg(q, 0.08, 0.62))) - 22 * seg(q, 0.72, 1)      # climbing costs it its speed
+    slid = sum(pace(i / n7) for i in range(round(p * n7))) / FPS + pace(1) * more
+    hold(1 + 0.9 * fall, 0.8 + 1.4 * seg(p, 0.25, 0.4) * (1 - seg(p, 0.7, 0.8)) + 1.5 * fall)
     surface = sea.ocean(scene, 0.6, t, wind=6, slid=slid, centre=(0, 0), tiles=5, wake=painted(1 - seg(rise, 0.05, 0.5)))
     root, _ = craft(scene, up, pitch, roll, cruise=1, front=seg(p, 0.25, 0.4) * (1 - seg(p, 0.7, 0.8)), spin=t, elevator=-14 * (1 - fall) * seg(p, 0, 0.1))
     root.location.x = -4 * fall
@@ -519,7 +700,7 @@ def s7_2(scene, p, t, more=0.0):
     if power > 0.05:
         sea.leave_wake(scene, slid, voxel=thick(0.45), power=power, gust=power, tip=TIP - 90 * seg(rise, 0, 0.45), tail=TAIL - 90 * seg(rise, 0, 0.45))
     if fall > 0.8:                                                     # port float and nose go in first
-        sea.splash(scene, t, 0.25 + 0.5 * seg(fall, 0.8, 1), 0.0)
+        sea.splash(scene, t, 0.25 + 0.5 * seg(fall, 0.8, 1) + more, 0.0)
     mark('ceiling', (-60, 0, 13), (62, 0, 13))
     mark('lift', 9, 0, up + 8)
     pose(scene, HOME)
@@ -532,6 +713,7 @@ def s7_3(scene, p, t, more=0.0):
     q = ease(seg(p, 0.08, 0.66))
     light(scene, 0.0, -120)
     near = scale > 0.25
+    hold(lerp(1, 0.25, z), 0.8 * (1 - z))
     slid = 119 * t
     if near:
         if scale > 3:                                              # modelled waves flatten out before they are swapped for a painted sea, so the edge of the model never shows
@@ -622,7 +804,7 @@ def salt_blades(steel):
     return build.add('Blades', m, {'steel': steel}, bpy.context.scene.collection)
 
 
-def blade_spot(k=6, u=0.42):
+def blade_spot(k=6, u=0.42, SIT=SIT):
     """A point on the forward face of blade k, and the direction that face looks, in craft axes."""
     q = (SIT - 0.18) / 0.465
     tw, chord = lerp(0.45, 1.05, q), lerp(0.10, 0.135, q)
@@ -637,15 +819,22 @@ def rusting(age, spot):
     n = Nodes('rusting')
     m = n.math
     rest = n.attr('rest', 'Vector')
-    gap = n.t.nodes.new('ShaderNodeVectorMath')
-    gap.operation = 'DISTANCE'
-    n.put(gap.inputs[0], rest)
-    gap.inputs[1].default_value = spot
     big, small = n.noise(rest, 60.0, 9.0), n.noise(rest, 420.0, 7.0)
-    far = m('ADD', gap.outputs['Value'], m('MULTIPLY', m('SUBTRACT', m('ADD', m('MULTIPLY', big, 0.7), m('MULTIPLY', small, 0.3)), 0.5), 0.085))
-    reach = 0.062 * age
-    rust = n.ramp(far, reach, reach - 0.012) if age > 0 else 0.0
-    halo = n.ramp(far, reach + 0.02 * age + 1e-4, reach) if age > 0 else 0.0
+    rough_edge = m('MULTIPLY', m('SUBTRACT', m('ADD', m('MULTIPLY', big, 0.7), m('MULTIPLY', small, 0.3)), 0.5), 0.085)
+    r, rust, halo = np.random.default_rng(3), 0.0, 0.0
+    # the grain's own blade goes first. Salt has settled on the blades around it too, and they follow
+    places = [(spot, 0.0, 0.070)] + [(tuple(blade_spot(k, r.uniform(0.2, 0.8), r.uniform(0.27, 0.60))[0]), 0.30 + 0.045 * abs(k - 6) + r.uniform(0, 0.08), r.uniform(0.050, 0.085)) for k in (5, 7, 4, 8, 5, 7, 3, 9, 6, 4, 8, 2, 10, 5, 7)]
+    for at, late, wide in places:
+        grown = seg(age, late, 1.0) ** 0.8
+        if grown <= 0:
+            continue
+        gap = n.t.nodes.new('ShaderNodeVectorMath')
+        gap.operation = 'DISTANCE'
+        n.put(gap.inputs[0], rest)
+        gap.inputs[1].default_value = at
+        far, reach = m('ADD', gap.outputs['Value'], rough_edge), wide * grown
+        rust = m('MAXIMUM', rust, n.ramp(far, reach, reach - 0.012))
+        halo = m('MAXIMUM', halo, n.ramp(far, reach + 0.02 * grown + 1e-4, reach))
     lines = n.noise(rest, 30.0, 4.0, (1.0, 14.0, 14.0))
     steel = n.mix(lines, rgb('#8f989b'), rgb('#c5cacb'))
     c = n.mix(m('MULTIPLY', halo, 0.55), steel, rgb('#8d5a34'))
@@ -681,6 +870,7 @@ def lamp(scene, at, to, size, watts):
 def s7_4(scene, p, t, more=0.0):
     """From the sea, up with the spray, into an engine and onto one blade."""
     ride = ease(seg(p, LAND, 0.80))
+    hold(lerp(1.0, 0.35, ease(seg(p, 0.4, LAND))), lerp(0.4, 1.6, seg(p, 0.2, 0.5)) * (1 - ride) + 0.25 * ride)
     light(scene, 0.12 * (1 - ride), -48)
     gone = 60 * t
     up = 0.9
@@ -748,28 +938,34 @@ def s7_4(scene, p, t, more=0.0):
 def s7_5(scene, p, t, more=0.0):
     """Ten jets drag the hull out of a wall of spray, then eight go dark."""
     e, off = ease(seg(p, 0.22, 0.72)), seg(p, 0.78, 0.94)
+    pull = sin(pi * seg(p, 0.02, 0.74)) ** 1.5                         # all ten engines: the camera is left behind for a moment
+    hold(1 + 0.8 * pull, 1.0 + 3.0 * pull + 0.6 * (1 - off))
     light(scene, 0.0, -60)
     speed = lerp(14, 66, seg(p, 0, 0.7))
     slid = 200 + 14 * t + (66 - 14) * (0.5 * min(t, 1.9) ** 2 / 1.9 + max(0.0, t - 1.9))
-    up = lerp(REST + 0.3, 3.0, e)
+    bob, nod, lean = heave(e)
+    up = lerp(REST + 0.3, 3.0, e) + bob
     wet = 1 - e
     sea.ocean(scene, 0.45, t, wind=6, slid=slid, centre=(-20, 0), tiles=5, wake=painted(0.7 + 0.3 * e))
-    craft(scene, up, lerp(1.0, 2.4, sin(pi * e)), nozzle=1 - seg(p, 0.6, 0.8), flaps=26 * (1 - seg(p, 0.65, 0.85)), front=1 - off, cruise=1, spin=t, turning=1)
+    craft(scene, up, lerp(1.0, 2.4, sin(pi * e)) + nod, lean, nozzle=1 - seg(p, 0.6, 0.8), flaps=26 * (1 - seg(p, 0.65, 0.85)), front=1 - off, cruise=1, spin=t, turning=1)
     sea.leave_wake(scene, slid, voxel=thick(0.42), power=0.9, gust=1.2 - 0.4 * e, tip=TIP, tail=TAIL, tall=lerp(0.85, 0.9, e), length=lerp(150, 190, e))
     if wet > 0.04:                                                     # water blown out from under the wing on both sides, and torn off the hull
         sea.leave_wake(scene, slid, voxel=thick(0.42), power=0.95 * wet, gust=0, tips=[(14, -8), (14, 8), (8, -15), (8, 15), (-6, -2.4), (-6, 2.4)], tail=-90, tall=lerp(0.35, 0.62, wet), drops=70000, name='wall', length=120)
     a = seg(p, 0.7, 1)
-    pose(scene, dict(to=(lerp(-2, 10, a), 0, lerp(6.5, 8, a)), yaw=-51, tilt=lerp(3.2, 4.4, a), dist=lerp(104, 142, a), lens=36, spot=(1010, 470), slide=0))
+    pose(scene, dict(to=(lerp(-2, 10, a), 0, lerp(6.5, 8, a)), yaw=-51, tilt=lerp(3.2, 4.4, a), dist=lerp(104, 142, a) * (1 + 0.12 * pull), lens=36 * (1 - 0.17 * pull), spot=(1010, 470), slide=0))
+    rush(scene, pull)
 
 
 def s7_6(scene, p, t, more=0.0):
     """An island and a storm grow ahead."""
     e, storm = ease(p), ease(seg(p, 0.25, 1))
+    hold(lerp(0.9, 1.3, storm), 0.9)
+    bob, nod, lean = heave(1.3)
     light(scene, storm, 150)
     slid = 119 * t
     gap = exp(lerp(log(7200), log(1150), e))
     sea.ocean(scene, lerp(0.5, 1.1, storm), t, wind=8, slid=slid, centre=(-20, 0), tiles=5, foam=0.05 * storm, wake=painted(), haze=lerp(11000, 5200, storm))
-    craft(scene, FLY, 0.6, cruise=1, spin=t)
+    craft(scene, FLY + bob, 0.6 + nod, lean, cruise=1, spin=t)
     sea.leave_wake(scene, slid, voxel=thick(0.42), tip=TIP, tail=TAIL, power=0.62, gust=0.35, tall=0.72, length=108)
     n = Nodes('rock')
     at = n.t.nodes.new('ShaderNodeNewGeometry')
@@ -815,6 +1011,7 @@ def s8_3(scene, p, t, more=0.0):
     age = (p - 0.27) * 50 / FPS * 1.8
     if 0 < age < 2.4:
         sea.splash(scene, t, age)
+    hold(1 + 1.6 * seg(p, 0.24, 0.3) * (1 - seg(p, 0.35, 0.6)), 2.5 * seg(p, 0.26, 0.3) * (1 - seg(p, 0.3, 0.5)))
     pose(scene, HOME)
 
 
@@ -866,7 +1063,7 @@ def spray_test(scene, p, t, more=0.0):
 
 
 # shot: (function, frames of movement)
-SHOTS = {'1.1': (s1_1, 60), '1.3': (s1_3, 30), '2.1': (s2_1, 30), '2.2': (s2_2, 30), **{f'6.{i + 1}': (tour(i), FRAMES6[i]) for i in range(7)},
+SHOTS = {'1.1': (s1_1, 55), '1.3': (s1_3, 30), '2.1': (s2_1, 30), '2.2': (s2_2, 30), **{f'6.{i + 1}': (tour(i), FRAMES6[i]) for i in range(7)},
          '7.1': (s7_1, 70), '7.2': (s7_2, 75), '7.3': (s7_3, 65), '7.4': (s7_4, 130), '7.5': (s7_5, 65), '7.6': (s7_6, 65), '8.3': (s8_3, 50),
          'rest': (rest_home, 1), 'fly': (fly_home, 1), '11.a': (s11_a, 1), '11.c': (s11_c, 90), 'spray': (spray_test, 24)}
 
@@ -893,6 +1090,9 @@ def play(scene, name, f):
     p = min(1.0, f / n)
     more = max(0, f - n) / FPS
     t = f / FPS
+    HAND.clear()
+    on = 0.0 if name in ('1.1', '1.3', '2.2', 'rest', 'fly', '11.a', '11.c', 'spray') else {'2.1': 0.8, '8.3': 0.7}.get(name, 1.0)
+    HAND.update(t=t + (sum(FRAMES6[:int(name[2]) - 1]) / FPS if name.startswith('6.') else 0), sway=on, on=on)
     if fn.__code__.co_argcount == 4:
         fn(scene, p, t, more)
     else:

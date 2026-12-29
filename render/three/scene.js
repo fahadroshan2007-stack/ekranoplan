@@ -7,13 +7,15 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 
 const INK = '#14252d', LINEN = '#c4d1d5', PALE = '#d6e0e3', AIR = '#ff5a1f', WATER = '#7d98a1', NIGHT = '#14252d', MOON = '#a9bcc3';
-const FPS = 24, SS = 2, S = 10.2, REST = -2.45, FLY = 2.2;            // S: pixels per metre in the home position, the same as the realistic shots
+const FPS = 24, IDLE = 8, TURN = 3, SS = 2, S = 10.2, REST = -2.45, FLY = 2.2;            // S: pixels per metre in the home position, the same as the realistic shots
 const srgb = (h) => new THREE.Color(h).convertLinearToSRGB();          // colours are written straight to the picture
 const v3 = (x, y, z) => new THREE.Vector3(x, z, -y);                    // Blender axes to three.js axes
 const at = (px, py, y = 0) => v3((px - 999) / S, y, (610 - py) / S);    // a place in the 1600 x 900 home picture
 const rnd = (i) => { const s = Math.sin(i * 127.1 + 311.7) * 43758.5453; return s - Math.floor(s); };
 const lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v)), seg = (p, a, b) => clamp((p - a) / (b - a));
 const ease = (t) => t * t * (3 - 2 * t), out = (t) => 1 - (1 - t) ** 3, rad = (d) => (d * Math.PI) / 180, many = (n, f) => Array.from({ length: n }, (_, i) => f(i));
+// Idle loops are drawn 8 times a second and repeat every TURN seconds, so everything that sways or slides does it in whole steps per turn.
+const W0 = (2 * Math.PI) / TURN, run = (t, rate, period) => (t * Math.sign(rate) * Math.max(1, Math.round((Math.abs(rate) * TURN) / period)) * period) / TURN;
 
 const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1); renderer.outputColorSpace = THREE.LinearSRGBColorSpace; renderer.autoClear = false;
@@ -23,10 +25,10 @@ document.body.append(renderer.domElement);
 // pass 1: which way each surface faces, which part it is, how strongly it is filled and inked, and how far away it is
 let nextId = 1;
 const facts = (id, look) => new THREE.ShaderMaterial({
-  uniforms: { id: { value: id }, look: { value: new THREE.Vector2(look.fill ?? 1, look.ink ?? 1) }, wipe: { value: look.wipe ?? 9 }, w: { value: look.w } }, side: THREE.DoubleSide, glslVersion: THREE.GLSL3,
+  uniforms: { id: { value: id }, look: { value: new THREE.Vector2(look.fill ?? 1, look.ink ?? 1) }, wipe: { value: look.wipe ?? 9 }, deep: { value: look.deep ?? 0 }, w: { value: look.w } }, side: THREE.DoubleSide, glslVersion: THREE.GLSL3,
   vertexShader: 'out vec3 n; out float d; void main(){ n = normalMatrix * normal; vec4 p = modelViewMatrix * vec4(position,1.); d = -p.z; gl_Position = projectionMatrix * p; }',
-  fragmentShader: `uniform float id, wipe, w; uniform vec2 look; in vec3 n; in float d; layout(location=0) out vec4 a; layout(location=1) out vec4 b;
-    void main(){ vec3 m = normalize(n); if(!gl_FrontFacing) m = -m; float k = wipe > 1. ? 1. : smoothstep(1. - wipe * 1.12, 1. - wipe * 1.12 + .1, gl_FragCoord.x / w); a = vec4(m, d); b = vec4(id, 1., look.x * smoothstep(.6, 1., k), look.y * k); }`,
+  fragmentShader: `uniform float id, wipe, w, deep; uniform vec2 look; in vec3 n; in float d; layout(location=0) out vec4 a; layout(location=1) out vec4 b;
+    void main(){ vec3 m = normalize(n); if(!gl_FrontFacing) m = -m; float k = wipe > 1. ? 1. : smoothstep(1. - wipe * 1.12, 1. - wipe * 1.12 + .1, gl_FragCoord.x / w); a = vec4(m, d); b = vec4(id, 1., (look.x + deep) * smoothstep(.6, 1., k), look.y * k); }`,
 });
 // pass 2: paper, tone and ink
 const paper = new THREE.ShaderMaterial({
@@ -56,7 +58,7 @@ const paper = new THREE.ShaderMaterial({
       if (b.y > .5) {
         float light = clamp(dot(a.xyz, normalize(vec3(-.35, .8, .5))), -1., 1.);
         vec3 f = mix(body, vec3(1.), .10 + .30 * max(light, 0.)); f = mix(f, ink, .22 * (1. - smoothstep(-.45, .5, light)));
-        c = mix(c, f, b.z);
+        c = mix(c, f, min(b.z, 1.)); c = mix(c, mix(ink, vec3(.45,.55,.60), .16 + .5 * smoothstep(.55, 1., light)), max(b.z - 1., 0.) * .86);
       }
       c += (hash(q) - .5) * .022 + (mod(q.x + q.y, 2.) - .5) * .012;
       float o; float e = edge(px * wide, o); float o2; edge(px * wide * 1.9, o2);
@@ -67,7 +69,7 @@ const paper = new THREE.ShaderMaterial({
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), paper); quad.frustumCulled = false;
 const flat = new THREE.Scene(); flat.add(quad); const flatCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
 const world = new THREE.Scene(), over = new THREE.Scene();              // solids that get inked, and lines, water and air laid over them
-let target, W = 1920, cam, marks = {}, palette;
+let target, W = 1920, cam, marks = {}, palette, D = 320;
 function sized(w, h) {
   if (target?.width === w && target.height === h) return; target?.dispose();
   target = new THREE.WebGLRenderTarget(w, h, { count: 2, type: THREE.FloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter });
@@ -79,7 +81,7 @@ function empty(scene) {
 // ---------------------------------------------------------------- camera
 /** Same rules as the realistic shots: yaw 0 looks at the starboard side, 90 at the nose, and `spot` is where the target lands in the picture. */
 function view({ to = [0, 0, 6], yaw = 0, tilt = 0, dist = 320, lens = 73.44, spot = [999, 548.8] } = {}) {
-  const a = rad(yaw), b = rad(tilt), f = (1600 * lens) / 36, n = 1;
+  D = dist; const a = rad(yaw), b = rad(tilt), f = (1600 * lens) / 36, n = 1;
   cam = new THREE.PerspectiveCamera(); cam.matrixAutoUpdate = true;
   cam.position.copy(v3(to[0] + dist * Math.sin(a) * Math.cos(b), to[1] - dist * Math.cos(a) * Math.cos(b), to[2] + dist * Math.sin(b)));
   if (tilt > 89) cam.up.copy(v3(0, 1, 0)); cam.lookAt(v3(...to)); cam.updateMatrixWorld(true);
@@ -91,15 +93,15 @@ const mark = (name, ...pts) => { marks[name] = pts.map((q) => { const v = q.clon
 // ---------------------------------------------------------------- things to draw
 const models = {};
 /** Put a craft in the scene with its nose at `at`. look: fill and ink strength, wipe (0 to 1, drawn in from the nose). parts: which to keep. */
-function put(name, { nose, size = 1, pitch = 0, yaw = 0, look = {}, parts, turn } = {}) {
+function put(name, { nose, size = 1, pitch = 0, yaw = 0, roll = 0, look = {}, parts, turn } = {}) {
   const g = new THREE.Group(), m = models[name].clone(true), ids = new Map();
   if (name === 'km') m.position.copy(v3(-46, 0, 0));                    // its own zero point is 46 m behind the nose
   for (const o of [...m.children]) if (parts && !parts(o.name)) m.remove(o);
   m.traverse((o) => {
     if (!o.isMesh) return; let n = o; while (n.parent && n.parent !== m) n = n.parent;
-    if (!ids.has(n.name)) ids.set(n.name, nextId++); o.material = facts(ids.get(n.name), { ...look, w: W * SS });
+    if (!ids.has(n.name)) ids.set(n.name, nextId++); o.material = facts(ids.get(n.name), { ...look, deep: /glass|dark|holes|panes|ribs|lids/.test(n.name) ? 1 : 0, w: W * SS });
   });
-  turn?.(m); g.add(m); g.position.copy(nose); g.rotation.order = 'YZX'; g.rotation.set(0, rad(yaw), rad(pitch)); g.scale.setScalar(size); world.add(g); return g;
+  turn?.(m); g.add(m); g.position.copy(nose); g.rotation.order = 'YZX'; g.rotation.set(rad(roll), rad(yaw), rad(pitch)); g.scale.setScalar(size); world.add(g); return g;
 }
 /** The KM exactly where it sits in the realistic home picture. */
 const home = (keel, o = {}) => { const g = put('km', { nose: v3(46, 0, keel), ...o }); return g; };
@@ -139,18 +141,18 @@ function cushion(x0, x1, y0, y1, z0, z1, a, front = false) {
   });
   const o = put2(new THREE.Mesh(g, m), front, 1); o.scale.set(x1 - x0, z1 - z0, Math.abs(y1 - y0)); o.position.copy(v3((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2));
 }
-const wave = (x, t, a) => a * (Math.sin(x * 0.115 + t * 1.3) * 0.6 + Math.sin(x * 0.29 - t * 1.9 + 1.7) * 0.28 + Math.sin(x * 0.61 + t * 2.7) * 0.12);
+const wave = (x, t, a) => a * (Math.sin(x * 0.115 + t * W0) * 0.6 + Math.sin(x * 0.29 - t * W0 + 1.7) * 0.28 + Math.sin(x * 0.61 + t * 2 * W0) * 0.12);
 /** Side view of the water: the surface as one ink line, short strokes below it, and a thin wash over whatever is under water. z is its height in metres. */
-function water(t, { z = 0, amp = 0.12, wash = 0.34, c = WATER, line = 1.8, hatch = 0.34 } = {}) {
-  const xs = many(121, (i) => -100 + i * 1.35), top = xs.map((x) => z + wave(x, t, amp));
-  const pos = [], idx = []; xs.forEach((x, i) => { for (const h of [top[i], -45]) { const q = v3(x, -60, h * (260 / 320) + 6 * (60 / 320)); pos.push(q.x, q.y, q.z); } if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1); });
+function water(t, { z = 0, amp = 0.12, wash = 0.34, c = WATER, line = 1.8, hatch = 0.34, flow = 0.6 } = {}) {
+  const xs = many(231, (i) => -160 + i * 1.35), top = xs.map((x) => z + wave(x, t, amp));
+  const pos = [], idx = []; xs.forEach((x, i) => { for (const h of [top[i], -45]) { const q = v3(x, -60, h * ((D - 60) / D) + 6 * (60 / D)); pos.push(q.x, q.y, q.z); } if (i) idx.push(2 * i - 2, 2 * i - 1, 2 * i, 2 * i, 2 * i - 1, 2 * i + 1); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); put2(new THREE.Mesh(g, plain(c, wash)), true, 5);
   stroke(xs.map((x, i) => v3(x, 0, top[i])), { w: line, front: true, z: 6 });
-  for (let i = 0; i < 7; i++) { const d = 1.4 + i * i * 0.36; stroke(xs.map((x) => v3(x, 0, z - d + wave(x * 0.8 + i * 9, t * 0.8 + i, 0.12 + i * 0.04))), { w: 1.1, a: hatch, dash: 3.6 - i * 0.3, gap: 1.6 + i * 0.95, slide: -t * 0.6 + i * 3, z: 1 }); }
+  for (let i = 0; i < 7; i++) { const d = 1.4 + i * i * 0.36; stroke(xs.map((x) => v3(x, 0, z - d + wave(x * 0.8 + i * 9, t + i, 0.12 + i * 0.04))), { w: 1.1, a: hatch, dash: 3.6 - i * 0.3, gap: 1.6 + i * 0.95, slide: run(t, -flow, 5.2 + i * 0.65) + i * 3, z: 1 }); }
 }
 /** Water as a plane seen from an angle: broken strokes running across the view. */
 function plane(t, { x = [-90, 60], y = [-60, 60], step = 3, a = 0.42, amp = 0.15, z = 0, c } = {}) {
-  let k = 0; for (let v = x[0]; v <= x[1]; v += step) { k++; const o = rnd(k) * 9; stroke(many(41, (i) => { const w = lerp(y[0], y[1], i / 40); return v3(v + wave(w + o * 5, t, 0.5), w, z + wave(w * 1.3 + o, t, amp)); }), { w: 1.1, a: a * (0.5 + 0.5 * rnd(k * 3.1)), c, dash: 2 + 4 * rnd(k * 7), gap: 2 + 5 * rnd(k * 5), slide: o - t, z: 0 }); }
+  let k = 0; for (let v = x[0]; v <= x[1]; v += step) { k++; const o = rnd(k) * 9, on = 2 + 4 * rnd(k * 7), off = 2 + 5 * rnd(k * 5); stroke(many(41, (i) => { const w = lerp(y[0], y[1], i / 40); return v3(v + wave(w + o * 5, t, 0.5), w, z + wave(w * 1.3 + o, t, amp)); }), { w: 1.1, a: a * (0.5 + 0.5 * rnd(k * 3.1)), c, dash: on, gap: off, slide: o + run(t, -1, on + off), z: 0 }); }
 }
 /** Spray in ink: drops and short flicks, thrown up from (x, z) backwards. */
 function spray(x, z, long, high, n, seed, a, y = -20) {
@@ -161,7 +163,7 @@ function spray(x, z, long, high, n, seed, a, y = -20) {
   }
   for (const [rim, col] of [[0.06, palette.ink], [0, '#f3f7f7']]) { const m = new THREE.InstancedMesh(c, plain(col, a), dots.length), o = new THREE.Object3D(); dots.forEach(([q, r], i) => { o.position.copy(q); o.quaternion.copy(cam.quaternion); o.scale.setScalar(r + rim); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); put2(m, true, rim ? 7 : 8); }
 }
-const flow = (pts, t, a, w = 4, c = AIR) => { const q = new THREE.CatmullRomCurve3(pts).getPoints(60); stroke(q, { c, w, a, dash: 5, gap: 1.7, slide: -t * 11, z: 3 }); };
+const flow = (pts, t, a, w = 4, c = AIR, k = 1) => { const q = new THREE.CatmullRomCurve3(pts).getPoints(60); stroke(q, { c, w, a, dash: 5, gap: 1.7, slide: run(t, -11 * k, 6.7), z: 3 }); };
 
 // ---------------------------------------------------------------- the drawings
 const shade = (k) => { const m = (a, b) => '#' + new THREE.Color(a).lerp(new THREE.Color(b), k).getHexString(); palette = { ink: m(INK, MOON), linen: m(LINEN, NIGHT), body: m(PALE, '#1d3038') }; };
@@ -178,7 +180,7 @@ function tips(k, a, t, close) {
   const w = new THREE.Group(); world.add(w); const g = cut(FOIL, half * 2, 17.6 / 92); const m = solid(g); world.remove(m); w.add(m); w.position.copy(v3(0, 0, h + 0.6));
   if (k > 0) cushion(-8.2, 8.2, -half, half, sea + 0.05, h, k * 0.72);
   for (const s of [-1, 1]) {
-    const wide = lerp(5.2, 7.6, k), tall = lerp(5.2, 1.75, k), drift = lerp(1.0, 8, k), long = 64, pts = many(200, (i) => { const u = i / 199, th = u * 26 - t * 5, r = 0.10 + 0.9 * u ** 0.6; return v3(-6 - u * long, s * (half + 0.4 + drift * u + Math.sin(th) * wide * r * 0.62), Math.max(sea + 0.3, h + 0.5 + lerp(0, -0.6, k) * u + Math.cos(th) * tall * r * 0.62)); });
+    const wide = lerp(5.2, 7.6, k), tall = lerp(5.2, 1.75, k), drift = lerp(1.0, 8, k), long = 64, pts = many(200, (i) => { const u = i / 199, th = u * 26 - t * 2 * W0, r = 0.10 + 0.9 * u ** 0.6; return v3(-6 - u * long, s * (half + 0.4 + drift * u + Math.sin(th) * wide * r * 0.62), Math.max(sea + 0.3, h + 0.5 + lerp(0, -0.6, k) * u + Math.cos(th) * tall * r * 0.62)); });
     tube(pts.slice(0, Math.max(3, Math.round(200 * a))), lerp(0.24, 0.13, k), { a: lerp(1, 0.75, k) });
     if (k < 1) for (const x of [-4, 1.5, 6]) { const q = many(16, (i) => { const th = (i / 15) * 4.4 * a; return v3(x - i * 0.12, s * (half - 3.6 + (i < 5 ? i * 0.85 : 3.6 + 2.4 * Math.sin((i - 4) * 0.42 * a))), h - 1.6 + (i < 5 ? 0 : 2.6 * (1 - Math.cos((i - 4) * 0.36 * a)))); }); tube(q, 0.12, { a: (1 - k) * a }); }
   }
@@ -190,7 +192,24 @@ const orl = (o) => put('orlyonok', { nose: v3(29, 0, 0), ...o });
 const ORLVIEW = { to: [0, 0, 6], yaw: 24, tilt: 7, dist: 190, lens: 55, spot: [1000, 520] };
 /** Side-on, so it stands where the KM stood, then the camera walks round to the front quarter. */
 const orlView = (e) => view({ to: [0, 0, 6], yaw: lerp(0, 38, e), tilt: lerp(0, 9, e), dist: lerp(320, 150, e), lens: lerp(94, 46, e), spot: [lerp(1010, 985, e), lerp(532, 500, e)] });
-const LUN = 'M73.8 4 C71.8 6.2 67.8 7 63.8 7.8 L63 8 L62 8 L61.8 6.9 L54.6 6.9 L54.4 8 L18.8 8 L11.4 13.9 L10 19.2 L5 19.2 L1.6 13.9 L1.8 7.4 L.8 7.3 L.8 6.2 L27.8 1.6 L27.8 .7 L49.8 0 L65.8 .6 Z';
+/** A drawing sheet with a craft from the side and from above, both at `u` pixels per metre. Every squared line is one metre. */
+function sheet(name, long, span, u, p, { up = 0, ground = 352, middle = 612, right = 1512 } = {}) {
+  view(); const s = u / S, x1 = right, x0 = right - long * u, grid = seg(p, 0, 0.15);
+  for (let m = -1; m <= long + 1.01; m++) stroke([at(x1 - m * u, 96, -30), at(x1 - m * u, 868, -30)], { w: m % 5 ? 0.7 : 1.1, a: (m % 5 ? 0.13 : 0.26) * grid, z: 0 });
+  for (let y = 0, k = 0; y < 772; y += u, k++) stroke([at(x0 - u, 96 + y, -30), at(x1 + u, 96 + y, -30)], { w: 0.7, a: 0.13 * grid, z: 0 });
+  const a = seg(p, 0.05, 0.55), b = seg(p, 0.40, 0.95);
+  if (a > 0) put(name, { nose: at(x1, ground - up * u), size: s, look: { wipe: a < 1 ? a : 9 } });
+  if (b > 0) put(name, { nose: at(x1, middle), size: s, roll: 90, look: { wipe: b < 1 ? b : 9 } });
+  stroke([at(x0 - u, ground), at(x1 + u, ground)], { w: 1.6, a: grid, z: 1 });
+  if (p > 0.5) put('person', { nose: at(x0 - 0.3 * u, ground), size: s, yaw: 90, look: { fill: seg(p, 0.5, 0.7), ink: seg(p, 0.5, 0.7) } });
+  mark('long', at(x0, ground), at(x1, ground)); mark('span', at(x0, middle - (span * u) / 2), at(x0, middle + (span * u) / 2)); mark('person', at(x0 - 0.3 * u, ground - 1.9 * u));
+}
+/** The three test craft in line on one waterline, all at the same scale. right: where the last bow is. */
+const LINE = [['sm1', 46, 20.0, 0.32], ['sm2', 22, 20.0, 0.32], ['sm5', 0, 18.0, 0.36]];
+function lineup(u, right, look = {}) {
+  for (const [n, m, long, deep] of LINE) { put(n, { nose: at(right - m * u, 610 + deep * u), size: u / S, look }); mark(n, at(right - (m + long) * u, 610), at(right - m * u, 610)); }
+}
+const lunHull = (o) => put('lun', { nose: v3(36.9, 0, 0), ...o });
 
 const SHOTS = {
   // ---- the maker
@@ -205,9 +224,9 @@ const SHOTS = {
   '3.2': [55, (p, t) => {
     const e = ease(seg(p, 0, 0.45)), v = seg(p, 0.35, 1), b = seg(p, 0.55, 1);
     view({ to: [0, 0, 0], yaw: 16, tilt: 12, dist: lerp(60, 13, e), lens: 60, spot: [1000, 500] }); foil(e); plane(t, { x: [-40, 30], y: [-20, 24], step: 0.7, z: lerp(0.5, 3.1, e), a: 0.45, amp: 0.04 });
-    for (let i = 0; i < 5; i++) { const y = -1.55 + i * 0.75; flow([v3(4, y, 0.25), v3(1.6, y, 0.33), v3(0.5, y, 0.62), v3(-1, y, 0.44), v3(-4.5, y, 0.1)], t * 0.12 * (1 + v), 0.42 * e, 2.2, INK); }
+    for (let i = 0; i < 5; i++) { const y = -1.55 + i * 0.75; flow([v3(4, y, 0.25), v3(1.6, y, 0.33), v3(0.5, y, 0.62), v3(-1, y, 0.44), v3(-4.5, y, 0.1)], t, 0.42 * e, 2.2, INK, 0.2); }
     for (let i = 0; i < 420 * b; i++) {                                 // vapour starts behind the front edge and spreads back as the speed climbs
-      const u = rnd(i * 1.7) ** 0.8 * (0.35 + 0.65 * b), x = 0.62 - u * 3.0, y = -1.5 + 3.0 * rnd(i * 4.3), r = (0.02 + 0.10 * rnd(i * 3.1) ** 2) * (0.5 + u), on = x > -1.25 ? foilTop(x) : foilTop(-1.25) - 0.05;
+      const u = ((rnd(i * 1.7) + t / TURN) % 1) ** 0.8 * (0.35 + 0.65 * b), x = 0.62 - u * 3.0, y = -1.5 + 3.0 * rnd(i * 4.3), r = (0.02 + 0.10 * rnd(i * 3.1) ** 2) * (0.5 + u), on = x > -1.25 ? foilTop(x) : foilTop(-1.25) - 0.05;
       const m = new THREE.Mesh(BUBBLE, facts(5000 + i, { w: W * SS })); m.scale.setScalar(r); m.position.copy(v3(x, y, on + r + rnd(i * 5.9) ** 2 * 0.42 * (0.2 + u))); world.add(m);
     }
     mark('boil', v3(-0.9, -1.5, 0.95)); marks.speed = [[Math.round(lerp(20, 66, v)), 0]];
@@ -216,7 +235,7 @@ const SHOTS = {
     const e = ease(p); view({ to: [0, 0, 0], yaw: lerp(16, 26, e), tilt: lerp(12, 9, e), dist: 13, lens: 60, spot: [1000, lerp(500, 470, e)] });
     foil(1, lerp(1, 2.6, e)); const z = lerp(3.1, -0.85, e); plane(t, { x: [-14, 9], y: [-9, 16], step: 0.42, z, a: 0.55, amp: 0.035 });
     const a = seg(p, 0.6, 1); if (a > 0) cushion(-1.35, 1.3, -1.5 * 2.6, 1.5 * 2.6, z + 0.02, 0.02, a * 0.75);
-    for (let i = 0; i < 5; i++) { const y = -3.4 + i * 1.7; flow([v3(4.6, y, 0.3), v3(1.9, y, 0.42), v3(0.5, y, 0.78), v3(-1.2, y, 0.55), v3(-4.6, y, 0.2)], t * 0.2, a * 0.9, 3.4); }
+    for (let i = 0; i < 5; i++) { const y = -3.4 + i * 1.7; flow([v3(4.6, y, 0.3), v3(1.9, y, 0.42), v3(0.5, y, 0.78), v3(-1.2, y, 0.55), v3(-4.6, y, 0.2)], t, a * 0.9, 3.4, AIR, 0.3); }
     mark('wing', v3(0.2, -3.9, 0.3)); mark('water', v3(2.4, -3.9, z));
   }],
   // ---- the idea
@@ -231,27 +250,34 @@ const SHOTS = {
     mark('chord', v3(x1 - long, f, h + long * 0.17), v3(x1, f, h + long * 0.17)); mark('height', v3(x1 + 1.6, f, 0), v3(x1 + 1.6, f, h)); marks.metres = [[+c.toFixed(1), 0]]; mark('person', v3(-34, -6, 1.9 * s));
   }],
   // ---- the build
-  '5.1': [55, (p, t) => {
-    view(); const s = 20 / S;
-    [['sm1', 1000, 330, 1], ['sm2', 1470, 330, 1], ['km', 1250, 610, 0.25]].forEach(([n, x, y, k], i) => {
-      const a = seg(p, i * 0.3, i * 0.3 + 0.3); if (a <= 0) return; put(n, { nose: at(x, y + (i === 2 ? 14 : 4)), size: s * k, look: { wipe: a < 1 ? a : 9 }, yaw: -16 });
-      if (i < 2) stroke([at(x - 420, y), at(x + 30, y)], { w: 1.6, a }); mark(['sm1', 'sm2', 'sm5'][i], at(x - (i === 2 ? 460 : 400), y));
-    });
-    water(t, { amp: 0.08 });
+  '5.1a': [30, (p) => sheet('sm1', 20.0, 10.3, 45, p)],
+  '5.1b': [30, (p) => sheet('sm2', 20.0, 11.5, 45, p, { middle: 616 })],
+  '5.1c': [30, (p) => sheet('sm5', 18.0, 9.5, 45, p)],
+  '5.1d': [35, (p, t) => {                                               // from the last sheet out to all three
+    view(); const u = Math.exp(lerp(Math.log(45), Math.log(14.4), ease(seg(p, 0, 0.6)))); lineup(u, 1512, { fill: 1 }); water(t, { amp: 0.08 }); put('person', { nose: at(1512 - 69 * u, 610 - 0.1 * u), size: u / S, yaw: 90 });
   }],
-  '5.2': [65, (p, t) => {
-    view(); const e = ease(seg(p, 0, 0.55)), d = seg(p, 0.3, 0.95), s = lerp(6, 2.55, e) / S;
-    if (d > 0) home(REST, { look: { wipe: d < 1 ? d : 9 } });
-    put('km', { nose: at(lerp(1420, 790, e), lerp(606, 812, e)), size: s, yaw: lerp(-16, 0, e) }); water(t, { amp: 0.09 });
-    mark('sm5', at(800, 800)); mark('long', v3(-46, 0, 0), v3(46, 0, 0));
+  '5.2': [60, (p, t) => {                                                // farther out, until the KM fits beside them
+    view(); const e = ease(seg(p, 0, 0.6)), u = Math.exp(lerp(Math.log(14.4), Math.log(5.9), e)), x = lerp(1512 + 100 * 14.4, 1532, e), d = seg(p, 0.35, 0.95);
+    lineup(u, x - 100 * u); if (d > 0) put('km', { nose: at(x, 610 - REST * u), size: u / S, look: { wipe: d < 1 ? d : 9 } }); water(t, { amp: 0.09 });
+    mark('km', at(x - 92 * u, 610), at(x, 610)); mark('top', at(x - 80 * u, 610 - 20 * u));
   }],
-  '5.3': [55, (p, t) => {
-    const n = ease(seg(p, 0, 0.35)); shade(n); view(); home(REST, { parts: bare });
-    // canvas over a frame, from bow to tail
-    const xs = [42, 38, 31, 20, 2, -20, -30, -38, -44, -46], top = [3.6, 8.8, 10.6, 10.2, 10.4, 10.0, 13, 17.6, 17.6, 4], cov = seg(p, 0.1, 0.45);
+  '5.3': [70, (p, t) => {
+    const n = ease(seg(p, 0, 0.35)), e = ease(seg(p, 0.05, 0.5)); shade(n);
+    // starts where 5.2 ended, then the tug comes into the picture ahead of the bow. World units are metres here
+    const u = lerp(5.9, 6.8, e), bow = lerp(1532, 1176, e); view({ dist: (320 * S) / u, spot: [bow - 46 * u, 610 - 6 * u] });
+    const bare_ = seg(p, 0, 0.16); home(REST, { parts: bare }); if (bare_ < 1) home(REST, { parts: (k) => !bare(k), look: { fill: 1 - bare_, ink: 1 - bare_ } });
+    const xs = [42, 38, 31, 20, 2, -20, -30, -38, -44, -46], top = [3.6, 8.8, 10.6, 10.2, 10.4, 10.0, 13, 17.6, 17.6, 4], cov = seg(p, 0.12, 0.42);
     if (cov > 0) { const g = tarp(xs, top, REST); g.translate(0, lerp(9, 0, ease(cov)), 0); solid(g, { fill: cov, ink: cov }); }
-    if (n > 0) bank(n, t * 7);
-    water(t * 2, { amp: 0.07, c: n > 0.5 ? dark.sea : WATER, wash: lerp(0.34, 0.8, n) }); mark('cover', v3(0, 0, 11));
+    const stern = lerp(140, 70, ease(seg(p, 0.12, 0.62))), bob = 0.10 * Math.sin(t * W0);
+    put('tug', { nose: v3(stern + 28, 0, bob), pitch: 0.5 * Math.sin(t * W0 + 1) });
+    const hook = v3(stern + 6.5, 0, 2.7 + bob), nose = v3(44.4, 0, 1.6);  // the line sags with its own weight and dips into the river
+    stroke(many(40, (i) => { const k = i / 39, q = nose.clone().lerp(hook, k); q.y -= 1.5 * 4 * k * (1 - k); return q; }), { c: n > 0.5 ? MOON : INK, w: 2.4, front: true, z: 9 });
+    if (n > 0) { bank(n, t * 14); const lit = (x, z, w, h) => { const l = put2(new THREE.Mesh(new THREE.PlaneGeometry(w, h), plain('#f0dc9a', n)), true, 9); l.position.copy(v3(stern + 28 - x, -4, z + bob)); };
+      for (const x of [8.7, 9.9, 11.1]) lit(x, 5.65, 0.7, 0.75); for (const x of [9.35, 11.55, 13.75, 15.95]) lit(x, 2.95, 0.55, 0.55); lit(13.3, 11.2, 0.34, 0.34);
+      for (let i = 0; i < 9; i++) { const k = ((i / 9) + t / TURN) % 1, m = put2(new THREE.Mesh(new THREE.CircleGeometry(0.7 + 2.6 * k, 24), plain('#5d717a', n * 0.26 * (1 - k))), false, 1); m.position.copy(v3(stern + 12.6 - 26 * k, 3, 8.2 + 6.5 * k ** 0.7)); } }
+    water(t, { amp: 0.07, c: n > 0.5 ? dark.sea : WATER, wash: lerp(0.34, 0.8, n), flow: 7 });
+    for (const [x, l, h] of [[stern + 27, 15, 0.55], [44, 22, 0.35]]) for (let j = 0; j < 3; j++) stroke(many(30, (i) => { const k = i / 29; return v3(x - l * k, -8, 0.15 + h * (1 - k) * Math.abs(Math.sin(k * 9 + j - t * W0 * 2)) - j * 0.28); }), { w: 1.6, a: 0.7 - 0.18 * j, c: palette.ink, front: true, z: 9 });
+    mark('cover', v3(0, 0, 11)); mark('tug', v3(stern + 14, 0, 12)); mark('line', v3(stern - 6, 0, 1));
   }],
   // ---- the fall
   '8.1': [30, (p) => { view(); const e = ease(seg(p, 0, 0.45)); home(FLY, { look: { fill: 1 - e * 0.85, ink: 1 - e * 0.72 } }); water(0, { amp: 0, hatch: 0.34 * (1 - e * 0.6) }); marks.box = [[lerp(1240, 600, e), lerp(730, 300, e)], [lerp(0.42, 1.62, e), seg(p, 0.5, 0.95) * 2]]; }],
@@ -259,40 +285,36 @@ const SHOTS = {
   // ---- the successors
   '9.1': [40, (p, t) => {
     const e = ease(seg(p, 0, 0.6)), o = ease(seg(p, 0.5, 0.9)); orlView(e);
-    orl({ parts: (n) => n !== 'nose' }).position.copy(v3(29, 0, lerp(-2.0, 1.35, e)));
-    const nose = orl({ parts: (n) => n === 'nose' }); nose.children[0].position.set(8, 0, -2.0); nose.position.copy(v3(21, -2.0, lerp(-2.0, 1.35, e))); nose.rotation.y = rad(-95 * o);     // hinged on the starboard side
-    if (e > 0) { for (const [x, y] of [[17, -1.3], [17, 1.3], [-1, -2.2], [-1, 2.2], [-4, -2.2], [-4, 2.2]]) { const w = solid(new THREE.CylinderGeometry(0.85, 0.85, 0.5, 28), { ink: e, fill: e }); w.rotation.x = Math.PI / 2; w.position.copy(v3(x, y, lerp(-1.2, 0.85, e))); } }
-    if (o > 0) { const r = solid(new THREE.BoxGeometry(lerp(0.2, 5.4, o), 0.14, 2.8)); r.position.copy(v3(21 + 2.6 * o, 0, 1.05)); r.rotation.z = rad(-19); }
+    orl({ parts: (n) => !n.startsWith('nose') }).position.copy(v3(29, 0, lerp(-2.0, 1.35, e)));
+    const nose = orl({ parts: (n) => n.startsWith('nose') }); nose.children[0].position.set(11.5, 0, -2.0); nose.position.copy(v3(17.5, -2.0, lerp(-2.0, 1.35, e))); nose.rotation.y = rad(-95 * o);     // hinged on the starboard side
+    if (e > 0) { for (const [x, y] of [[15, -1.2], [15, 1.2], [-1, -2.2], [-1, 2.2], [-4, -2.2], [-4, 2.2]]) { const w = solid(new THREE.CylinderGeometry(0.85, 0.85, 0.5, 28), { ink: e, fill: e }); w.rotation.x = Math.PI / 2; w.position.copy(v3(x, y, lerp(-1.2, 0.85, e))); } }
+    if (o > 0) { const r = solid(new THREE.BoxGeometry(lerp(0.2, 6.2, o), 0.14, 2.6)); r.position.copy(v3(17.5 + 2.9 * o, 0, 1.2)); r.rotation.z = rad(-20); }
     if (e < 1) water(t, { amp: 0.1, wash: 0.34 * (1 - e), hatch: 0.34 * (1 - e), line: 1.8 });
-    if (e > 0.3) { const k = seg(e, 0.3, 1); shore(k, t); if (o > 0.9) { put('person', { nose: v3(28.5, -1.4, 0), yaw: 80 }); put('person', { nose: v3(31, 1.0, 0), yaw: 40 }); } }
+    if (e > 0.3) { const k = seg(e, 0.3, 1); shore(k, t); if (o > 0.9) { put('person', { nose: v3(25.5, -1.4, 0), yaw: 80 }); put('person', { nose: v3(28, 1.0, 0), yaw: 40 }); put('person', { nose: v3(31, -3.4, 0), yaw: 10 }); } }
     mark('long', v3(-29, -16, 0), v3(29, -16, 0)); mark('nose', v3(24, 6, 6));
   }],
   '9.2': [50, (p, t) => {
     const b = seg(p, 0.35, 1), e = ease(b), up = Math.sin(p * 9) * 0.4; view({ ...ORLVIEW, yaw: 14, tilt: 4, dist: 170, lens: 50, spot: [980, 540] });
     const front = orl({ parts: (n) => !/tail|engine|props/.test(n), pitch: 6.5 * e }); front.position.copy(v3(29 + 5 * e, 0, up - 1.2 + 4.2 * e));
     const back = orl({ parts: (n) => /tail|engine|props/.test(n), pitch: 0 }), q = new THREE.Vector3(-46, 4, 0); back.children[0].position.copy(q).negate(); back.position.copy(v3(-17 - 17 * e, 0, up + 2.8 - 4.4 * b ** 1.5)); back.rotation.z = rad(26 * e); back.rotation.x = rad(-24 * e);
-    rough(t, 1.15); if (b > 0) for (const y of [-1.7, -1.2, 1.2, 1.7]) flow([v3(27, y, 6.6 + up), v3(20, y * 2.4, 4.6 + up), v3(8, y * 3, 2.4), v3(-8, y * 3.2, 1.2), v3(-20, y * 3.4, 0.9)], t * 1.4, b, 4.5);
+    rough(t, 1.15); if (b > 0) for (const y of [-1.7, -1.2, 1.2, 1.7]) flow([v3(27, y, 6.6 + up), v3(20, y * 2.4, 4.6 + up), v3(8, y * 3, 2.4), v3(-8, y * 3.2, 1.2), v3(-20, y * 3.4, 0.9)], t, b, 4.5, AIR, 1.4);
     spray(-8, 0.4, 26, 6.5, 260, 12, b * 0.9, -4); spray(-30, 0, 12, 7, 160, 31, Math.sin(Math.PI * seg(p, 0.3, 0.9)), -3); mark('tail', v3(-34, -8, 16 - 9 * b)); mark('jets', v3(26, -3, 9 + 3 * e));
   }],
-  '9.3': [30, (p, t) => { view(); const m = solid(cut(LUN, 2), { fill: 0.75, wipe: p < 1 ? ease(p) : 9 }); const k = (12.2 / S) / 1; m.scale.set(k, k, 1); m.position.copy(at(1440 - 73.8 * 12.2, 636)); water(t, { amp: 0.09 }); mark('long', at(1440 - 73.8 * 12.2, 610), at(1440, 610)); }],
-  // ---- the legacy
-  '10.1': [35, (p) => {
-    view(); const e = ease(p), k = 3.1 / S, rows = [[330, [['km', 850, 92], ['orlyonok', 1140, 58], ['lun', 1470, 73.8]], k], [620, [['x112', 850, 7.7], ['airfish', 1190, 17.2], ['viceroy', 1500, 16.8]], 11 / S]];
-    rows.forEach(([y, items, s], r) => {
-      const solidEnd = r ? 1190 : 1470, x1 = lerp(560, solidEnd, e); stroke([at(560, y), at(x1, y)], { w: 3 });
-      items.forEach(([n, x, long], i) => {
-        const a = r && i === 2 ? seg(p, 0.7, 1) : seg(x1, x - long * s * S, x + 1); if (a <= 0) return; const look = { ink: a, fill: a };
-        if (n === 'lun') { const m = solid(cut(LUN, 1, s), look); m.position.copy(at(x - long * s * S, y)); } else put(n, { nose: at(x, y), size: s, look, yaw: -14 });
-        mark(n, at(x, y));
-      });
-    });
-    const a = seg(p, 0.7, 1); if (a > 0) { stroke([at(1210, 620), at(1300, 620)], { w: 2.4, a, dash: 0.5, gap: 1.2 }); stroke([at(1310, 620), at(1520, 620)], { w: 3, a }); mark('gap', at(1255, 620)); }
+  '9.3': [50, (p, t) => {                                                // drawn from the side, then the camera walks round to the front quarter
+    const w = seg(p, 0, 0.45), e = ease(seg(p, 0.4, 1)); view({ to: [0, 0, 6], yaw: lerp(0, 40, e), tilt: lerp(0, 10, e), dist: lerp(300, 165, e), lens: lerp(82, 44, e), spot: [lerp(1010, 1000, e), lerp(540, 500, e)] });
+    lunHull({ look: { wipe: w < 1 ? w : 9 } }).position.copy(v3(36.9, 0, -1.7 + 0.06 * Math.sin(t * W0)));
+    if (e < 1) water(t, { amp: 0.09, wash: 0.34 * (1 - e), hatch: 0.34 * (1 - e) }); if (e > 0) plane(t, { x: [-120, 90], y: [-80, 130], step: 3, a: 0.5 * e, amp: 0.12 });
+    mark('long', v3(-36.9, -24, 0), v3(36.9, -24, 0));
   }],
-  '10.2': [30, (p, t) => {
-    view(); const e = ease(p), k = 930 / 596, x0 = 550, y = (u) => 610 - 10 * k * Math.sin((clamp(u * 5) * Math.PI) / 2) * Math.cos((clamp((u - 0.85) / 0.15) * Math.PI) / 2);
-    stroke(many(80, (i) => at(x0 + (930 * e * i) / 79, y((e * i) / 79) - 2)), { c: AIR, w: 4, front: true, z: 9 }); water(t, { amp: 0.03 });
-    put('viceroy', { nose: at(x0 + 930 * e + 12, y(e)), size: k / S }); put('km', { nose: at(x0 + 92 * k, 500), size: k / S }); put('viceroy', { nose: at(1480, 390), size: 21 / S, yaw: -24 });
-    mark('track', at(x0, 610), at(x0 + 930, 610)); mark('km', at(x0 + 92 * k, 500)); mark('viceroy', at(1480, 390));
+  // ---- the legacy
+  '10.1': [30, (p) => sheet('x112', 7.62, 4.27, 108, p, { ground: 392, middle: 652, right: 1500 })],
+  '10.2': [55, (p, t) => {                                               // starts close on the craft and pulls back as it flies, so nothing has to be enlarged
+    view(); const e = ease(seg(p, 0.1, 1)), u = Math.exp(lerp(Math.log(34), Math.log(930 / 596), ease(seg(p, 0.05, 0.8)))), gone = 596 * e, x = lerp(1330, 1480, ease(seg(p, 0.2, 1))), x0 = x - gone * u;
+    const high = (m) => { const f = m / 596; return 10 * Math.sin((clamp(f * 5) * Math.PI) / 2) * Math.cos((clamp((f - 0.85) / 0.15) * Math.PI) / 2); };
+    stroke(many(90, (i) => at(x0 + (gone * u * i) / 89, 610 - high((gone * i) / 89) * u - 2)), { c: AIR, w: 4, front: true, z: 9 }); water(t, { amp: 0.03 });
+    put('viceroy', { nose: at(x + 17.5 * u * 0.5, 610 - (high(gone) + 0.2) * u), size: u / S, yaw: -10 * (1 - e) });
+    const a = seg(p, 0.7, 0.9); if (a > 0) put('km', { nose: at(x0 + 92 * u, 500), size: u / S, look: { ink: a, fill: a } });
+    mark('track', at(x0, 610), at(x, 610)); mark('km', at(x0 + 92 * u, 500)); mark('viceroy', at(x, 610 - high(gone) * u));
   }],
   '10.3': [20, (p, t) => { view(); const e = ease(p); home(FLY, { look: { wipe: e < 1 ? e : 9 } }); water(t * 2, { amp: 0.09 + 2.4 * Math.sin(Math.PI * p) ** 2 }); }],
   // ---- plates for the changes of look: the same craft, on paper
@@ -308,7 +330,7 @@ function foil(ink = 1, wide = 1) { const m = solid(cut(FOIL, 3 * wide, CHORD / 9
 const foilTop = (x) => { const u = (x / CHORD) * 92; return ((u > 0 ? 10.4 * Math.sqrt(Math.max(0, 1 - (u / 46) ** 4)) : 9.6 * (1 + u / 46) ** 0.95) * CHORD) / 92; };
 /** white water where a hull or its struts cut the surface */
 function hull(lift, e, t) {
-  const calm = 1 - 0.75 * e; for (const s of [-1, 1]) for (let j = 0; j < 4; j++) stroke(many(50, (i) => { const u = i / 49; return v3(lerp(11 - 3 * e, -30, u), s * (0.5 + j * 0.5 + u * (5 + j * 2.2) * lerp(1, 0.55, e)), 0.05 + wave(u * 60 + j * 5, t * 6, 0.12 * calm)); }), { w: 1.8, a: 0.75 * calm + 0.15, dash: 1.1 + j * 0.3, gap: 0.5 + j * 0.2, slide: -t * 12 + j });
+  const calm = 1 - 0.75 * e; for (const s of [-1, 1]) for (let j = 0; j < 4; j++) stroke(many(50, (i) => { const u = i / 49; return v3(lerp(11 - 3 * e, -30, u), s * (0.5 + j * 0.5 + u * (5 + j * 2.2) * lerp(1, 0.55, e)), 0.05 + wave(u * 60 + j * 5, t * 6, 0.12 * calm)); }), { w: 1.8, a: 0.75 * calm + 0.15, dash: 1.1 + j * 0.3, gap: 0.5 + j * 0.2, slide: run(t, -12, 1.6 + j * 0.5) + j });
 }
 /** cloth thrown over a hull: a peaked section at each station, sagging a little between supports */
 function tarp(xs, top, base) {
@@ -319,9 +341,10 @@ function tarp(xs, top, base) {
 }
 /** the far bank of the Volga at night, with a few lit windows */
 function bank(a, slide) {
-  const s = new THREE.Shape(); s.moveTo(-150, 0); for (let x = -150; x <= 130; x += 1.2) { const w = x + slide; s.lineTo(x, 4 + 6.5 * Math.abs(Math.sin(w * 0.042)) + 2.4 * rnd(Math.floor(w / 1.2))); } s.lineTo(130, 0);
+  const B = 42, s = new THREE.Shape(), cell = (w) => ((Math.floor(w / 1.2) % 35) + 35) % 35; s.moveTo(-170, 0);      // the skyline repeats every 42 m, which is one turn of the idle loop
+  for (let x = -170; x <= 170; x += 1.2) { const w = x + slide; s.lineTo(x, 4 + 4.5 * Math.abs(Math.sin((w * Math.PI) / B)) + 2.6 * Math.abs(Math.sin((w * 3 * Math.PI) / B + 0.6)) + 2.4 * rnd(cell(w + 1e-6))); } s.lineTo(170, 0);
   const m = put2(new THREE.Mesh(new THREE.ShapeGeometry(s), plain('#0c181d', a)), false, 0); m.position.copy(v3(0, 40, 0.8));
-  for (let i = 0; i < 12; i++) { const x = ((((i * 23 - slide) % 184) + 184) % 184) - 100, z = 3 + 3 * rnd(i); const l = put2(new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), plain('#e8dfae', a)), false, 1); l.position.copy(v3(x, 39, z)); stroke([v3(x, 39, -0.9), v3(x, 39, -6)], { c: '#e8dfae', w: 3, a: 0.22 * a, dash: 0.8, gap: 0.5, z: 6 }); }
+  for (let i = 0; i < 16; i++) { const x = i * 21 - (((slide % B) + B) % B) - 150 + 6 * rnd(i % 2), z = 3 + 3 * rnd(i % 2); const l = put2(new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.42), plain('#e8dfae', a)), false, 1); l.position.copy(v3(x, 39, z)); stroke([v3(x, 39, -0.9), v3(x, 39, -6)], { c: '#e8dfae', w: 3, a: 0.22 * a, dash: 0.8, gap: 0.5, z: 6 }); }
 }
 /** the beach the Orlyonok has rolled up */
 function shore(a, t) {
@@ -333,14 +356,14 @@ function shore(a, t) {
 /** a rough sea that solids can sink into: a real surface, inked like everything else */
 function rough(t, amp) {
   const nx = 200, ny = 60, g = new THREE.PlaneGeometry(170, 150, nx, ny); g.rotateX(-Math.PI / 2); const q = g.attributes.position;
-  for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getZ(i), c = Math.sin(x * 0.20 + y * 0.05 + t * 1.5), d = Math.sin(x * 0.33 - y * 0.12 + t * 2.1 + 1); q.setY(i, amp * (0.9 * (1 - Math.abs(c)) * 1.6 - 1 + 0.35 * d + 0.16 * Math.sin(x * 0.9 + y * 0.6 + t * 3))); }
+  for (let i = 0; i < q.count; i++) { const x = q.getX(i), y = q.getZ(i), c = Math.sin(x * 0.20 + y * 0.05 + t * W0), d = Math.sin(x * 0.33 - y * 0.12 + t * W0 + 1); q.setY(i, amp * (0.9 * (1 - Math.abs(c)) * 1.6 - 1 + 0.35 * d + 0.16 * Math.sin(x * 0.9 + y * 0.6 + t * 2 * W0))); }
   g.computeVertexNormals(); solid(g, { fill: 0.55, ink: 0.7 });
 }
 
 window.draw = async (shot, frame, width) => {
   if (!SHOTS[shot]) throw new Error('no such drawing: ' + shot);
   const [n, scene] = SHOTS[shot], h = Math.round((width * 9) / 16) * SS, w = width * SS; W = width; nextId = 1; marks = {};
-  empty(world); empty(over); shade(0); view(); scene(clamp(frame / n), frame / FPS); world.updateMatrixWorld(true); over.updateMatrixWorld(true);
+  empty(world); empty(over); shade(0); view(); scene(clamp(frame / n), Math.min(frame, n) / FPS + Math.max(0, frame - n) / IDLE); world.updateMatrixWorld(true); over.updateMatrixWorld(true);
   sized(w, h); renderer.setSize(w, h, false);
   renderer.setRenderTarget(target); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.render(world, cam);
   renderer.setRenderTarget(null); renderer.setClearColor(0x000000, 1); renderer.clear();
@@ -355,7 +378,7 @@ window.draw = async (shot, frame, width) => {
 };
 
 try {
-  for (const name of ['km', 'raketa', 'sm1', 'sm2', 'orlyonok', 'viceroy', 'x112', 'airfish', 'person']) {
+  for (const name of ['km', 'raketa', 'sm1', 'sm2', 'sm5', 'tug', 'orlyonok', 'lun', 'viceroy', 'x112', 'person']) {
     const { scene } = await new GLTFLoader().loadAsync(`/build/${name}.glb`); let top = scene; while (top.children.length === 1 && !top.children[0].isMesh) top = top.children[0];
     top.removeFromParent(); models[name] = top; console.log(name, top.children.map((c) => c.name).join(' '));
   }

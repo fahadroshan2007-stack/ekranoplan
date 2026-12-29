@@ -496,7 +496,7 @@ def smooth(p, steps=10):
     return out + [p[-1]]
 
 
-def streams(parent, paths, seconds, radius=0.05, dash=2.4, speed=20.0, strength=2.2):
+def streams(parent, paths, seconds, radius=0.05, dash=2.4, speed=19.2, strength=2.2):
     """Bright dashes sliding along given paths to show which way the air goes."""
     n = Nodes('flow')
     n.set(Base_Color=(0, 0, 0, 1), Emission_Color=rgb('#ffd9c4'), Emission_Strength=strength)
