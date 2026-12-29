@@ -3,90 +3,147 @@
 Everything is worked out from the frame's time, never from the frame before it, so any
 frame can be rendered alone and comes out the same every time.
 """
+import os
 import random
+import tempfile
 from math import cos, exp, pi, radians, sin, sqrt
+from pathlib import Path
 
 import bpy
+import numpy as np
 
 import build
+import wake as trails
 from build import Nodes, rgb
 
 ORANGE = '#ff5a1f'
 
 
-def sky(scene, elevation=16, heading=-60, cloud=0.45, strength=0.32, haze=1.4):
-    """Daylight with thin cloud. `heading` turns the sun round the horizon, in degrees."""
+SKIES = Path(os.environ.get('SKIES', Path(__file__).parent.parent / 'build' / 'skies'))
+WHITE = 2.0                                                         # how bright a white sheet lying flat comes out, before exposure
+_sun = {}
+
+
+def measure(img):
+    """Find the sun in a photographed sky, and how much light it and the rest of the sky give."""
+    if img.name in _sun:
+        return _sun[img.name]
+    w, h = img.size
+    a = np.empty(w * h * 4, np.float32)
+    img.pixels.foreach_get(a)
+    a = a.reshape(h, w, 4)[h // 2:, :, :3]                          # upper half only, the bottom row comes first
+    lum = a.mean(2)
+    row, col = np.unravel_index(int(lum.argmax()), lum.shape)
+    up, turn = (row + 0.5) / h * pi, (0.5 - (col + 0.5) / w) * 2 * pi     # Blender reads the picture right to left
+    cap = float(np.percentile(lum[::8, ::8], 99.0)) * 1.6           # anything brighter than the brightest cloud is sun
+    cell = (pi / h) * (2 * pi / w) * np.cos((np.arange(h // 2) + 0.5) / h * pi)
+    over = np.maximum(a - cap, 0)
+    lamp = np.array([(over[:, :, c].sum(1) * cell).sum() for c in range(3)])
+    rise = np.sin((np.arange(h // 2) + 0.5) / h * pi)
+    soft = float(((np.minimum(a, cap).mean(2)).sum(1) * cell * rise).sum())
+    out = {'up': up, 'turn': turn, 'cap': cap, 'lamp': [float(v) for v in lamp], 'soft': soft}
+    print('SKY', img.name, {k: v if isinstance(v, list) else round(v, 3) for k, v in out.items()})
+    _sun[img.name] = out
+    return out
+
+
+def look_up(t, img, turn, cap, gain, vector):
+    """Nodes that read the sky photograph in a direction, without the sun disc."""
+    new, link = t.nodes.new, t.links.new
+    m, env, low, up = new('ShaderNodeMapping'), new('ShaderNodeTexEnvironment'), new('ShaderNodeVectorMath'), new('ShaderNodeVectorMath')
+    m.inputs['Rotation'].default_value = (0, 0, turn)
+    env.image, env.interpolation = img, 'Cubic'
+    low.operation, up.operation = 'MINIMUM', 'SCALE'
+    low.inputs[1].default_value = (cap, cap, cap)
+    up.inputs['Scale'].default_value = gain
+    link(vector, m.inputs['Vector'])
+    link(m.outputs[0], env.inputs['Vector'])
+    link(env.outputs[0], low.inputs[0])
+    link(low.outputs[0], up.inputs[0])
+    return up.outputs[0]
+
+
+def sky(scene, name='kloofendal_48d_partly_cloudy_puresky', heading=-60, sun=None):
+    """A photographed sky. `heading` is where the sun stands, in degrees from the bow towards port. `sun` overrides its share of the light."""
+    img = bpy.data.images.load(str(SKIES / f'{name}.hdr'), check_existing=True)
+    k = measure(img)
+    lamp = np.array(k['lamp'])
+    power = float(lamp.mean())
+    if sun is not None:                                              # an overcast sky still needs a little direction
+        power, lamp = sun * k['soft'], np.array([1.0, 0.95, 0.88])
+    gain = WHITE * pi / (k['soft'] + power * sin(k['up']))
+    turn = k['turn'] - radians(heading)
     w = bpy.data.worlds.new('Sky')
     scene.world = w
     w.use_nodes = True
     t = w.node_tree
     t.nodes.clear()
-    new, link = t.nodes.new, t.links.new
-    tex = new('ShaderNodeTexSky')
-    tex.sky_type = 'MULTIPLE_SCATTERING'
-    tex.sun_elevation, tex.sun_rotation = radians(elevation), radians(heading)
-    tex.sun_size, tex.sun_intensity = radians(1.1), 0.35
-    tex.aerosol_density = haze
-    co = new('ShaderNodeTexCoord').outputs['Generated']
-    sep = new('ShaderNodeSeparateXYZ')
-    link(co, sep.inputs[0])
-
-    def math(op, a, b=0.0):
-        n = new('ShaderNodeMath')
-        n.operation = op
-        for s, v in zip(n.inputs, (a, b)):
-            link(v, s) if hasattr(v, 'links') else setattr(s, 'default_value', v)
-        return n.outputs[0]
-    up = math('MAXIMUM', sep.outputs[2], 0.0)
-    flat = new('ShaderNodeCombineXYZ')                               # project cloud onto a flat ceiling
-    far = math('ADD', up, 0.10)
-    link(math('DIVIDE', sep.outputs[0], far), flat.inputs[0])
-    link(math('DIVIDE', sep.outputs[1], far), flat.inputs[1])
-    n1 = new('ShaderNodeTexNoise')
-    n1.inputs['Scale'].default_value, n1.inputs['Detail'].default_value, n1.inputs['Roughness'].default_value = 0.8, 5, 0.6
-    link(flat.outputs[0], n1.inputs['Vector'])
-    r = new('ShaderNodeMapRange')
-    r.interpolation_type = 'SMOOTHSTEP'
-    link(n1.outputs[0], r.inputs[0])
-    r.inputs[1].default_value, r.inputs[2].default_value = 0.68 - 0.3 * cloud, 0.86 - 0.22 * cloud
-    r.inputs[4].default_value = min(1.0, 0.55 + cloud * 0.5)
-    cover = math('MULTIPLY', r.outputs[0], math('MINIMUM', math('MULTIPLY', up, 14.0), 1.0))
-    bw = new('ShaderNodeRGBToBW')
-    link(tex.outputs[0], bw.inputs[0])
-    lit = new('ShaderNodeCombineColor')
-    for i, k in enumerate((1.18, 1.2, 1.24)):
-        link(math('MULTIPLY', bw.outputs[0], k), lit.inputs[i])
-    mix = new('ShaderNodeMix')
-    mix.data_type = 'RGBA'
-    link(cover, mix.inputs[0])
-    link(tex.outputs[0], mix.inputs[6])
-    link(lit.outputs[0], mix.inputs[7])
-    bg, out = new('ShaderNodeBackground'), new('ShaderNodeOutputWorld')
-    link(mix.outputs[2], bg.inputs[0])
-    bg.inputs[1].default_value = strength
-    link(bg.outputs[0], out.inputs['Surface'])
-    d = bpy.data.lights.new('Sun', 'SUN')                            # a lamp for clean highlights, matched to the sky's sun
-    d.energy, d.angle, d.color = 2.1, radians(1.2), (1.0, 0.93, 0.83)
+    bg, out = t.nodes.new('ShaderNodeBackground'), t.nodes.new('ShaderNodeOutputWorld')
+    t.links.new(look_up(t, img, turn, k['cap'], gain, t.nodes.new('ShaderNodeTexCoord').outputs['Generated']), bg.inputs[0])
+    t.links.new(bg.outputs[0], out.inputs['Surface'])
+    d = bpy.data.lights.new('Sun', 'SUN')                            # a lamp in the exact place of the photographed sun, for clean shadows
+    d.energy, d.angle, d.color = power * gain, radians(0.6 if sun is None else 12), tuple(float(v) for v in lamp / lamp.max())
     o = bpy.data.objects.new('Sun', d)
-    o.rotation_euler = (radians(90 - elevation), 0, radians(180 - heading))
+    o.rotation_euler = (pi / 2 - k['up'], 0, radians(heading) + pi / 2)
     scene.collection.objects.link(o)
+    scene['sky'] = {'image': img.name, 'turn': turn, 'cap': k['cap'], 'gain': gain}
 
 
-def water():
+def water(scene, flow=0.0, wake=None):
+    """`flow` is how far the water has slid back. `wake` lists painted trails: (x, y, width, growth per metre, strength)."""
     n = Nodes('water')
-    pos = n.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
+    geo = n.t.nodes.new('ShaderNodeNewGeometry')
+    pos = geo.outputs['Position']
     x, y, z = n.split(pos)
+    join = n.t.nodes.new('ShaderNodeCombineXYZ')
+    n.put(join.inputs[0], n.math('ADD', x, flow))                    # ripples and foam travel with the water
+    n.put(join.inputs[1], y)
+    own = join.outputs[0]
     foam = n.attr('foam')
-    lace = n.math('MULTIPLY', n.ramp(n.noise(pos, 0.9, 5.0), 0.42, 0.62), n.ramp(n.noise(pos, 5.0, 3.0), 0.3, 0.6))
-    white = n.math('MINIMUM', n.math('MULTIPLY', n.ramp(foam, 0.02, 0.5), n.math('ADD', lace, n.ramp(foam, 0.35, 0.9))), 1.0)
-    deep = n.mix(n.ramp(z, -0.6, 2.6), rgb('#0b2c35'), rgb('#2c6a6c'))
-    ripple = n.math('ADD', n.noise(pos, 1.1, 5.0), n.math('MULTIPLY', n.noise(pos, 6.0, 2.0, (1, 0.6, 1)), 0.22))
-    n.set(Base_Color=n.mix(white, deep, rgb('#e6ecea')), Roughness=n.ramp(white, 0.0, 1.0, 0.07, 0.75), IOR=1.333,
-          Normal=n.bump(ripple, 0.55, 0.16))
+    lace = n.math('MULTIPLY', n.ramp(n.noise(own, 0.9, 5.0), 0.42, 0.62), n.ramp(n.noise(own, 5.0, 3.0), 0.3, 0.6))
+    white = n.math('MULTIPLY', n.ramp(foam, 0.02, 0.5), n.math('ADD', lace, n.ramp(foam, 0.35, 0.9)))
+    rough = 0.0
+    if wake:
+        streak = n.noise(own, 0.55, 6.0, (0.16, 1.0, 1.0))
+        froth = n.noise(own, 1.7, 5.0, (0.6, 1.0, 1.0))
+        for x0, y0, wide, grow, strength in wake['trails']:
+            s = n.math('SUBTRACT', x0, x)
+            off = n.math('ABSOLUTE', n.math('SUBTRACT', y, y0))
+            w = n.math('ADD', wide, n.math('MULTIPLY', n.math('MAXIMUM', s, 0.0), grow))
+            core = n.math('SUBTRACT', 1.0, n.math('DIVIDE', off, w))
+            live = n.math('MULTIPLY', n.ramp(s, 0.0, 4.0), n.ramp(s, 60.0, 420.0, 1.0, 0.0))
+            edge = n.math('ADD', core, n.math('MULTIPLY', n.math('SUBTRACT', n.math('MULTIPLY', n.math('ADD', streak, froth), 0.5), 0.52), 3.4))
+            white = n.math('MAXIMUM', white, n.math('MULTIPLY', n.math('MULTIPLY', n.math('MULTIPLY', n.ramp(edge, 0.05, 0.75), n.ramp(core, -0.35, 0.25)), live), strength))
+        x0, half = wake['blast']                                     # where the jets have combed the water
+        s = n.math('SUBTRACT', x0, x)
+        rough = n.math('MULTIPLY', n.math('MULTIPLY', n.ramp(s, 0.0, 14.0), n.ramp(s, 40.0, 260.0, 1.0, 0.0)), n.ramp(n.math('ABSOLUTE', y), half - 4, half + 5, 1.0, 0.0))
+        white = n.math('MAXIMUM', white, n.math('MULTIPLY', n.math('MULTIPLY', n.ramp(streak, 0.56, 0.70), n.ramp(froth, 0.45, 0.7)), n.math('MULTIPLY', rough, 0.55)))
+    white = n.math('MINIMUM', white, 1.0)
+    deep = n.mix(n.ramp(z, -0.6, 2.6), rgb('#0a252d'), rgb('#24595c'))
+    calm = n.math('ADD', n.noise(own, 1.1, 5.0), n.math('MULTIPLY', n.noise(own, 6.0, 2.0, (1, 0.6, 1)), 0.22))
+    far = n.math('ADD', calm, n.math('MULTIPLY', n.noise(own, 0.16, 6.0, (1.0, 0.55, 1.0)), 2.2))    # swell for the flat water beyond the modelled waves
+    if wake:
+        far = n.math('ADD', far, n.math('MULTIPLY', n.math('MULTIPLY', n.noise(own, 1.5, 6.0, (0.45, 1.3, 1.0)), rough), 1.5))
+    n.set(Base_Color=n.mix(white, deep, rgb('#e9eeed')), Roughness=n.ramp(white, 0.0, 1.0, 0.09, 0.8), IOR=1.333, Normal=n.bump(far, 0.6, 0.16))
+    k = scene.get('sky')
+    if k:                                                            # haze: far water fades into the sky right above it, so there is no hard line
+        t = n.t
+        sep, flat, em, mix = t.nodes.new('ShaderNodeSeparateXYZ'), t.nodes.new('ShaderNodeCombineXYZ'), t.nodes.new('ShaderNodeEmission'), t.nodes.new('ShaderNodeMixShader')
+        n.put(sep.inputs[0], geo.outputs['Incoming'])
+        n.put(flat.inputs[0], n.math('MULTIPLY', sep.outputs[0], -1.0))
+        n.put(flat.inputs[1], n.math('MULTIPLY', sep.outputs[1], -1.0))
+        flat.inputs[2].default_value = 0.018
+        n.put(em.inputs[0], look_up(t, bpy.data.images[k['image']], k['turn'], k['cap'], k['gain'], flat.outputs[0]))
+        path = t.nodes.new('ShaderNodeLightPath')
+        thick = n.math('SUBTRACT', 1.0, n.math('EXPONENT', n.math('MULTIPLY', n.math('POWER', n.math('DIVIDE', path.outputs['Ray Length'], 5200.0), 1.25), -1.0)))
+        n.put(mix.inputs[0], n.math('MULTIPLY', thick, path.outputs['Is Camera Ray']))
+        t.links.new(n.bsdf.outputs[0], mix.inputs[1])
+        t.links.new(em.outputs[0], mix.inputs[2])
+        t.links.new(mix.outputs[0], next(q for q in t.nodes if q.type == 'OUTPUT_MATERIAL').inputs['Surface'])
     return n.mat
 
 
-def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, drift=0.0, centre=(20, 0), size=200, detail=18, foam=0.0):
+def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, drift=0.0, centre=(20, 0), size=200, detail=18, foam=0.0, level=0.0, tiles=3, wake=None):
     """Sea surface around the craft. `height` is the significant wave height in metres, measured, then set exactly."""
     ob = bpy.data.objects.new('Sea', bpy.data.meshes.new('Sea'))
     scene.collection.objects.link(ob)
@@ -97,7 +154,7 @@ def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, drift=0.0, centre=
     m.wind_velocity, m.choppiness, m.random_seed, m.wave_scale = wind, 0.0, seed, 1.0
     m.wave_alignment, m.wave_direction = 0.35, radians(20)
     m.time = seconds
-    ob.data.materials.append(water())
+    ob.data.materials.append(water(scene, drift * seconds, wake))
 
     def heights():
         e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get())
@@ -109,14 +166,14 @@ def ocean(scene, height, seconds, wind=9.0, chop=1.0, seed=3, drift=0.0, centre=
         return 4 * sqrt(sum((q - a) ** 2 for q in z) / len(z)), box
     was, _ = heights()
     m.wave_scale = height / was
-    m.choppiness, m.repeat_x, m.repeat_y = chop, 3, 3
+    m.choppiness, m.repeat_x, m.repeat_y = chop, tiles, tiles
     m.resolution = m.viewport_resolution = detail
     m.use_foam, m.foam_layer_name, m.foam_coverage = True, 'foam', foam
     now, box = heights()
     slide = (drift * seconds) % size                                 # the sea streams past the craft and repeats exactly
-    ob.location = (centre[0] - sum(box[0]) / 2 - slide + size / 2, centre[1] - sum(box[1]) / 2, 0)
+    ob.location = (centre[0] - sum(box[0]) / 2 - slide + size / 2, centre[1] - sum(box[1]) / 2, level)
     print(f'SEA asked {height} m, got {now:.2f} m')
-    bpy.ops.mesh.primitive_plane_add(size=30000, location=(0, 0, -0.35 * height - 0.05))
+    bpy.ops.mesh.primitive_plane_add(size=30000, location=(0, 0, level - 0.35 * height - 0.05))
     bpy.context.object.data.materials.append(ob.data.materials[0])
     return ob
 
@@ -235,6 +292,51 @@ def spray(scene, sources):
         points(scene, 'Mist', puffs, mist_material()).visible_shadow = False      # shadows through mist cost most of the frame
     if beads:
         points(scene, 'Drops', beads, Nodes('drops').set(Base_Color=(0.9, 0.95, 0.96, 1), Roughness=0.15).mat)
+
+
+def leave_wake(scene, seconds, speed, level=0.0, voxel=0.45, power=1.0, gust=1.0, tip=4.0, tail=-22.0, thickness=1.3):
+    """The spray cloud behind the craft as a real volume that light passes through."""
+    try:
+        import openvdb as vdb
+    except ImportError:
+        import pyopenvdb as vdb
+    d, at, v = trails.cloud(seconds, speed, [(tip, -18.4), (tip, 18.4)], tail, voxel=voxel, power=power, gust=gust)
+    grid = vdb.FloatGrid()
+    grid.copyFromArray(d, tolerance=0.002)
+    grid.name, grid.gridClass = 'density', vdb.GridClass.FOG_VOLUME
+    grid.transform = vdb.createLinearTransform([[v, 0, 0, 0], [0, v, 0, 0], [0, 0, v, 0], [at[0], at[1], at[2] + level, 1]])
+    path = Path(tempfile.gettempdir()) / f'wake-{os.getpid()}-{round(seconds * 1000)}.vdb'
+    vdb.write(str(path), grids=[grid])
+    data = bpy.data.volumes.new('Wake')
+    data.filepath = str(path)
+    m = bpy.data.materials.new('wake')
+    m.use_nodes = True
+    t = m.node_tree
+    t.nodes.clear()
+    new, link = t.nodes.new, t.links.new
+    den, thick, scatter, glow, dim, add, out = (new('ShaderNode' + k) for k in ('Attribute', 'Math', 'VolumeScatter', 'Emission', 'Math', 'AddShader', 'OutputMaterial'))
+    den.attribute_name = 'density'
+    thick.operation = dim.operation = 'MULTIPLY'
+    thick.inputs[1].default_value, dim.inputs[1].default_value = thickness, 0.34 * WHITE / 2
+    scatter.inputs['Color'].default_value, scatter.inputs['Anisotropy'].default_value = (0.985, 0.988, 0.99, 1), 0.25
+    glow.inputs[0].default_value = (0.88, 0.95, 1.0, 1)              # stands in for the light that bounces many times inside thick spray
+    link(den.outputs['Fac'], thick.inputs[0])
+    link(thick.outputs[0], scatter.inputs['Density'])
+    link(thick.outputs[0], dim.inputs[0])
+    link(dim.outputs[0], glow.inputs['Strength'])
+    link(scatter.outputs[0], add.inputs[0])
+    link(glow.outputs[0], add.inputs[1])
+    link(add.outputs[0], out.inputs['Volume'])
+    data.materials.append(m)
+    ob = bpy.data.objects.new('Wake', data)
+    scene.collection.objects.link(ob)
+    print('WAKE', d.shape, round(float((d > 0).mean()), 3))
+    return ob
+
+
+def painted(tip=4.0, tail=-22.0, strength=1.0):
+    """The matching foam on the water itself, for ocean(wake=...)."""
+    return {'trails': [(tip + 3, -18.45, 1.3, 0.045, 0.95 * strength), (tip + 3, 18.45, 1.3, 0.045, 0.95 * strength), (tail, 0.0, 0.9, 0.05, 0.6 * strength)], 'blast': (18.0, 19.0)}
 
 
 # ---------------------------------------------------------------- visible air

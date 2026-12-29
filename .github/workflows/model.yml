@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['render/km/**', 'render/model_check.py', 'render/match.json', 'render/sea.py', '.github/workflows/model.yml', '.github/actions/blender/**']
+    paths: ['render/km/**', 'render/model_check.py', 'render/match.json', 'render/sea.py', 'render/wake.py', '.github/workflows/model.yml', '.github/actions/**']
 
 concurrency: { group: render, cancel-in-progress: false }
 permissions: { contents: read }
@@ -22,6 +22,7 @@ jobs:
           python3 render/hours.py check hours.csv
       - run: python3 render/km/check.py
       - uses: ./.github/actions/blender
+      - uses: ./.github/actions/skies
 
   view:
     needs: start
@@ -34,6 +35,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
       - uses: ./.github/actions/blender
+      - uses: ./.github/actions/skies
       - name: Render
         shell: bash
         run: |

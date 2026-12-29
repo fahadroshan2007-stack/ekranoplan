@@ -1,0 +1,17 @@
+name: Get the skies
+description: Downloads two photographed skies (Poly Haven, CC0) once, checks them, then reuses them from the cache
+runs:
+  using: composite
+  steps:
+    - id: cache
+      uses: actions/cache@v6
+      with: { path: build/skies, key: skies-8k-1 }
+    - if: steps.cache.outputs.cache-hit != 'true'
+      shell: bash
+      run: |
+        mkdir -p build/skies && cd build/skies
+        for k in kloofendal_48d_partly_cloudy_puresky overcast_soil_puresky; do
+          curl -fsSL --retry 3 -A generic-client -o $k.hdr "https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/8k/${k}_8k.hdr"
+        done
+        echo "28091ec4839b564f57f780c316d6e9fd  kloofendal_48d_partly_cloudy_puresky.hdr
+        26570377f6ce8eec5ee6d0d789527b6d  overcast_soil_puresky.hdr" | sed 's/^ *//' | md5sum -c

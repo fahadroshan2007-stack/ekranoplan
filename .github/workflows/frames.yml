@@ -24,6 +24,7 @@ jobs:
         run: |
           for k in jobs release keep; do echo "$k=$(jq -c -r ".$k" render/queue.json)" >> "$GITHUB_OUTPUT"; done
       - uses: ./.github/actions/blender
+      - uses: ./.github/actions/skies
       - name: Export the craft for the drawing renderer
         run: blender -b --factory-startup --python-exit-code 1 -P render/model_check.py -- glb build | tail -3
       - uses: actions/upload-artifact@v7
@@ -55,6 +56,8 @@ jobs:
           for f in "$BY-$SHOT"-*.png; do [ -e "$f" ] && mv "$f" "${f#"$BY"-}"; done
       - if: matrix.job.by == 'blender'
         uses: ./.github/actions/blender
+      - if: matrix.job.by == 'blender'
+        uses: ./.github/actions/skies
       - if: matrix.job.by == 'blender'
         shell: bash
         run: |

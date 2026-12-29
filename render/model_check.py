@@ -33,6 +33,8 @@ PHOTO = {
 }
 # cameras worked out from the photographs and from Mustard's film, for side by side checks
 MATCH = json.loads((Path(__file__).parent / 'match.json').read_text())
+# where the sun stood in each photograph, in degrees from the bow towards port
+HEADING = {'front-photo': -55, 'bow-photo': 55, 'flight-02': -60, 'flight-04': -115, 'flight-07': -150, 'mustard-below': -50, 'mustard-quarter': 35}
 VIEWS = [*FLAT, *PHOTO, *MATCH, 'glb']
 
 
@@ -76,13 +78,13 @@ def main(view, out):
         c = scene.cycles
         c.device, c.samples, c.use_adaptive_sampling, c.adaptive_threshold = 'CPU', 96, True, 0.03
         c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
-        c.max_bounces = 6
+        c.max_bounces, c.volume_bounces = 6, 2
         r.resolution_x, r.resolution_y, r.image_settings.file_format = 1600, 900, 'PNG'
         scene.view_settings.view_transform = 'AgX'
         cam = bpy.data.objects.new('Camera', bpy.data.cameras.new('Camera'))
         scene.collection.objects.link(cam)
         scene.camera = cam
-        cam.data.clip_end = 3000
+        cam.data.clip_end = 40000
         if view in FLAT:
             to, wide, mid = FLAT[view]
             look(cam, Vector(mid) - Vector(to) * 200, to, 'Y')
@@ -105,14 +107,16 @@ def main(view, out):
                 at, target, lens = PHOTO[view]
                 look(cam, at, Vector(target) - Vector(at))
                 cam.data.lens = lens
-            sea_sky.sky(scene, 38, 135, 0.5)
-            scene.view_settings.look, scene.view_settings.exposure = 'AgX - Medium High Contrast', -1.15
-            bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, 2.2 if view == 'front-photo' else 2.45 if 'photo' in view or view in PHOTO else -40 if view == 'mustard-below' else -2.5))
-            sea = build.Nodes('sea')
-            pos = sea.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
-            h = sea.math('ADD', sea.noise(pos, 0.25, 6.0), sea.math('MULTIPLY', sea.noise(pos, 1.6, 4.0), 0.3))
-            sea.set(Base_Color=build.rgb('#16333c'), Roughness=0.12, Normal=sea.bump(h, 0.6, 0.5))
-            bpy.context.object.data.materials.append(sea.mat)
+            flying = view.startswith(('flight', 'mustard-quarter'))
+            sea_sky.sky(scene, heading=HEADING.get(view, 48))
+            scene.view_settings.look, scene.view_settings.exposure = 'AgX - Medium High Contrast', -1.0
+            if flying:                                                  # skimming at speed, trailing spray as in the photographs
+                level, tip, tail = 0.15, 5.0, -22.0
+                sea_sky.ocean(scene, 0.55, 1.0, wind=6, drift=60, centre=(-40, 0), level=level, tiles=5, wake=sea_sky.painted(tip, tail))
+                sea_sky.leave_wake(scene, 1.0, 60, level=level, tip=tip, tail=tail)
+            else:                                                       # lying in harbour, or hanging in the air for a look from below
+                level = 2.2 if view == 'front-photo' else 2.45 if 'photo' in view or view in PHOTO else -30 if view == 'mustard-below' else -2.5
+                sea_sky.ocean(scene, 0.3, 1.0, wind=4, centre=(20, 0), level=level, tiles=5)
         r.filepath = str(out / f'{view}.png')
         bpy.ops.render.render(write_still=True)
     took = round(time.time() - start, 1)

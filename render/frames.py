@@ -44,8 +44,9 @@ def wing(scene, s):
     root, parts = build.km(covers=False)
     place(root, c['craft'])
     up = c['craft']['up']
-    sea.sky(scene, 17, 205, 0.4)
-    sea.ocean(scene, 0.35, s, wind=5, drift=60, centre=(0, 0))
+    sea.sky(scene, heading=-118)
+    tip, tail = shape.LENGTH / 2 - 44 - shape.WING_BACK, shape.LENGTH / 2 - 70
+    sea.ocean(scene, 0.35, s, wind=5, drift=60, centre=(0, 0), wake=sea.painted(tip, tail))
     for side in ('port', 'starboard'):
         for f in ('flap_inner', 'flap_outer'):
             build.turn(parts[f'{f}_{side}'], radians(18))
@@ -56,8 +57,8 @@ def wing(scene, s):
     paths = [[(31.4, -y, 6.6), (27, -y, 5.0), (20, -y, 2.6 - up * 0.4), (10, -y * 1.02, 1.5 - up * 0.6), (0, -y * 1.03, 1.2 - up * 0.6), (-4, -y * 1.03, 1.0 - up * 0.6)]
              for e in shape.ENGINE_Y for y in (e - 0.45, e + 0.45)]
     sea.streams(root, paths, s, 0.045)
-    tip = shape.LENGTH / 2 - 44 - shape.WING_BACK
-    sea.spray(scene, [sea.plume((tip, k * 18.5, 0), s, 5 + k, speed=60, power=0.8) for k in (-1, 1)])
+    sea.leave_wake(scene, s, 60, voxel=0.34, tip=tip, tail=tail)
+    sea.spray(scene, [([], sea.plume((tip, k * 18.5, 0), s, 5 + k, speed=60, power=0.8, count=0)[1]) for k in (-1, 1)])
 
 
 def rough(scene, s):
@@ -65,16 +66,15 @@ def rough(scene, s):
     c = camera(scene, 'test-rough')
     root, parts = build.km()
     place(root, c['craft'])
-    sea.sky(scene, 11, 150, 0.95, 0.26, 1.6)
-    sea.ocean(scene, 3.4, s, wind=15, chop=1.25, drift=45, foam=0.14)
+    sea.sky(scene, 'overcast_soil_puresky', 150, sun=0.45)
+    sea.ocean(scene, 3.4, s, wind=15, chop=1.25, drift=45, foam=0.14, wake=sea.painted(0, -24, 0.7))
+    sea.leave_wake(scene, s, 45, level=0.4, power=1.0, gust=1.6, tip=0, tail=-24)
     for side in ('port', 'starboard'):
         for i in range(1, 5):
             build.turn(parts[f'nozzle_{i}_{side}'], radians(14))
     hit = s + 0.55
     sea.spray(scene, [sea.burst((26, k * 3.2, 0.8), hit, 11 + k, forward=-16, spread=k * 1.25) for k in (-1, 1)]
-              + [sea.burst((8, k * 18.4, 0.6), hit - 0.2, 21 + k, 90, 16000, 10, -16) for k in (-1, 1)]
-              + [sea.plume((0, k * 18.4, 0.2), s, 31 + k, speed=45, count=280, rise=7, width=1.5) for k in (-1, 1)]
-              + [sea.plume((-8, 0, 0.2), s, 41, speed=45, count=200, rise=4, width=1.6)])
+              + [sea.burst((8, k * 18.4, 0.6), hit - 0.2, 21 + k, 90, 16000, 10, -16) for k in (-1, 1)])
 
 
 def lineup(scene, s):
@@ -102,7 +102,7 @@ def settings(scene, shot, samples, width):
     c.use_adaptive_sampling, c.adaptive_threshold, c.adaptive_min_samples = True, 0.04, 16
     c.use_denoising, c.denoiser = True, 'OPENIMAGEDENOISE'
     c.denoising_input_passes, c.denoising_prefilter = 'RGB_ALBEDO_NORMAL', 'ACCURATE'
-    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces = 4, 1, 3, 96
+    c.max_bounces, c.diffuse_bounces, c.glossy_bounces, c.transparent_max_bounces, c.volume_bounces = 5, 1, 3, 96, 2
     c.sample_clamp_indirect, c.blur_glossy = 6.0, 0.6
     c.seed = 7
     r.use_persistent_data = False
