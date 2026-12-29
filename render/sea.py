@@ -250,14 +250,14 @@ def cushion(parent, side, strength=1.0, sea=0.0):
     glow.inputs[0].default_value = rgb(ORANGE)
     glow.inputs[1].default_value = 1.6
     along = n.split(new('ShaderNodeNewGeometry').outputs['Position'])[0]
-    front, back = shape.LENGTH / 2 - 29.4, shape.LENGTH / 2 - 46.4     # fades out towards both ends, so it is not a box
+    front, back = shape.LENGTH / 2 - 29.4 - shape.WING_BACK, shape.LENGTH / 2 - 46.4 - shape.WING_BACK     # fades out towards both ends, so it is not a box
     strength = n.math('MULTIPLY', strength, n.math('MULTIPLY', n.ramp(along, back, back + 4), n.ramp(along, front, front - 6)))
     link(n.math('MULTIPLY', n.math('ADD', n.math('MULTIPLY', face.outputs['Facing'], 0.10), n.ramp(n.split(new('ShaderNodeNewGeometry').outputs['Position'])[2], 0.0, 5.5, 0.24, 0.02)), strength), mix.inputs[0])
     link(clear.outputs[0], mix.inputs[1])
     link(glow.outputs[0], mix.inputs[2])
     link(mix.outputs[0], next(x for x in n.t.nodes if x.type == 'OUTPUT_MATERIAL').inputs['Surface'])
     rings = []
-    for x in shape.spread(29.4, 46.4, 14):
+    for x in shape.spread(29.4 + shape.WING_BACK, 46.4 + shape.WING_BACK, 14):
         ring = []
         for y in shape.spread(3.0, 17.9, 10):
             ring.append((shape.LENGTH / 2 - x, side * y, shape.wing_point(y, x, False) - 0.06))

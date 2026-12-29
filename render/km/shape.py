@@ -246,7 +246,7 @@ def shrink(p, d):
     return out
 
 
-def pane(m, p, d=0.045, deep=0.035):
+def pane(m, p, d=0.03, deep=0.03):
     """Window: painted border, a small step in, then flat glass. Corners run anticlockwise seen from outside."""
     e, f = [p[1][k] - p[0][k] for k in range(3)], [p[-1][k] - p[0][k] for k in range(3)]
     n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]]
@@ -291,7 +291,7 @@ def cockpit():
             m.m.append('paint')
         for k in range(3):
             quad(skirt, sill, k)
-            quad(sill, head, k, True, d=0.03 if k == 2 else 0.04)
+            quad(sill, head, k, True, d=0.022)
             if k != 1:
                 quad(head, brow, k)
             quad(brow, back, k)
@@ -304,7 +304,7 @@ def cockpit():
             if s < 0:
                 p = p[::-1]
             if glass:
-                pane(m, p, d=0.03)
+                pane(m, p, d=0.022)
             else:
                 base = len(m.v)
                 m.v += p
@@ -315,7 +315,7 @@ def cockpit():
 # ---------------------------------------------------------------- wings
 lead_ = curve([(1.6, 25.2), (2.5, 25.9), (3.2, 27.1), (3.9, 28.3), (4.6, 28.7), (18.4, 28.7)])
 lead = lambda y: lead_(y) + WING_BACK
-crest = curve([(1.6, 6.75), (2.5, 6.6), (3.2, 6.3), (3.9, 5.75), (4.8, 5.2), (6.5, 4.95), (10, 4.6), (18.4, 4.35)])
+crest = curve([(1.6, 6.35), (2.5, 5.95), (3.2, 5.6), (3.9, 5.33), (4.8, 5.14), (6.5, 4.95), (10, 4.6), (18.4, 4.35)])
 belly = curve([(1.6, 2.35), (4.5, 2.45), (18.4, 2.45)])
 TRAIL = 47.2 + WING_BACK
 
@@ -396,17 +396,18 @@ def float_plate():
 def stub():
     """Short beam from the shoulder of the hull out to the four engines."""
     m = Mesh()
-    fore = curve([(1.2, 9.3), (2.0, 9.0), (2.7, 8.8), (3.6, 8.65), (11.0, 8.7)])
-    aft = curve([(1.2, 15.0), (2.4, 14.4), (3.4, 13.6), (4.6, 13.2), (11.0, 13.1)])
-    hi = curve([(1.2, 6.90), (2.6, 6.86), (4, 6.76), (5, 6.72), (11.0, 6.72)])
-    lo = curve([(1.2, 4.2), (2.2, 4.85), (2.35, 5.3), (2.65, 5.65), (3.0, 5.82), (3.7, 5.92), (11.0, 5.95)])
+    fore = curve([(0, 10.3), (1.2, 9.85), (2.0, 9.4), (2.7, 9.05), (3.6, 8.75), (11.0, 8.7)])
+    aft = curve([(0, 15.2), (1.2, 15.0), (2.4, 14.4), (3.4, 13.6), (4.6, 13.2), (11.0, 13.1)])
+    hi = curve([(0, 6.95), (1.6, 6.90), (2.6, 6.84), (4, 6.76), (5, 6.72), (11.0, 6.72)])
+    lo = curve([(0, 4.2), (1.2, 4.2), (2.2, 4.75), (2.35, 5.2), (2.65, 5.6), (3.0, 5.80), (3.7, 5.92), (11.0, 5.95)])
     rings = []
-    for y in spread(1.2, 5, 26) + spread(5.5, 10.6, 9):
+    for y in spread(0, 1, 4) + spread(1.2, 5, 28) + spread(5.5, 10.6, 9):
         a, b, zu, zl = fore(y), aft(y), hi(y), lo(y)
-        mid, n = lerp(zl, zu, 0.55), 18
+        flat = min(5.92 + 0.003 * y, zu - 0.7)                         # underside of the plain arm; the root swells down behind its front edge
+        mid, n = lerp(flat, zu, 0.55), 22
         us = [(1 - cos(pi * i / n)) / 2 for i in range(n + 1)]
         up = [(lerp(a, b, u), y, mid + (zu - mid) * min(1, thick(u) * 1.02) ** 0.8) for u in us]
-        dn = [(lerp(a, b, u), y, mid - (mid - zl) * min(1, thick(u) * 1.02) ** 0.8) for u in us]
+        dn = [(lerp(a, b, u), y, mid - (mid - flat) * min(1, thick(u) * 1.02) ** 0.8 - max(0, flat - zl) * sin(pi * u) ** 1.6) for u in us]
         rings.append(list(reversed(up)) + dn[1:-1])
     m.loft(rings)
     for x, y, long in ((12.6, 1.95, 1.7), (11.6, 4.0, 2.4)):          # two long fairings on top
@@ -420,7 +421,7 @@ def stub():
 
 
 # the mouth is narrow and the body bulges behind it, so neighbours run into each other
-FRONT = dict(x=7.4, mouth=0.60, body=[(0.0, 0.665), (0.05, 0.695), (0.25, 0.745), (0.7, 0.82), (1.3, 0.885), (2.0, 0.925), (3.8, 0.93), (4.6, 0.90), (5.2, 0.82), (5.6, 0.70)], fan=0.9)
+FRONT = dict(x=7.4, mouth=0.60, body=[(0.0, 0.665), (0.05, 0.695), (0.25, 0.745), (0.7, 0.82), (1.3, 0.885), (2.0, 0.925), (3.8, 0.93), (4.6, 0.90), (5.2, 0.82), (5.6, 0.70)], fan=0.55)
 CRUISER = dict(x=0.0, mouth=0.72, body=[(0.0, 0.78), (0.05, 0.81), (0.3, 0.86), (1.0, 0.91), (2.0, 0.93), (6.8, 0.93), (7.8, 0.86), (8.4, 0.76), (8.8, 0.68)], fan=1.0)
 CRUISE_X = {'tail': 69.6, 'mast': 7.6}
 
@@ -428,7 +429,7 @@ CRUISE_X = {'tail': 69.6, 'mast': 7.6}
 def nacelle(e, y, z):
     m = Mesh()
     x, b, r0 = e['x'], e['body'], e['mouth']
-    inside = [(e['fan'] + 0.12, 0.66), (0.55, 0.64), (0.2, r0 + 0.01), (0.06, r0 + 0.012), (0.01, r0 + 0.035)]
+    inside = [(e['fan'] + 0.12, 0.66), (0.4, 0.645), (0.2, r0 + 0.01), (0.06, r0 + 0.012), (0.01, r0 + 0.035)]
     prof = inside + b
     cut = len(inside)
     m.revolve(prof, x, y, z, 64, sharp_rings=(len(prof) - 1,), pick=lambda i, j: 'duct' if i < cut - 3 else 'lip' if i < cut + 1 else 'paint')
@@ -444,7 +445,7 @@ def fan(e, y, z, blades=26):
     """First row of compressor blades with its hub. Turns about the engine's axis."""
     x = e['x'] + e['fan']
     m = Mesh((x, y, z), (1, 0, 0))
-    m.revolve([(-0.34, 0.01), (-0.30, 0.07), (-0.18, 0.14), (0.0, 0.19), (0.12, 0.2)], x, y, z, 32, 'metal', caps=(True, True))
+    m.revolve([(-0.42, 0.01), (-0.38, 0.07), (-0.25, 0.15), (0.0, 0.21), (0.12, 0.22)], x, y, z, 32, 'metal', caps=(True, True))
     for k in range(blades):
         a = 2 * pi * k / blades
         rings = []
@@ -473,11 +474,11 @@ def nozzle(e, y, z, hood=False):
     m.revolve([(-0.1, 0.34), (0.2, 0.30), (0.5, 0.14), (0.62, 0.01)], x, y, z, 32, 'heat', caps=(True, True))
     if hood:
         rings = []
-        for k in (0.30, 0.8, 1.45):
-            arc = [pi * (i / 16 * 1.12 - 0.06) for i in range(17)]
+        for k in (0.30, 0.8, 1.3):
+            arc = [pi * (0.10 + 0.80 * i / 16) for i in range(17)]
             o, i_ = r - 0.01 - 0.03 * k, r - 0.05 - 0.03 * k
             rings.append([(x + k, y + o * cos(a), z + o * sin(a)) for a in arc] + [(x + k, y + i_ * cos(a), z + i_ * sin(a)) for a in reversed(arc)])
-        m.loft(rings, 'heat', sharp=(0, 16, 17, 33))
+        m.loft(rings, 'hood', sharp=(0, 16, 17, 33))
     return m
 
 
@@ -607,10 +608,10 @@ def pod():
 
 def aerials():
     m = Mesh()
-    m.revolve([(-0.60, 0.012), (-0.58, 0.03), (0.3, 0.05)], 0, 0, 4.17, 12, 'dark', caps=(True, True))   # probe on the nose
-    for x, h in ((20.2, 1.25), (51.2, 1.25)):
+    m.revolve([(-0.55, 0.01), (-0.53, 0.018), (0.2, 0.03)], 0, 0, 4.17, 12, 'dark', caps=(True, True))   # probe on the nose
+    for x, h in ((11.2, 1.7), (20.5, 1.6), (51.3, 1.5)):
         z = crown(x) - 0.05
-        m.loft([[(x + a + 0.55 * k, b * (1 - 0.6 * k), z + h * k) for a, b in ((0, 0), (0.2, 0.035), (0.5, 0), (0.2, -0.035))] for k in (0, 1)], 'dark')
+        m.loft([[(x + a * (1 - 0.5 * k) + 0.45 * k, b * (1 - 0.6 * k), z + h * k) for a, b in ((0, 0), (0.05, 0.03), (0.13, 0), (0.05, -0.03))] for k in (0, 1)], 'dark')
     return m
 
 
@@ -664,7 +665,7 @@ blue_mid = curve([(0, 4.20), (2, 4.32), (5, 4.50), (8, 4.65), (14, 4.72), (24, 4
 blue_half = curve([(0, 0.10), (3, 0.15), (8, 0.21), (80, 0.23)])
 red_mid = curve([(0, 3.32), (8, 3.24), (14, 3.18), (25, 3.24), (42, 3.52), (60, 3.80), (72, 3.92), (80, 3.95)])
 RED_HALF = 0.15
-sea_line = curve([(0, 2.35), (9, 2.40), (13, 3.03), (25, 3.09), (42, 3.37), (60, 3.65), (72, 3.77), (80, 3.80)])      # sea green below this
+sea_line = curve([(0, 3.0), (13, 3.03), (25, 3.09), (42, 3.37), (60, 3.65), (72, 3.77), (80, 3.80)])      # sea green below this
 float_red = curve([(24, 3.05), (28, 3.05), (47, 3.35)])
 
 

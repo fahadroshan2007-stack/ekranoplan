@@ -14,6 +14,9 @@ from mathutils import Matrix, Vector
 sys.path.insert(0, str(Path(__file__).parent / 'km'))
 import build  # noqa: E402
 
+sys.path.insert(0, str(Path(__file__).parent))
+import sea as sea_sky  # noqa: E402
+
 # flat views: which way to look, how many metres across, where the middle is
 FLAT = {
     'side': ((0, -1, 0), 98, (0, 0, 11)),
@@ -102,9 +105,9 @@ def main(view, out):
                 at, target, lens = PHOTO[view]
                 look(cam, at, Vector(target) - Vector(at))
                 cam.data.lens = lens
-            world(scene, (0.62, 0.70, 0.78, 1), 0.85)
-            sun(scene, (-0.55, 0.55, -0.7), 3.6, 1.5)
-            bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, 1.3 if 'photo' in view or view in PHOTO else -2.5))
+            sea_sky.sky(scene, 38, 135, 0.5)
+            scene.view_settings.look, scene.view_settings.exposure = 'AgX - Medium High Contrast', -1.0
+            bpy.ops.mesh.primitive_plane_add(size=4000, location=(0, 0, 2.45 if 'photo' in view or view in PHOTO else -40 if view == 'mustard-below' else -2.5))
             sea = build.Nodes('sea')
             pos = sea.t.nodes.new('ShaderNodeNewGeometry').outputs['Position']
             h = sea.math('ADD', sea.noise(pos, 0.25, 6.0), sea.math('MULTIPLY', sea.noise(pos, 1.6, 4.0), 0.3))

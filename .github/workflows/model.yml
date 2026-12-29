@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['render/km/**', 'render/model_check.py', 'render/match.json', '.github/workflows/model.yml', '.github/actions/blender/**']
+    paths: ['render/km/**', 'render/model_check.py', 'render/match.json', 'render/sea.py', '.github/workflows/model.yml', '.github/actions/blender/**']
 
 concurrency: { group: render, cancel-in-progress: false }
 permissions: { contents: read }

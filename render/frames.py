@@ -56,7 +56,7 @@ def wing(scene, s):
     paths = [[(31.4, -y, 6.6), (27, -y, 5.0), (20, -y, 2.6 - up * 0.4), (10, -y * 1.02, 1.5 - up * 0.6), (0, -y * 1.03, 1.2 - up * 0.6), (-4, -y * 1.03, 1.0 - up * 0.6)]
              for e in shape.ENGINE_Y for y in (e - 0.45, e + 0.45)]
     sea.streams(root, paths, s, 0.045)
-    tip = shape.LENGTH / 2 - 44
+    tip = shape.LENGTH / 2 - 44 - shape.WING_BACK
     sea.spray(scene, [sea.plume((tip, k * 18.5, 0), s, 5 + k, speed=60, power=0.8) for k in (-1, 1)])
 
 
