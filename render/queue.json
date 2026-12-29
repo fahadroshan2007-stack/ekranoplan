@@ -1,71 +1,111 @@
 {
- "release": "p4-11",
+ "release": "p5-loops",
  "keep": true,
  "jobs": [
   {
-   "by": "blender",
-   "name": "i-0",
-   "items": "11.s:0 11.s:8 11.s:16 11.s:24 11.p:2 11.p:10",
-   "samples": 16,
+   "by": "three",
+   "name": "ink-0",
+   "items": "3.1:45-116",
+   "samples": 1,
    "width": 1920,
    "draft": false
   },
   {
-   "by": "blender",
-   "name": "i-1",
-   "items": "11.s:1 11.s:9 11.s:17 11.s:25 11.p:3",
-   "samples": 16,
+   "by": "three",
+   "name": "ink-1",
+   "items": "3.2:55-126",
+   "samples": 1,
    "width": 1920,
    "draft": false
   },
   {
-   "by": "blender",
-   "name": "i-2",
-   "items": "11.s:2 11.s:10 11.s:18 11.s:26 11.p:4",
-   "samples": 16,
+   "by": "three",
+   "name": "ink-2",
+   "items": "3.3:40-111",
+   "samples": 1,
    "width": 1920,
    "draft": false
   },
   {
-   "by": "blender",
-   "name": "i-3",
-   "items": "11.s:3 11.s:11 11.s:19 11.s:27 11.p:5",
-   "samples": 16,
+   "by": "three",
+   "name": "ink-3",
+   "items": "4.1:50-121",
+   "samples": 1,
    "width": 1920,
    "draft": false
   },
   {
-   "by": "blender",
-   "name": "i-4",
-   "items": "11.s:4 11.s:12 11.s:20 11.s:28 11.p:6",
-   "samples": 16,
+   "by": "three",
+   "name": "ink-4",
+   "items": "4.2:80-151",
+   "samples": 1,
    "width": 1920,
    "draft": false
   },
   {
-   "by": "blender",
-   "name": "i-5",
-   "items": "11.s:5 11.s:13 11.s:21 11.s:29 11.p:7",
-   "samples": 16,
+   "by": "three",
+   "name": "ink-5",
+   "items": "4.3:50-121",
+   "samples": 1,
    "width": 1920,
    "draft": false
   },
   {
-   "by": "blender",
-   "name": "i-6",
-   "items": "11.s:6 11.s:14 11.s:22 11.p:0 11.p:8",
-   "samples": 16,
+   "by": "three",
+   "name": "ink-6",
+   "items": "5.1d:35-106",
+   "samples": 1,
    "width": 1920,
    "draft": false
   },
   {
-   "by": "blender",
-   "name": "i-7",
-   "items": "11.s:7 11.s:15 11.s:23 11.p:1 11.p:9",
-   "samples": 16,
+   "by": "three",
+   "name": "ink-7",
+   "items": "5.2:60-131",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-8",
+   "items": "5.3:70-141",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-9",
+   "items": "9.1:40-111",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-10",
+   "items": "9.2:50-121",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-11",
+   "items": "9.3:50-121",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-12",
+   "items": "10.3:20-91",
+   "samples": 1,
    "width": 1920,
    "draft": false
   }
  ],
- "reserved": 36.0
+ "reserved": 24.0
 }
