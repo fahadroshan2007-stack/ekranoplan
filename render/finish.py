@@ -35,10 +35,10 @@ def grainy(name, f, j):
         compose.noise = clean
 
 
-def save(a, site, name, k):
+def save(a, site, name, k, quality=None):
     im = Image.fromarray((np.clip(a, 0, 1) * 255 + 0.5).astype(np.uint8))
     for w, h, q in SIZES:
-        (im if w == im.width else im.resize((w, h), Image.LANCZOS)).save(site / str(w) / name / f'{k}.avif', quality=q, speed=6)
+        (im if w == im.width else im.resize((w, h), Image.LANCZOS)).save(site / str(w) / name / f'{k}.avif', quality=quality or q, speed=6)
 
 
 def stills(site, name, n):
@@ -63,7 +63,7 @@ def job(j):
                 if i < 6:
                     q = compose.ease((i + 0.5) / 6)
                     a = compose.load(name, at + LOOP + i) * (1 - q) + a * q
-                save(a, site, 'wave', f'{h}-{i}')
+                save(a, site, 'wave', f'{h}-{i}', 90)                      # only a step on the way: render/waves.py makes the site's pictures from these
         elif kind == 'frame':
             save(compose.shot(name, k), site, name, k)
         elif kind == 'open':                                           # the very first picture, resting under the title

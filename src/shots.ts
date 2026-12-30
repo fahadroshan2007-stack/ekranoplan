@@ -382,7 +382,7 @@ export const SHOTS: Shot[] = [
   },
   {
     id: 'T10-11', ch: 11, look: 'mix', by: 'three', f: 20, fb: 0, kind: 'transition',
-    h: 'Now take it apart', t: '',
+    h: 'Raise the sea', t: '',
     from: 'Side elevation, home position', to: 'Same, first frame of the Inspect spin',
     moves: 'Craft does not move. The drawing fills with metal, paint and sea again, and the controls appear.', src: '',
   },
@@ -394,20 +394,6 @@ export const INSPECT_SETS = [
   { id: '11.p', what: 'Part close-ups', f: 11, how: 'One finished picture for each part' },
   { id: '11.w', what: 'Raise the sea', f: 180, how: 'One fixed view. 5 wave heights, each a 30-frame loop with 6 more to join it. The slider blends between heights' },
 ];
-
-export const PARTS: Record<string, { name: string; t: string }> = {
-  hull: { name: 'Hull', t: 'A stepped flying-boat hull, 92 m or 97.4 m long depending on the source. It had to be stiffened after the first trials.' },
-  wings: { name: 'Wings', t: '37.6 m from tip to tip and about 17.6 m deep. Short, broad and built to trap air.' },
-  flaps: { name: 'Flaps', t: 'Two large flaps on each wing. Lowered, they close the back of the air cushion.' },
-  floats: { name: 'Floats', t: 'Flat plates on the wingtips that reach down to the water and slow the air escaping sideways.' },
-  front: { name: 'Front engines', t: 'Eight turbojets, four on each side, used to get off the water and then shut down.' },
-  nozzles: { name: 'Nozzles', t: 'They tilt down for take-off to push exhaust under the wing, then point straight back in flight.' },
-  cruise: { name: 'Cruise engines', t: 'The two engines that stayed on. They sat on the tail until some time before 1979, then on a mast above the cockpit.' },
-  fin: { name: 'Fin', t: 'Holds the stabiliser up in clean air, about 22 m above the keel.' },
-  rudder: { name: 'Rudder', t: 'Runs down into the water, so it could steer the craft at low speed.' },
-  stab: { name: 'Stabiliser', t: '37 m across with each half angled up by about 20 degrees. It holds the nose steady.' },
-  elevators: { name: 'Elevators', t: 'Hinged along the back of the stabiliser. Too much of this control on take-off led to the loss in 1980.' },
-};
 
 // The film gets its own block at the very end of the page.
 export const FILM = {
@@ -439,4 +425,10 @@ export const SOURCES = [
   ['CompositesWorld, Viceroy first crewed flight', 'https://www.compositesworld.com/news/regent-completes-first-crewed-flight-of-composites-intensive-viceroy-seaglider'],
   ['Defense News, DARPA ends Liberty Lifter', 'https://www.defensenews.com/air/2025/07/09/darpa-ends-cargo-seaplane-program-eyes-new-uses-for-tech/'],
   ['National Reconnaissance Office, KH-8 image of Kaspiysk', 'https://commons.wikimedia.org/wiki/File:Kaspiysk_rd_1968.jpg'],
+  ['Kachur, on the KM and the Lun (Russian)', 'https://kpopov.ru/military/lun.htm'],
+  ['Lun description, structure and compartments (Russian)', 'https://xn--80aafy5bs.xn--p1ai/aviamuseum/aviatsiya/sssr/ekranoplany/ekranoplany-kb-r-e-alekseeva/udarnyj-ekranoplan-raketonosets-lun'],
+  ['Russian Wikipedia, RD-7 engine', 'https://ru.wikipedia.org/wiki/%D0%A0%D0%94-7'],
+  ['Aviapediya, VD-7 engine (Russian)', 'https://aviapediya.ru/223'],
+  ['Airwar.ru, Orlyonok', 'http://airwar.ru/enc/sea/orlenok.html'],
+  ['Vodnyimir, Alexeyev ekranoplans (Russian)', 'https://vodnyimir.ru/ekranoplany-alekseeva-kaspiiskii-monstr-lun-orlenok.html'],
 ] as const;

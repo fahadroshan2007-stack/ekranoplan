@@ -32,7 +32,7 @@ export class Pictures {
   private fetching = new Map<string, AbortController>(); private opening = new Set<string>(); private tries = new Map<string, number>(); private keep = new Set<string>(); private made = 0;
   bytes = 0; failed = 0;
   constructor(private room = 64) {}
-  url(id: string) { return `${import.meta.env.BASE_URL}f/${this.size}/${id}.avif`; }
+  url(id: string) { return `${import.meta.env.BASE_URL}f/${this.size}/${id}.avif${id.startsWith('wave/') ? '?v=2' : ''}`; }      // v goes up when pictures are remade under the same names
   /** there, or never coming: either way nothing should wait for it */
   ready(k: string) { return this.open.has(k) || this.lost.has(k); }
   /** soon: must be ready to draw, in order. later: only needs to be downloaded. */
