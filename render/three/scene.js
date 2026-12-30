@@ -305,7 +305,7 @@ const SHOTS = {
   '9.3': [50, (p, t) => {                                                // drawn from the side, then the camera walks round to the front quarter
     const w = seg(p, 0, 0.45), e = ease(seg(p, 0.4, 1)); view({ to: [0, 0, 6], yaw: lerp(0, 40, e), tilt: lerp(0, 10, e), dist: lerp(300, 165, e), lens: lerp(82, 44, e), spot: [lerp(1010, 1000, e), lerp(540, 500, e)] });
     lunHull({ look: { wipe: w < 1 ? w : 9 } }).position.copy(v3(36.9, 0, -1.7 + 0.06 * Math.sin(t * W0)));
-    const k = 1 - seg(e, 0, 0.02); if (k > 0) water(t, { amp: 0.09, wash: 0.34 * k, hatch: 0.34 * k, line: 1.8 * k }); if (e > 0) plane(t, { x: [-120, 90], y: [-80, 130], step: 3, a: 0.5 * seg(e, 0, 0.25), amp: 0.12 });
+    const k = 1 - seg(e, 0, 0.25); if (k > 0) water(t, { amp: 0.09, wash: 0.34 * k, hatch: 0.34 * k, line: 1.8 * k }); if (e > 0) plane(t, { x: [-120, 90], y: [-80, 130], step: 3, a: 0.5 * seg(e, 0, 0.25), amp: 0.12 });
     mark('long', v3(-36.9, -24, 0), v3(36.9, -24, 0));
   }],
   // ---- the legacy
