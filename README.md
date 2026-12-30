@@ -19,6 +19,8 @@ It is a scroll-driven story about the KM, the Soviet ekranoplan that American an
 
 Nearly everything you scroll through is a finished picture. Each shot was rendered ahead of time, saved as AVIF files and played on a 2D canvas. One scroll plays the next shot at film speed until it reaches a resting point, and there the sea and engines keep moving in a loop. Scrolling up plays the same pictures backward.
 
+Each shot travels as one file, and the site loads the next two shots while you read. A shot only starts once it can play to the end without stopping. On a slow connection you wait a little longer at a resting point, with the sea still moving.
+
 The take-apart section is the exception. It is a live 3D model that you can turn, and its code only loads when you get near it.
 
 The sound is made in the browser from filtered noise. There are no recordings.
@@ -38,7 +40,7 @@ I rejected the first model of the KM because it didn't look like the real craft.
 
 Rendering ran on GitHub's machines so nothing heavy had to run on my laptop. I set a limit of 150 machine-hours, and it used 141.7.
 
-At first, scrolling scrubbed through the frames and it looked like stop motion. That is why shots now play at film speed. The last round removed a hiss from the opening and ghosting from the wave slider, and added the take-apart section.
+At first, scrolling scrubbed through the frames and it looked like stop motion. That is why shots now play at film speed. The last round removed a hiss from the opening and ghosting from the wave slider, and added the take-apart section. After the site went live, playback kept freezing, because every picture was a separate download, about 4,900 in all. They now come in 79 files.
 
 | | |
 |---|---|
