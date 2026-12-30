@@ -135,7 +135,7 @@ export const SHOTS: Shot[] = [
   },
   // 5 ------------------------------------------------------------------
   {
-    id: '5.1a', ch: 5, look: 'linen', by: 'three', f: 30,
+    id: '5.1a', ch: 5, look: 'linen', by: 'three', f: 30, lp: 72,
     h: 'SM-1, the first try',
     t: 'Alexeyev started with test craft that carried people. The SM-1 flew on 22 July 1961. It was 20 m long and weighed 2.8 tonnes, with three open cockpits in a line and a single jet on struts behind them. It rode on two sets of wings, one amidships and one at the tail. Later craft dropped that layout.',
     from: 'A blank drawing sheet ruled in metres', to: 'SM-1 from the side and from above, with a person for scale',
@@ -143,7 +143,7 @@ export const SHOTS: Shot[] = [
     note: 'Length and span are published figures. The shape is traced from a drawing and photographs. That drawing shows a narrower wing than the published 10.3 m.',
   },
   {
-    id: '5.1b', ch: 5, look: 'linen', by: 'three', f: 30,
+    id: '5.1b', ch: 5, look: 'linen', by: 'three', f: 30, lp: 72,
     h: 'SM-2, the layout that lasted',
     t: 'The SM-2 was finished in March 1962. It was as long as the SM-1 but looked quite different. It had one broad wing and a high tail, and a jet in the nose blew air under the wing to build the cushion early. Khrushchev was shown this craft and gave the work his support. The KM kept the same plan.',
     from: 'A blank drawing sheet ruled in metres', to: 'SM-2 from the side and from above, with a person for scale',
@@ -151,7 +151,7 @@ export const SHOTS: Shot[] = [
     note: 'Length and span are published figures. The shape is traced from a drawing and photographs.',
   },
   {
-    id: '5.1c', ch: 5, look: 'linen', by: 'three', f: 30,
+    id: '5.1c', ch: 5, look: 'linen', by: 'three', f: 30, lp: 72,
     h: 'SM-5, the small KM',
     t: 'The SM-5 was built in late 1963 to test the shape of the KM. It was 18 m long, a little shorter than the two before it, and at 7.3 tonnes more than twice as heavy. On 24 August 1964 a strong wind lifted it. The pilot added power, the craft stalled, and both men aboard were killed.',
     from: 'A blank drawing sheet ruled in metres', to: 'SM-5 from the side and from above, with a person for scale',
@@ -360,14 +360,14 @@ export const SHOTS: Shot[] = [
   },
   // 10 -----------------------------------------------------------------
   {
-    id: '10.1', ch: 10, look: 'linen', by: 'three', f: 30,
+    id: '10.1', ch: 10, look: 'linen', by: 'three', f: 30, lp: 72,
     h: 'Someone else had the idea',
     t: 'Alexander Lippisch, a German engineer born in 1894, designed early delta-wing gliders and the Me 163 rocket fighter. After the war he worked in the United States. His small X-112 flew just above the water in 1963, and two larger craft followed in Germany, the X-113 and the X-114. He died in 1976.',
     from: 'A blank drawing sheet ruled in metres', to: 'X-112 from the side and from above, with a person for scale',
     moves: 'The X-112 is drawn from nose to tail, first from the side and then from above.', src: 'W',
   },
   {
-    id: '10.2', ch: 10, look: 'linen', by: 'three', f: 55,
+    id: '10.2', ch: 10, look: 'linen', by: 'three', f: 55, lp: 72,
     h: 'Thirty seconds in Rhode Island',
     t: 'On 2 September 2026, REGENT’s Viceroy flew with people aboard for the first time. It covered 596 m at a height of 10 m in about half a minute. It is electric, with twelve propellers and room planned for 12 passengers. It climbs onto hydrofoils before it flies, a later answer to the take-off problem the KM met with eight jets.',
     from: 'Close on the Viceroy at the start of its flight', to: 'The full 596 m track, with the KM at the same scale',

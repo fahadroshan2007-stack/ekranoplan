@@ -193,7 +193,7 @@ const ORLVIEW = { to: [0, 0, 6], yaw: 24, tilt: 7, dist: 190, lens: 55, spot: [1
 /** Side-on, so it stands where the KM stood, then the camera walks round to the front quarter. */
 const orlView = (e) => view({ to: [0, 0, 6], yaw: lerp(0, 38, e), tilt: lerp(0, 9, e), dist: lerp(320, 150, e), lens: lerp(94, 46, e), spot: [lerp(1010, 985, e), lerp(532, 500, e)] });
 /** A drawing sheet with a craft from the side and from above, both at `u` pixels per metre. Every squared line is one metre. */
-function sheet(name, long, span, u, p, { up = 0, ground = 352, middle = 612, right = 1512 } = {}) {
+function sheet(name, long, span, u, p, { up = 0, ground = 352, middle = 612, right = 1512, t = 0, side = [], top = [] } = {}) {
   view(); const s = u / S, x1 = right, x0 = right - long * u, grid = seg(p, 0, 0.15);
   for (let m = -1; m <= long + 1.01; m++) stroke([at(x1 - m * u, 96, -30), at(x1 - m * u, 868, -30)], { w: m % 5 ? 0.7 : 1.1, a: (m % 5 ? 0.13 : 0.26) * grid, z: 0 });
   for (let y = 0, k = 0; y < 772; y += u, k++) stroke([at(x0 - u, 96 + y, -30), at(x1 + u, 96 + y, -30)], { w: 0.7, a: 0.13 * grid, z: 0 });
@@ -202,6 +202,9 @@ function sheet(name, long, span, u, p, { up = 0, ground = 352, middle = 612, rig
   if (b > 0) put(name, { nose: at(x1, middle), size: s, roll: 90, look: { wipe: b < 1 ? b : 9 } });
   stroke([at(x0 - u, ground), at(x1 + u, ground)], { w: 1.6, a: grid, z: 1 });
   if (p > 0.5) put('person', { nose: at(x0 - 0.3 * u, ground), size: s, yaw: 90, look: { fill: seg(p, 0.5, 0.7), ink: seg(p, 0.5, 0.7) } });
+  // the resting loop: exhaust or slipstream in moving dashes, there only once the drawing is done. Points are [metres aft of the nose, metres up (side) or across (top)]
+  const air = seg(p, 0.85, 1), jet = (row, k) => (pts) => stroke(new THREE.CatmullRomCurve3(pts.map(([m, q]) => at(x1 - m * u, row - k * q * u))).getPoints(40), { c: AIR, w: 3, a: air, dash: 1.6, gap: 0.9, slide: run(t, -9, 2.5), front: true, z: 3 });
+  side.forEach(jet(ground - up * u, 1)); top.forEach(jet(middle, 1));
   mark('long', at(x0, ground), at(x1, ground)); mark('span', at(x0, middle - (span * u) / 2), at(x0, middle + (span * u) / 2)); mark('person', at(x0 - 0.3 * u, ground - 1.9 * u));
 }
 /** The three test craft in line on one waterline, all at the same scale. right: where the last bow is. */
@@ -250,9 +253,11 @@ const SHOTS = {
     mark('chord', v3(x1 - long, f, h + long * 0.17), v3(x1, f, h + long * 0.17)); mark('height', v3(x1 + 1.6, f, 0), v3(x1 + 1.6, f, h)); marks.metres = [[+c.toFixed(1), 0]]; mark('person', v3(-34, -6, 1.9 * s));
   }],
   // ---- the build
-  '5.1a': [30, (p) => sheet('sm1', 20.0, 10.3, 45, p)],
-  '5.1b': [30, (p) => sheet('sm2', 20.0, 11.5, 45, p, { middle: 616 })],
-  '5.1c': [30, (p) => sheet('sm5', 18.0, 9.5, 45, p)],
+  '5.1a': [30, (p, t) => sheet('sm1', 20.0, 10.3, 45, p, { t, side: [[[15.2, 2.2], [19.6, 2.2]]], top: [[[15.2, 0], [19.6, 0]]] })],     // the one jet behind the cockpits
+  '5.1b': [30, (p, t) => sheet('sm2', 20.0, 11.5, 45, p, { t, middle: 616, side: [[[4.6, 0.72], [6.6, 0.66], [8.4, 0.3], [13, 0.22]]],     // the nose jet blows under the wing
+    top: [-1, 1].map((k) => [[4.6, 0.5 * k], [6.6, 1.3 * k], [9, 2.3 * k], [13, 2.7 * k]]) })],
+  '5.1c': [30, (p, t) => sheet('sm5', 18.0, 9.5, 45, p, { t, side: [[[5.4, 1.22], [6.8, 0.75], [8.4, 0.35], [10.6, 0.25]], [[13.7, 1.12], [17.9, 1.12]]],     // front nozzles under the wing, cruise jets aft
+    top: [-1, 1].flatMap((k) => [[[5.4, 0.62 * k], [7, 1.5 * k], [10.4, 2.0 * k]], [[13.7, 0.62 * k], [17.9, 0.7 * k]]]) })],
   '5.1d': [35, (p, t) => {                                               // from the last sheet out to all three
     view(); const u = Math.exp(lerp(Math.log(45), Math.log(21.1), ease(seg(p, 0, 0.6)))), x = lerp(1512, 1526, seg(p, 0, 0.6)); lineup(u, x, { fill: 1 }); water(t, { amp: 0.08 }); put('person', { nose: at(x - 69.5 * u, 610 - 0.1 * u), size: u / S, yaw: 90 });
   }],
@@ -309,11 +314,14 @@ const SHOTS = {
     mark('long', v3(-36.9, -24, 0), v3(36.9, -24, 0));
   }],
   // ---- the legacy
-  '10.1': [30, (p) => sheet('x112', 7.62, 4.27, 108, p, { ground: 392, middle: 652, right: 1500 })],
+  '10.1': [30, (p, t) => sheet('x112', 7.62, 4.27, 108, p, { ground: 392, middle: 652, right: 1500, t,           // the spinning propeller, edge on, and its slipstream
+    side: [[[-0.14, 0.38], [-0.14, 1.62]], [[0.1, 1.58], [2, 1.66], [4.4, 1.62]], [[0.1, 0.42], [2, 0.16], [4.4, 0.14]]],
+    top: [[[-0.14, -0.62], [-0.14, 0.62]], ...[-1, 1].map((k) => [[0.1, 0.56 * k], [2, 0.66 * k], [4.4, 0.62 * k]])] })],
   '10.2': [55, (p, t) => {                                               // starts close on the craft and pulls back as it flies, so nothing has to be enlarged
     view(); const e = ease(seg(p, 0.1, 1)), u = Math.exp(lerp(Math.log(34), Math.log(930 / 596), ease(seg(p, 0.05, 0.8)))), gone = 596 * e, x = lerp(1190, 1480, ease(seg(p, 0.2, 1))), x0 = x - gone * u;
     const high = (m) => { const f = m / 596; return 10 * Math.sin((clamp(f * 5) * Math.PI) / 2) * Math.cos((clamp((f - 0.85) / 0.15) * Math.PI) / 2); };
-    stroke(many(90, (i) => at(x0 + (gone * u * i) / 89, 610 - high((gone * i) / 89) * u - 2)), { c: AIR, w: 4, front: true, z: 9 }); water(t, { amp: 0.03 });
+    const track = many(90, (i) => at(x0 + (gone * u * i) / 89, 610 - high((gone * i) / 89) * u - 2)), live = seg(p, 0.8, 1);      // at rest, dashes run along the track and the water swells a little
+    stroke(track, { c: AIR, w: 4, front: true, z: 9 }); stroke(track, { c: palette.linen, w: 1.8, a: live, dash: 3, gap: 4, slide: run(t, -9, 7), front: true, z: 10 }); water(t, { amp: lerp(0.03, 0.35, live) });
     put('viceroy', { nose: at(x + 17.5 * u * 0.5, 610 - (high(gone) + 0.2) * u), size: u / S, yaw: -10 * (1 - e) });
     const a = seg(p, 0.7, 0.9); if (a > 0) put('km', { nose: at(x0 + 92 * u, 500), size: u / S, look: { ink: a, fill: a } });
     mark('track', at(x0, 610), at(x, 610)); mark('km', at(x0 + 92 * u, 500)); mark('viceroy', at(x, 610 - high(gone) * u));
