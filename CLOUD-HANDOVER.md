@@ -25,6 +25,16 @@ Cloud checks, 29 Dec: `p4-11` download passed (no missing files), 60 GB free, No
 - Nothing moves at rest in 5.1a, 10.1 and the Inspect entry.
 - Untested: frame rate on real hardware, reduced motion and keyboard in a browser.
 
+## Overnight check, 29 December, 22:34 UTC (no renders started)
+
+- Ledger total 130.2 of 150 h, p4-83 included. Nothing running or queued.
+- Every p4 and p5 batch, `sweep-1` and `wake-check` has all the frames listed in its `queue.json`; no FAILED or Traceback lines in their logs. Batches before run 29 have no `queue.json` in their commit, so they were not compared.
+- Fresh checkout: fetch, `finish.py`, `marks.mjs`, `tsc`, build and `check.mjs` all run. The only failure is the unrendered `wave` set (150 pictures per size). Largest chapter 30.6 MB of 40. About 2 MB loads at rest on the title (added up from file sizes, not measured in a browser).
+- 9.3: **real fault.** The drawn sea vanishes over frames 21 to 23 and the craft sits on a nearly blank sheet until the new sea fades in. Cause: `k = 1 - seg(e, 0, 0.02)` in the `'9.3'` entry of `render/three/scene.js`. A fix needs a cross-fade and a re-render of that shot (well under 1 h). Not changed.
+- 5.3: smooth now. The 13 drawn loops join as cleanly as any other frame step (numbers only, not watched in motion). Blender loop joins were not checked.
+- Read from the code, not tried in a browser: reduced motion and keyboard paths look complete. Picture labels (SVG) are `aria-hidden`, so the sizes on 10.1 (7.6 m, 4.3 m) are not read aloud.
+- Not in `content/facts.md`, found by reading through (add a source or cut): 10.1 sizes; 5.3 who really piloted; 6.1 airliner aspect ratio; 6.4 stiffened hull; 7.6 island crossing; 8.1 "ordinary employee"; 8.2 hospital, operations and Moscow Olympics; 8.3 rolled left and power cut; 9.3 six launchers; 10.2 electric, twelve propellers; flap count in Inspect. The Inspect hull text says "92 m by most accounts" although the length is shown as disputed elsewhere.
+
 ## Owner's rules
 
 - Gates 1 to 3 are approved. Gate 4 (publishing) is not. Stop at every gate until the owner approves. Do not publish the site.
