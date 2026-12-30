@@ -1,0 +1,47 @@
+{
+ "release": "p6-wave",
+ "keep": true,
+ "jobs": [
+  {
+   "by": "blender",
+   "name": "w-0",
+   "items": "11.w:0",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "w-1",
+   "items": "11.w:36",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "w-2",
+   "items": "11.w:72",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "w-3",
+   "items": "11.w:108",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "blender",
+   "name": "w-4",
+   "items": "11.w:144",
+   "samples": 16,
+   "width": 1920,
+   "draft": false
+  }
+ ],
+ "reserved": 0.6
+}
