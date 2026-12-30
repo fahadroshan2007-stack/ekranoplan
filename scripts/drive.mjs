@@ -30,7 +30,7 @@ try {
   const shot = async (name) => writeFileSync(name, Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
   const wheel = (y) => cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: w * 0.6, y: h * 0.5, deltaX: 0, deltaY: y });
   const key = async (k, code = k) => { for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: { ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, ArrowUp: 38, Tab: 9, Enter: 13, ' ': 32, Escape: 27 }[k] }); };
-  const rest = async (ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await js('__site.film.resting && __site.film.frame !== ""')) return true; await wait(80); } return false; };
+  const rest = async (ms = 15000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await js('__site.film.stop === __site.film.goal && __site.film.frame !== ""')) return true; await wait(80); } return false; };
   await (await import(pathToFileURL(resolve(file)).href)).default({ js, shot, wait, key, wheel, rest, cdp, sent, log: console.log, w: +w, h: +h });
   const real = [...new Set(errors)]; console.log(real.length ? `PAGE ERRORS ${real.length}\n${real.slice(0, 8).join('\n')}` : 'no page errors');
 } catch (e) { console.log('FAILED', e.message); process.exitCode = 1; } finally { clearTimeout(limit); stop(); }

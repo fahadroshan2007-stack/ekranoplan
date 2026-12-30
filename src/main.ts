@@ -75,7 +75,7 @@ let active = -1, told = '', labO = 0; const backed = { o: -1, at: '', tall: '' }
 function tick(now: number, run = true) {
   const dt = Math.min(100, now - then); then = now; const rest = film.rest, dir = Math.sign(rest.pos - film.head);
   film.tick(dt, Math.max(0, (Math.min(scrollY, TOTAL) / PX - film.head) * dir), now);
-  if (film.resting && now - moved > 220 && scrollY <= TOTAL + 1 && Math.abs(scrollY - rest.pos * PX) > 2) put(rest.pos * PX);
+  if (film.stop === film.goal && now - moved > 220 && scrollY <= TOTAL + 1 && Math.abs(scrollY - rest.pos * PX) > 2) put(rest.pos * PX);
   const h = film.head, i = shotAt(h), s = SHOTS[i], p = clamp((h - START[i]) / LEN[i]), ended = scrollY > TOTAL + vh * 0.55, inLab = !!rest.lab && h > rest.pos - 6;
   document.body.classList.toggle('ended', ended); const below = ended && apart.el.getBoundingClientRect().bottom > 40, theme = ended ? (below ? 'dark' : 'light') : inLab ? 'dark' : themeOf(s, rest.open ? 0 : p); if (root.dataset.theme !== theme) root.dataset.theme = theme;
   // words: a shot's heading arrives as it starts, the rest once the picture has nearly settled

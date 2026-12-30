@@ -83,12 +83,24 @@ export class Pictures {
       if (need ? run < 4 : !first && run < 2) { run++; first ||= need; void this.load(p, need); }
     });
   }
+  /** The first visitor in a region can wait many seconds for the host to find a file. So a slow request is asked again, up to twice, and the first answer wins. */
+  private ask(url: string, stop: AbortSignal, need: boolean) {
+    return new Promise<ReadableStream<Uint8Array>>((ok, no) => {
+      const all: AbortController[] = []; let out = 0, over = false, timer = 0; const end = (but?: AbortController) => { over = true; clearInterval(timer); for (const a of all) if (a !== but) a.abort(); };
+      const go = () => {
+        if (all.length >= 3) return; const a = new AbortController(), n = all.push(a) - 1; out++;
+        fetch(n ? `${url}?${n}` : url, { signal: a.signal, priority: need ? 'high' : 'low' }).then((r) => { if (over) return; if (!r.ok || !r.body) throw new Error(String(r.status)); end(a); ok(r.body); })      // another address, or the browser would queue it behind the first
+          .catch((e) => { if (!over && !--out) { end(); no(e); } });
+      };
+      stop.addEventListener('abort', () => { end(); no(stop.reason); }); go(); timer = window.setInterval(go, need ? 800 : 1500);
+    });
+  }
   private async load(p: Pack, need: boolean) {
     const c = (p.run = new AbortController()), t = performance.now(); p.begun = false; let n = 0, dog = 0, first = 0;
     const watch = () => { clearTimeout(dog); dog = window.setTimeout(() => c.abort('slow'), 5000 + 4000 * p.tries); };      // a connection that has gone quiet is dropped and tried again
     try {
-      watch(); const r = await fetch(p.url, { signal: c.signal, priority: need ? 'high' : 'low' }); if (!r.ok || !r.body) throw new Error(String(r.status));
-      this.reply = this.reply * 0.7 + Math.min(3000, performance.now() - t) * 0.3; const from = r.body.getReader();
+      watch(); const r = await this.ask(p.url, c.signal, need);
+      this.reply = this.reply * 0.7 + Math.min(3000, performance.now() - t) * 0.3; const from = r.getReader();
       for (;;) { const { done, value } = await from.read(); if (done) break; watch(); first ||= performance.now(); p.begun = true; if (n + value.length > p.buf.length) throw new Error('size'); p.buf.set(value, n); n += value.length; this.bytes += value.length; p.got = Math.max(p.got, n); }
       if (n !== p.buf.length) throw new Error('size'); p.done = true; if (performance.now() - first < 60) this.bytes = Math.max(0, this.bytes - n);      // from the browser's own store, which says nothing about the connection
     } catch (e) { if (p.run === c) { this.faults.push(`${p.name} ${String(e)} at ${n} of ${p.buf.length} after ${Math.round(performance.now() - t)} ms`); this.failed++; p.tries++; p.lost = p.tries >= 5; p.again = performance.now() + (p.lost ? 15000 : 100 * 3 ** p.tries); } }
