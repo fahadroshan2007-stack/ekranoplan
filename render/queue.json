@@ -1,159 +1,47 @@
 {
- "release": "p6-waves",
+ "release": "p6-ink",
  "keep": true,
  "jobs": [
   {
-   "by": "blender",
-   "name": "w-0",
-   "items": "11.w:1 11.w:19 11.w:38 11.w:56 11.w:75 11.w:93 11.w:112 11.w:130 11.w:149 11.w:167",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-1",
-   "items": "11.w:2 11.w:20 11.w:39 11.w:57 11.w:76 11.w:94 11.w:113 11.w:131 11.w:150 11.w:168",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-2",
-   "items": "11.w:3 11.w:21 11.w:40 11.w:58 11.w:77 11.w:95 11.w:114 11.w:132 11.w:151 11.w:169",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-3",
-   "items": "11.w:4 11.w:22 11.w:41 11.w:59 11.w:78 11.w:96 11.w:115 11.w:133 11.w:152 11.w:170",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-4",
-   "items": "11.w:5 11.w:23 11.w:42 11.w:60 11.w:79 11.w:97 11.w:116 11.w:134 11.w:153 11.w:171",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-5",
-   "items": "11.w:6 11.w:24 11.w:43 11.w:61 11.w:80 11.w:98 11.w:117 11.w:135 11.w:154 11.w:172",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-6",
-   "items": "11.w:7 11.w:25 11.w:44 11.w:62 11.w:81 11.w:99 11.w:118 11.w:136 11.w:155 11.w:173",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-7",
-   "items": "11.w:8 11.w:26 11.w:45 11.w:63 11.w:82 11.w:100 11.w:119 11.w:137 11.w:156 11.w:174",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-8",
-   "items": "11.w:9 11.w:27 11.w:46 11.w:64 11.w:83 11.w:101 11.w:120 11.w:138 11.w:157 11.w:175",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-9",
-   "items": "11.w:10 11.w:28 11.w:47 11.w:65 11.w:84 11.w:102 11.w:121 11.w:139 11.w:158 11.w:176",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-10",
-   "items": "11.w:11 11.w:29 11.w:48 11.w:66 11.w:85 11.w:103 11.w:122 11.w:140 11.w:159 11.w:177",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-11",
-   "items": "11.w:12 11.w:30 11.w:49 11.w:67 11.w:86 11.w:104 11.w:123 11.w:141 11.w:160 11.w:178",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-12",
-   "items": "11.w:13 11.w:31 11.w:50 11.w:68 11.w:87 11.w:105 11.w:124 11.w:142 11.w:161 11.w:179",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-13",
-   "items": "11.w:14 11.w:32 11.w:51 11.w:69 11.w:88 11.w:106 11.w:125 11.w:143 11.w:162",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-14",
-   "items": "11.w:15 11.w:33 11.w:52 11.w:70 11.w:89 11.w:107 11.w:126 11.w:145 11.w:163",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-15",
-   "items": "11.w:16 11.w:34 11.w:53 11.w:71 11.w:90 11.w:109 11.w:127 11.w:146 11.w:164",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-16",
-   "items": "11.w:17 11.w:35 11.w:54 11.w:73 11.w:91 11.w:110 11.w:128 11.w:147 11.w:165",
-   "samples": 16,
-   "width": 1920,
-   "draft": false
-  },
-  {
-   "by": "blender",
-   "name": "w-17",
-   "items": "11.w:18 11.w:37 11.w:55 11.w:74 11.w:92 11.w:111 11.w:129 11.w:148 11.w:166",
-   "samples": 16,
+   "by": "three",
+   "name": "ink-0",
+   "items": "5.1a:26-101",
+   "samples": 1,
    "width": 1920,
    "draft": false
   },
   {
    "by": "three",
-   "name": "ink-0",
-   "items": "9.3:21-40",
+   "name": "ink-1",
+   "items": "5.1b:26-101",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-2",
+   "items": "5.1c:26-101",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-3",
+   "items": "10.1:26-101",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-4",
+   "items": "10.2:45-126",
    "samples": 1,
    "width": 1920,
    "draft": false
   }
  ],
- "reserved": 13.0
+ "reserved": 14.0
 }

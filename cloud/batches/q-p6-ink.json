@@ -1,0 +1,47 @@
+{
+ "release": "p6-ink",
+ "keep": true,
+ "jobs": [
+  {
+   "by": "three",
+   "name": "ink-0",
+   "items": "5.1a:26-101",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-1",
+   "items": "5.1b:26-101",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-2",
+   "items": "5.1c:26-101",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-3",
+   "items": "10.1:26-101",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  },
+  {
+   "by": "three",
+   "name": "ink-4",
+   "items": "10.2:45-126",
+   "samples": 1,
+   "width": 1920,
+   "draft": false
+  }
+ ],
+ "reserved": 14.0
+}
