@@ -84,14 +84,16 @@ def coarse(a, cells):
 def photo():
     """The KH-8 photograph, turned and scaled so the craft lies where it lies in the rendered dock."""
     im = Image.open(HERE.parent / 'public/ref/kh8-kaspiysk-1968.jpg').convert('RGB').crop((138, 56, 806, 612))
-    base = Image.new('RGB', (W, H), '#2c2f2f')
-    for z, a in ((7.0, 0.55), (3.29, 1.0)):                     # the faint outer copy is large enough to reach the corners
+    base = im.resize((W, H), Image.BICUBIC).filter(ImageFilter.GaussianBlur(24))     # nothing flat where the turned copies stop short
+    for z, a in ((7.0, 0.8), (3.29, 1.0)):
         k, t = 1 / z, np.radians(147.6)
         c, s = np.cos(t) * k, np.sin(t) * k                            # from a place in the picture back to a place in the photograph
         cx, cy = 1028, 514
         m = (c, s, -c * cx - s * cy + 362, -s, c, s * cx - c * cy + 279)
         big = im.transform((W, H), Image.AFFINE, m, Image.BICUBIC)
-        mask = Image.new('L', im.size, round(255 * a)).transform((W, H), Image.AFFINE, m, Image.BICUBIC).filter(ImageFilter.GaussianBlur(14 if a == 1 else 1))
+        edge = Image.new('L', im.size)
+        edge.paste(round(255 * a), (30, 30, im.width - 30, im.height - 30))              # a wide soft border, so no cut line shows
+        mask = edge.filter(ImageFilter.GaussianBlur(14)).transform((W, H), Image.AFFINE, m, Image.BICUBIC)
         base.paste(big, (0, 0), mask)
     return np.asarray(base, np.float32) / 255
 
