@@ -1,4 +1,6 @@
-# Cloud handover
+# Cloud handover (historical working note)
+
+> This is a working note from 29 and 30 December 2026, kept as a record of how the site was made. It is out of date. The site is finished and live at https://ekranoplan.pages.dev, and the README describes it as it is now. Since this was written, publishing was approved, a live 3D section was added to the end of the site, and the wave slider went from 5 heights to 17. "No live 3D" below no longer applies.
 
 Written 29 Dec 2026, about 19:30 UTC. "Owner" means the person this site is being built for.
 
