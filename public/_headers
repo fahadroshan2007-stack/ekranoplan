@@ -1,0 +1,9 @@
+# Read by Cloudflare Pages. index.html is left alone: Pages already makes browsers check it on every visit.
+# Files in assets/ have a hash in their name, so they never change.
+/assets/*
+  Cache-Control: public, max-age=31556952, immutable
+# Pictures keep their names when they are remade. The wave pictures carry ?v=2 in src/player.ts; raise it when they change.
+/f/*
+  Cache-Control: public, max-age=604800
+/m/*
+  Cache-Control: public, max-age=86400

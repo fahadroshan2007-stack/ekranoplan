@@ -1,4 +1,5 @@
 // Opens the built site in a hidden browser (3D only with GL=1) and runs a small script against it.
+// URL_BASE=https://name.pages.dev tests a live address instead of the SITE folder.
 // node scripts/drive.mjs <script.mjs> [width] [height] [query]    the script exports default async ({ js, shot, wait, key, wheel, rest, log }) => {}
 import { spawn, spawnSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -25,7 +26,7 @@ try {
   const cdp = (method, params = {}) => new Promise((ok) => { wait4.set(++n, ok); ws.send(JSON.stringify({ id: n, method, params })); }), wait = (ms) => new Promise((r) => setTimeout(r, ms));
   const js = async (code) => { const r = (await cdp('Runtime.evaluate', { expression: code, awaitPromise: true, returnByValue: true })).result; if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description ?? r.exceptionDetails.text); return r.result.value; };
   await cdp('Runtime.enable'); await cdp('Log.enable'); await cdp('Page.enable'); await cdp('Emulation.setFocusEmulationEnabled', { enabled: true }); await cdp('Emulation.setDeviceMetricsOverride', { width: +w, height: +h, deviceScaleFactor: +w < 800 ? 2 : 1, mobile: +w < 800 });
-  await cdp('Page.navigate', { url: `http://127.0.0.1:${server.address().port}/${query}` }); for (let i = 0; i < 100 && !(await js('!!window.__site')); i++) await wait(100);
+  await cdp('Page.navigate', { url: `${process.env.URL_BASE ?? `http://127.0.0.1:${server.address().port}`}/${query}` }); for (let i = 0; i < 100 && !(await js('!!window.__site')); i++) await wait(100);
   const shot = async (name) => writeFileSync(name, Buffer.from((await cdp('Page.captureScreenshot', { format: 'png' })).result.data, 'base64'));
   const wheel = (y) => cdp('Input.dispatchMouseEvent', { type: 'mouseWheel', x: w * 0.6, y: h * 0.5, deltaX: 0, deltaY: y });
   const key = async (k, code = k) => { for (const type of ['keyDown', 'keyUp']) await cdp('Input.dispatchKeyEvent', { type, key: k, code, windowsVirtualKeyCode: { ArrowRight: 39, ArrowLeft: 37, ArrowDown: 40, ArrowUp: 38, Tab: 9, Enter: 13, ' ': 32, Escape: 27 }[k] }); };
