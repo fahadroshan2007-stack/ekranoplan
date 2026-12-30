@@ -85,7 +85,7 @@ def photo():
     """The KH-8 photograph, turned and scaled so the craft lies where it lies in the rendered dock."""
     im = Image.open(HERE.parent / 'public/ref/kh8-kaspiysk-1968.jpg').convert('RGB').crop((138, 56, 806, 612))
     base = Image.new('RGB', (W, H), '#2c2f2f')
-    for z, a in ((5.0, 0.55), (3.29, 1.0)):
+    for z, a in ((7.0, 0.55), (3.29, 1.0)):                     # the faint outer copy is large enough to reach the corners
         k, t = 1 / z, np.radians(147.6)
         c, s = np.cos(t) * k, np.sin(t) * k                            # from a place in the picture back to a place in the photograph
         cx, cy = 1028, 514
