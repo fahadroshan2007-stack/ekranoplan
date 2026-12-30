@@ -2,7 +2,10 @@
 # Files in assets/ have a hash in their name, so they never change.
 /assets/*
   Cache-Control: public, max-age=31556952, immutable
-# Pictures keep their names when they are remade. The wave pictures carry ?v=2 in src/player.ts; raise it when they change.
+# Picture packs have a hash in their name too, made by scripts/pack.mjs.
+/p/*
+  Cache-Control: public, max-age=31556952, immutable
+# The few single pictures keep their names when they are remade.
 /f/*
   Cache-Control: public, max-age=604800
 /m/*

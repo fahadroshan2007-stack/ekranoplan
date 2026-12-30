@@ -1,5 +1,6 @@
-// Fast static checks on the built site: every picture present, size limits, 3D code only in the part loaded on demand, no dashes in visible text.
+// Fast static checks on the built site: every picture pack present and whole, size limits, 3D code only in the part loaded on demand, no dashes in visible text.
 import fs from 'node:fs'; import path from 'node:path';
+import { createHash } from 'node:crypto';
 import { SHOTS } from '../src/shots.ts';
 const bad = [], dist = process.env.SITE ?? 'build/site', MB = 1048576;
 const walk = (d) => fs.readdirSync(d, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(d, e.name)) : path.join(d, e.name)));
@@ -23,12 +24,16 @@ for (const f of files) {
 }
 if (files.length > 20000) bad.push(`${files.length} files, the free host allows 20,000`);
 const film = ['1.1', '1.2', '1.3', '2.2', '8.1', '8.2'], count = (s) => s.f + 1 + (s.lp ? s.lp + (s.by === 'three' ? 0 : 5) : film.includes(s.id) ? 6 : 0);
-for (const w of [1600, 960]) {
-  const size = {}, gone = [], add = (ch, id) => { const p = `${dist}/f/${w}/${id}.avif`; if (!fs.existsSync(p)) { gone.push(id); return 0; } const n = fs.statSync(p).size; size[ch] = (size[ch] ?? 0) + n; return n; };
-  for (const s of SHOTS) for (let k = 0; k < count(s); k++) add(s.ch, `${s.id}/${k}`);
-  for (let k = 0; k < 6; k++) add(1, `open/${k}`); add('inspect', 'spin/0'); for (let h = 0; h < 17; h++) for (let j = 0; j < 30; j++) add('inspect', `wave/${h}-${j}`);
+const packs = JSON.parse(fs.readFileSync('src/packs.json', 'utf8')), waves = Array.from({ length: 17 }, (_, h) => [`wave-${h}`, 30, 'waves']), shots = [['open', 6, 1], ...SHOTS.map((s) => [s.id, count(s), s.ch])];
+for (const w of Object.keys(packs)) {
+  const size = {};
+  for (const [name, n, ch] of w === '960' || Object.keys(packs[w]).length > 17 ? [...shots, ...waves] : waves) {
+    const e = packs[w][name], p = `${dist}/p/${w}/${name}-${e?.[0]}.bin`; if (!e || !fs.existsSync(p)) { bad.push(`pack ${name} is missing at ${w}`); continue; }
+    const all = fs.readFileSync(p), sum = e[1].reduce((a, b) => a + b, 0); size[ch] = (size[ch] ?? 0) + sum;
+    if (e[1].length !== n) bad.push(`pack ${name} at ${w} has ${e[1].length} pictures, not ${n}`); if (all.length !== sum || createHash('sha256').update(all).digest('hex').slice(0, 10) !== e[0]) bad.push(`pack ${name} at ${w} does not match src/packs.json`);
+  }
   console.log(w, Object.entries(size).map(([c, n]) => `${c}: ${(n / MB).toFixed(1)}`).join('  '), 'MB'); for (const [c, n] of Object.entries(size)) if (n > 40 * MB) bad.push(`chapter ${c} at ${w} is ${(n / MB).toFixed(1)} MB, over 40`);
-  if (gone.length) bad.push(`${gone.length} pictures missing at ${w}: ${[...new Set(gone.map((g) => g.split('/')[0]))].join(' ')}`);
+  if (!fs.existsSync(`${dist}/f/${w}/spin/0.avif`)) bad.push(`f/${w}/spin/0.avif is missing`);
 }
 for (const f of ['src/shots.ts', 'src/main.ts', 'src/inspect.ts', 'src/overlay.ts', 'src/apart.ts', 'src/apart3d.ts', 'src/apart-math.ts', 'src/apart.css', 'src/parts.json', 'index.html']) if (/[—–]/.test(fs.readFileSync(f, 'utf8'))) bad.push(`dash in ${f}`);
 console.log(`${files.length} files, ${(total / MB).toFixed(1)} MB`);

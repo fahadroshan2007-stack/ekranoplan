@@ -12,7 +12,7 @@ export class Lab {
     el.innerHTML = `<div class="panel"><h2>Raise the sea</h2><p class="state" aria-live="polite"></p><label><span id="wh"></span><input type="range" id="wav" min="${LOW}" max="${HIGH}" step="${STEP}" value="${this.wave}" aria-label="Wave height in metres"></label><div class="limits">${WAVES.map(([h, w], i) => `<button type="button" data-m="${h}" style="left:${((h - LOW) / (HIGH - LOW)) * 100}%" class="l${i}"><b>${h} m</b><span>${w}</span></button>`).join('')}</div><p class="small">Marks show the highest waves each source says the KM could handle. Up to 2.1 m the waves, the craft and the person on the hull share one scale. Above that the pictures are chosen to show the spray building. The loss of lift shows the idea and is not a calculation.</p><a class="next" href="#apart">Now take it apart</a></div>`;
     parent.append(el); this.sea(); this.listen();
   }
-  size(w: number) { if (w === this.pics.size && this.canvas.width === w) return; this.pics.size = w; this.pics.clear(); this.canvas.width = w; this.canvas.height = (w * 9) / 16; this.drawn = ''; this.level = -1; }
+  size(w: number) { if (w === this.pics.size && this.canvas.width === w) return; this.pics.clear(); this.pics.size = w; this.canvas.width = w; this.canvas.height = (w * 9) / 16; this.drawn = ''; this.level = -1; }
 
   tick(dt: number, near: boolean, shown: boolean) {
     if (!near) return; const s = dt / 1000;
@@ -22,18 +22,19 @@ export class Lab {
     // one height at a time, and only once its picture is open; the loop index runs on, so the movement carries across
     const dir = Math.sign(to - this.level), next = this.still ? to : this.level + dir;
     if (dir && n !== this.at && this.pics.ready(id(next, n))) { this.level = next; this.at = n; } else if (dir && this.still && this.pics.ready(id(next, 0))) this.level = next;
-    const a = this.level, ahead = Math.sign(to - a), soon: string[] = [], later: string[] = [], frames = this.still ? 1 : 9;
+    const a = this.level, ahead = Math.sign(to - a), soon: string[] = [], names: string[] = [], frames = this.still ? 1 : 9;
     if (ahead) {
       const q = this.still ? to : a + ahead;
       for (let j = 0; j < (this.still ? 1 : 4); j++) soon.push(id(q, n + j));
       if (!this.still && q !== to) soon.push(id(q + ahead, n));
     }
     for (let j = 0; j < frames; j++) soon.push(id(a, n + j));
-    // download this height's loop first, then the ones around it
-    for (let d = 0; d <= (shown ? 4 : 1); d++) for (const q of d ? [a + d, a - d] : [a]) if (q >= 0 && q <= TOP) for (let j = 0; j < (this.still ? 1 : LOOP); j++) later.push(id(q, n + j));
+    // download this height's loop first, then the way to the height asked for, then the ones around it
+    names.push(`wave-${a}`); if (ahead) for (let q = a + ahead; q !== to + ahead; q += ahead) names.push(`wave-${q}`);
+    for (let d = 1; d <= (shown ? TOP : 1); d++) for (const q of [a + d, a - d]) if (q >= 0 && q <= TOP) names.push(`wave-${q}`);
     const k = id(a, n), im = this.pics.open.get(k);
     if (im && k !== this.drawn) { this.drawn = k; this.g.drawImage(im, 0, 0, this.canvas.width, this.canvas.height); this.canvas.dataset.ready = '1'; }
-    this.pics.want(soon, later);
+    this.pics.want(soon, names, ahead ? 3 : 1);
   }
 
   private sea() {

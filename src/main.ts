@@ -33,6 +33,7 @@ const glyph = $<SVGElement>('svg', rail), links = [...rail.querySelectorAll('a')
 
 // ---- picture -------------------------------------------------------------------------
 const view = $<HTMLElement>('#view'), stage = $<HTMLElement>('#stage'), open = $<HTMLElement>('.open'), scrim = $<HTMLElement>('.scrim'), paper = $<HTMLElement>('.paper');
+const wait = document.createElement('p'); wait.className = 'wait'; wait.textContent = 'Loading the next shot'; rail.append(wait);      // only seen on a slow connection
 const film = new Film(stage, $('#pic'), $('#lay'), $('#under'), $('#under canvas'), $('#under div'));
 const lab = new Lab($('#labpic'), $('#top')), labRest = RESTS.length - 1;
 const apart = new Apart($('#apart'));
@@ -41,7 +42,7 @@ let vh = 1, phone = false, lastY = 0, set = -1, moved = 0, railW = 1, then = 0;
 function layout() {
   vh = innerHeight; phone = innerWidth <= 800; const r = view.getBoundingClientRect(), k = Math.max(r.width / 1600, r.height / 900), w = 1600 * k, h = 900 * k, fx = phone ? 1000 : 800;
   Object.assign(stage.style, { width: `${w}px`, height: `${h}px`, left: `${Math.min(0, Math.max(r.width - w, r.width / 2 - fx * k))}px`, top: `${(r.height - h) / 2}px` });
-  story.style.height = `${TOTAL + vh + 60}px`; const wide = phone ? 960 : 1600; film.size(phone ? 960 : +(import.meta.env.VITE_WIDE ?? 1600)); lab.size(wide); lab.phone = phone; setTextScale(phone ? 1.7 : 1);
+  story.style.height = `${TOTAL + vh + 60}px`; const wide = phone ? 960 : 1600; film.size(phone ? 960 : +(import.meta.env.VITE_WIDE ?? 960)); lab.size(wide); lab.phone = phone; setTextScale(phone ? 1.7 : 1);
   railW = rail.clientWidth - parseFloat(getComputedStyle(rail).paddingLeft) * 2 - (phone ? 52 : 74); put(RESTS[film.goal].pos * PX);
 }
 /** move the page without counting it as the visitor's scroll */
@@ -89,8 +90,9 @@ function tick(now: number, run = true) {
   const k = seen.reduce((a, v, j) => (v > seen[a] ? j : a), 0), po = theme === 'light' && !ended ? seen[k] * 0.92 : 0; if (po !== backed.o) paper.style.opacity = String((backed.o = po)); if (po) { const r = says[k], at = `${r.offsetTop - 30}px`, tall = `${r.offsetHeight + 60}px`; if (at !== backed.at || tall !== backed.tall) Object.assign(paper.style, { top: (backed.at = at), height: (backed.tall = tall) }); }
   open.style.opacity = String(film.still ? (rest.open ? 1 : 0) : 1 - seg(h, 1, 12)); scrim.style.opacity = rest.open && h < 1 ? '0' : '';
   // Inspect
-  const near = film.goal >= labRest - 2, want = inLab && !ended ? 1 : 0; lab.still = film.still; lab.tick(dt, near, inLab); labO = film.still ? want : clamp(labO + Math.sign(want - labO) * Math.min(Math.abs(want - labO), dt / 450));
+  const near = film.goal >= labRest - 2, want = inLab && !ended ? 1 : 0; lab.still = film.still; lab.pics.hush = !film.resting || film.held > 0; lab.tick(dt, near, inLab); labO = film.still ? want : clamp(labO + Math.sign(want - labO) * Math.min(Math.abs(want - labO), dt / 450));
   lab.el.style.opacity = String(labO); lab.el.classList.toggle('on', labO > 0.3); lab.canvas.style.opacity = lab.canvas.dataset.ready ? String(ended ? 1 : labO) : '0';
+  wait.classList.toggle('on', film.held > 1200);
   // rail
   const ch = inLab ? 11 : s.ch === 11 ? 10 : s.ch, a = opening[ch], z = SHOTS.findLastIndex((q) => q.ch === ch), cp = inLab ? 0.5 : clamp((h - START[a]) / (END[z] - START[a]));
   glyph.style.transform = `translate(${((ch - 1 + cp) / 11) * railW}px, ${-(inLab ? 9 : altitude(s, p))}px)`;
