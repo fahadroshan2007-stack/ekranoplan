@@ -76,7 +76,8 @@ export class Film {
   get rest() { return RESTS[this.goal]; }
   get resting() { return this.head === this.rest.pos; }
   private id(i: number, k: number) { return `${SHOTS[i].id}/${k}`; }
-  private play(at: number) { const h = Math.round(at), i = shotAt(h); return this.id(i, Math.min(SHOTS[i].f, h - START[i])); }
+  private play(at: number) { const h = Math.round(at), i = shotAt(h); const s = SHOTS[i];
+    return this.id(i, !this.still && !s.f && FILM.includes(s.id) ? 1 + (Math.floor(h / 2) % GRAIN) : Math.min(s.f, h - START[i])); }     // a still photograph keeps its grain running while it is passed
   private hold(r: Rest, t: number) { return r.open ? `open/${this.still ? 0 : Math.floor(t * 10) % GRAIN}` : this.still ? this.id(r.i, SHOTS[r.i].f) : this.id(r.i, idle(SHOTS[r.i], t)); }
   size(w: number) { if (w === this.pics.size) return; this.pics.size = w; this.pics.clear(); this.canvas.width = this.uc.width = w; this.canvas.height = this.uc.height = (w * 9) / 16; this.frame = ''; }
   /** keep what is on screen on top and let it fade away while the new pictures run underneath */
