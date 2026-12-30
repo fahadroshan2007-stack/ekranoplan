@@ -1,6 +1,6 @@
 // All sound is made here from filtered noise, so there is nothing to download and nothing to license.
 import type { Shot } from './shots.ts';
-type Mix = { sea: number; jets: number; wind: number; hiss: number };
+type Mix = { sea: number; jets: number; wind: number; low: number };
 let ctx: AudioContext | null = null, on = false, out: GainNode; const gains = {} as Record<keyof Mix, GainNode>;
 
 function noise(a: AudioContext, brown: boolean) {
@@ -18,19 +18,19 @@ function build() {
   };
   band('sea', brown, 'lowpass', 520, 0.3, 0.7, 0.45, 6.5); band('sea', white, 'bandpass', 1900, 0.5, 0.05, 0.7, 9);
   band('jets', brown, 'lowpass', 170, 0.8, 1.5); band('jets', white, 'bandpass', 640, 0.7, 0.10, 0.15, 3); band('jets', white, 'bandpass', 2900, 9, 0.10);
-  band('wind', white, 'bandpass', 420, 0.8, 0.22, 0.6, 5); band('hiss', white, 'highpass', 5200, 0.2, 0.03);
+  band('wind', white, 'bandpass', 420, 0.8, 0.22, 0.6, 5); band('low', brown, 'lowpass', 210, 0.3, 0.8, 0.35, 8);
 }
-const quiet: Mix = { sea: 0, jets: 0, wind: 0, hiss: 0 };
+const quiet: Mix = { sea: 0, jets: 0, wind: 0, low: 0 };
 function mix(s: Shot, p: number, lab: boolean): Mix {
   if (lab) return { ...quiet, sea: 0.4, jets: 0.25 };
-  if (s.look === 'recon') return { ...quiet, hiss: 1, sea: s.id === '2.1' ? 0.25 : 0 };
+  if (s.look === 'recon') return { ...quiet, low: 0.2 };
   if (s.id === '6.1') return { ...quiet, sea: 0.45, jets: 0.15 + 0.6 * p };
   if (s.id === '6.7') return { ...quiet, sea: 0.5, jets: 0.45 * (1 - p) };
-  if (s.id === '7.2') return { sea: 0.3 + 0.4 * p, jets: p < 0.42 ? 0.6 : 0.1, wind: p < 0.42 ? 0.5 : 0.1, hiss: 0 };
+  if (s.id === '7.2') return { sea: 0.3 + 0.4 * p, jets: p < 0.42 ? 0.6 : 0.1, wind: p < 0.42 ? 0.5 : 0.1, low: 0 };
   if (s.id === '7.3') return { ...quiet, wind: 0.6 * p, jets: 0.4 * (1 - p), sea: 0.2 * (1 - p) };
   if (s.id === '7.4') return { ...quiet, sea: 0.5 * (1 - p), jets: 0.35 + 0.3 * p };
-  if (s.id === '7.1' || s.id === '7.6') return { sea: 0.7, jets: 0.4, wind: 0.75 * p, hiss: 0 };
-  if (s.id === '8.3') return { sea: 0.55, jets: 0.5 * Math.max(0, 1 - p * 2.6), wind: 0.25, hiss: 0 };
+  if (s.id === '7.1' || s.id === '7.6') return { sea: 0.7, jets: 0.4, wind: 0.75 * p, low: 0 };
+  if (s.id === '8.3') return { sea: 0.55, jets: 0.5 * Math.max(0, 1 - p * 2.6), wind: 0.25, low: 0 };
   if (s.look === 'sea') return { ...quiet, sea: 0.45, jets: ['6.2', '6.3', '7.5'].includes(s.id) ? 0.85 : 0.5, wind: 0.15 };
   return { ...quiet, wind: 0.05 };
 }
