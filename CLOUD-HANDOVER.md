@@ -2,6 +2,14 @@
 
 Written 29 Dec 2026, about 19:30 UTC. "Owner" means the person this site is being built for.
 
+## State, 30 December (replaces the older state sections below)
+
+- All pictures are rendered and built. `scripts/check.mjs` passes. Hours used: 141.7 of 150.
+- Browser checks (headless): 12 chapter jumps pass; play-through forward and back has no skipped or failed pictures, longest gap 383 ms.
+- Credits added for the 707 model (GPL notice and licence text), the skies, the three-view drawing and the typeface.
+- Not done: Gate 4 (publishing), frame rate on real hardware, the owner's final look at the whole site.
+- Open for the owner: the Mustard credit says much of the model came from screenshots of that video. Spray hides much of the craft at the three highest sea settings. The near/far sea edge was not changed. The sea loop change was dropped.
+
 ## First, in the cloud (tell the owner at once if any of these fails)
 
 1. Push: commit something small and `git push origin HEAD:main`. Renders only start from pushes to `main`. If the session may only push its own branch, say so straight away.
