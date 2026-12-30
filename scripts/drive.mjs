@@ -1,4 +1,4 @@
-// Opens the built site in a hidden browser without any 3D and runs a small script against it.
+// Opens the built site in a hidden browser (3D only with GL=1) and runs a small script against it.
 // node scripts/drive.mjs <script.mjs> [width] [height] [query]    the script exports default async ({ js, shot, wait, key, wheel, rest, log }) => {}
 import { spawn, spawnSync } from 'node:child_process';
 import { createReadStream, existsSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -14,7 +14,7 @@ const server = createServer((q, s) => {
   const n = statSync(p).size; sent.n++; sent.bytes += n; s.writeHead(200, { 'content-type': types[extname(p)] ?? 'application/octet-stream', 'content-length': n, 'cache-control': 'max-age=600' }); createReadStream(p).pipe(s);
 }).listen(0, '127.0.0.1'); await new Promise((r) => server.once('listening', r));
 const dir = mkdtempSync(join(tmpdir(), 'site-')), win = process.platform === 'win32', edge = process.env.BROWSER ?? (win ? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe' : '/opt/pw-browsers/chromium');
-const child = spawn(edge, ['--headless=new', ...(win ? [] : ['--no-sandbox']), '--disable-gpu', '--disable-3d-apis', '--no-first-run', '--hide-scrollbars', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', `--user-data-dir=${dir}`, `--window-size=${w},${h}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+const child = spawn(edge, ['--headless=new', ...(win ? [] : ['--no-sandbox']), ...(process.env.GL ? ['--enable-unsafe-swiftshader'] : ['--disable-gpu', '--disable-3d-apis']), '--no-first-run', '--hide-scrollbars', '--disable-features=CalculateNativeWinOcclusion', '--disable-backgrounding-occluded-windows', '--disable-renderer-backgrounding', `--user-data-dir=${dir}`, `--window-size=${w},${h}`, '--remote-debugging-port=0', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 const stop = () => { win ? spawnSync('taskkill', ['/F', '/T', '/PID', String(child.pid)]) : child.kill('SIGKILL'); server.close(); try { rmSync(dir, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch {} };
 const limit = setTimeout(() => { console.log('TIMED OUT'); stop(); process.exit(1); }, +(process.env.LIMIT ?? 110000));
 try {

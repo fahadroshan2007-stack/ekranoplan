@@ -3,6 +3,7 @@ import { CHAPTERS, FILM, SHOTS, SOURCES, type Shot } from './shots.ts';
 import { END, Film, LEN, PX, RESTS, START, clamp, seg, shotAt } from './player.ts';
 import { setTextScale } from './overlay.ts';
 import { Lab } from './inspect.ts';
+import { Apart } from './apart.ts';
 import { hear, toggleSound } from './sound.ts';
 
 const $ = <T extends Element>(s: string, r: ParentNode = document) => r.querySelector(s) as T;
@@ -34,12 +35,13 @@ const glyph = $<SVGElement>('svg', rail), links = [...rail.querySelectorAll('a')
 const view = $<HTMLElement>('#view'), stage = $<HTMLElement>('#stage'), open = $<HTMLElement>('.open'), scrim = $<HTMLElement>('.scrim'), paper = $<HTMLElement>('.paper');
 const film = new Film(stage, $('#pic'), $('#lay'), $('#under'), $('#under canvas'), $('#under div'));
 const lab = new Lab($('#labpic'), $('#top')), labRest = RESTS.length - 1;
+const apart = new Apart($('#apart'));
 const TOTAL = END.at(-1)! * PX;
 let vh = 1, phone = false, lastY = 0, set = -1, moved = 0, railW = 1, then = 0;
 function layout() {
   vh = innerHeight; phone = innerWidth <= 800; const r = view.getBoundingClientRect(), k = Math.max(r.width / 1600, r.height / 900), w = 1600 * k, h = 900 * k, fx = phone ? 1000 : 800;
   Object.assign(stage.style, { width: `${w}px`, height: `${h}px`, left: `${Math.min(0, Math.max(r.width - w, r.width / 2 - fx * k))}px`, top: `${(r.height - h) / 2}px` });
-  story.style.height = `${TOTAL + vh + 60}px`; const wide = phone ? 960 : 1600; film.size(wide); lab.size(wide); lab.phone = phone; setTextScale(phone ? 1.7 : 1);
+  story.style.height = `${TOTAL + vh + 60}px`; const wide = phone ? 960 : 1600; film.size(phone ? 960 : +(import.meta.env.VITE_WIDE ?? 1600)); lab.size(wide); lab.phone = phone; setTextScale(phone ? 1.7 : 1);
   railW = rail.clientWidth - parseFloat(getComputedStyle(rail).paddingLeft) * 2 - (phone ? 52 : 74); put(RESTS[film.goal].pos * PX);
 }
 /** move the page without counting it as the visitor's scroll */
@@ -74,7 +76,7 @@ function tick(now: number, run = true) {
   film.tick(dt, Math.max(0, (Math.min(scrollY, TOTAL) / PX - film.head) * dir), now);
   if (film.resting && now - moved > 220 && scrollY <= TOTAL + 1 && Math.abs(scrollY - rest.pos * PX) > 2) put(rest.pos * PX);
   const h = film.head, i = shotAt(h), s = SHOTS[i], p = clamp((h - START[i]) / LEN[i]), ended = scrollY > TOTAL + vh * 0.55, inLab = !!rest.lab && h > rest.pos - 6;
-  document.body.classList.toggle('ended', ended); const theme = ended ? 'light' : inLab ? 'dark' : themeOf(s, rest.open ? 0 : p); if (root.dataset.theme !== theme) root.dataset.theme = theme;
+  document.body.classList.toggle('ended', ended); const below = ended && apart.el.getBoundingClientRect().bottom > 40, theme = ended ? (below ? 'dark' : 'light') : inLab ? 'dark' : themeOf(s, rest.open ? 0 : p); if (root.dataset.theme !== theme) root.dataset.theme = theme;
   // words: a shot's heading arrives as it starts, the rest once the picture has nearly settled
   says.forEach((el, j) => {
     let o = 0; const q = (h - START[j]) / LEN[j];
@@ -100,7 +102,7 @@ function tick(now: number, run = true) {
 // ---- controls ---------------------------------------------------------------------------
 const soundB = $<HTMLButtonElement>('#sound'), motion = $<HTMLButtonElement>('#motion');
 soundB.addEventListener('click', () => { const on = toggleSound(); soundB.setAttribute('aria-pressed', String(on)); soundB.textContent = on ? 'Sound is on' : 'Sound is off'; });
-const setMotion = (off: boolean) => { film.still = off; motion.textContent = off ? 'Motion is off' : 'Motion is on'; motion.setAttribute('aria-pressed', String(!off)); root.classList.toggle('still', off); };
+const setMotion = (off: boolean) => { film.still = apart.still = off; motion.textContent = off ? 'Motion is off' : 'Motion is on'; motion.setAttribute('aria-pressed', String(!off)); root.classList.toggle('still', off); };
 motion.addEventListener('click', () => setMotion(!film.still)); sys.addEventListener('change', () => setMotion(sys.matches)); setMotion(asked ? asked === 'off' : sys.matches);
 rail.addEventListener('click', (e) => { const k = links.indexOf((e.target as HTMLElement).closest('a')!); if (k >= 0) { e.preventDefault(); go(k + 1); } });
 $('.mark').addEventListener('click', (e) => { e.preventDefault(); go(1); }); pick.addEventListener('change', () => go(Number(pick.value)));
@@ -108,10 +110,12 @@ story.addEventListener('focusin', (e) => { const k = says.findIndex((s) => s.con
 addEventListener('keydown', (e) => {                                   // the keys that would scroll the page step from stop to stop
   const t = e.target as HTMLElement; if (e.ctrlKey || e.metaKey || e.altKey || t.matches('input,select,textarea') || scrollY > TOTAL + 2) return;
   const on = ['ArrowRight', 'ArrowDown', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.shiftKey), back = ['ArrowLeft', 'ArrowUp', 'PageUp'].includes(e.key) || (e.key === ' ' && e.shiftKey);
-  if (e.key === ' ' && t.closest('button,summary,a')) return; if (!on && !back) return; if (on && film.goal === labRest) return; e.preventDefault(); step(on ? 1 : -1);
+  if (e.key === ' ' && t.closest('button,summary,a')) return; if (!on && !back) return;
+  if (on && film.goal === labRest) { if (scrollY <= TOTAL + 2) { e.preventDefault(); apart.el.scrollIntoView({ behavior: film.still ? 'instant' : 'smooth' }); } return; }      // past the last stop comes the model
+  e.preventDefault(); step(on ? 1 : -1);
 });
 history.scrollRestoration = 'manual'; addEventListener('scroll', onScroll, { passive: true }); addEventListener('resize', layout);
-layout(); requestAnimationFrame((n) => { then = n; tick(n); });
+layout(); if (location.hash === '#apart') apart.el.scrollIntoView({ behavior: 'instant' }); requestAnimationFrame((n) => { then = n; tick(n); });
 // the small chapter stills are fetched once the page has settled, so a jump has something to show straight away
 addEventListener('load', () => setTimeout(() => opening.slice(2, 11).forEach((i) => { new Image().src = `${import.meta.env.BASE_URL}f/still/${SHOTS[i].id}-a.avif`; }), 1500));
-Object.assign(window, { __site: { film, lab, RESTS, SHOTS, START, END, TOTAL, PX, go, step, tick } });
+Object.assign(window, { __site: { film, lab, apart, RESTS, SHOTS, START, END, TOTAL, PX, go, step, tick } });

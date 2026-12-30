@@ -1,0 +1,943 @@
+{
+ "parts": [
+  {
+   "id": "hull",
+   "name": "Hull",
+   "t": "A boat hull with a stepped bottom, 92 m or 97.4 m long depending on the source. No drawing of the inside was found, and how many frames the KM had is not recorded.",
+   "look": {
+    "yaw": 72,
+    "tilt": 10
+   },
+   "pieces": [
+    {
+     "id": "upper",
+     "name": "Upper skin",
+     "t": "The riveted top of the hull, made of D16 aircraft alloy to save weight above the water.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      0,
+      13,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "bottom",
+     "name": "Planing bottom",
+     "t": "Welded AMg-61 aluminium alloy that takes the blows of the water. Kachur describes many steps; our model shows one.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      0,
+      -14,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "frames",
+     "name": "Frames",
+     "t": "Ribs and long stiffeners that hold the hull in shape. Their layout here is illustrative.",
+     "basis": "typical",
+     "source": "Kachur",
+     "move": [
+      0,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "bulkheads",
+     "name": "Watertight bulkheads",
+     "t": "Walls that stop one leak flooding the whole boat. The Lun had 10 compartments; the KM number was not found.",
+     "basis": "sister",
+     "source": "Lun description",
+     "move": [
+      0,
+      -7.5,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    },
+    {
+     "id": "decks",
+     "name": "Decks",
+     "t": "Floors for the crew and equipment. Three are shown, as on the Lun.",
+     "basis": "sister",
+     "source": "Lun description",
+     "move": [
+      0,
+      7.5,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    },
+    {
+     "id": "tanks",
+     "name": "Hull fuel tanks",
+     "t": "Fuel carried low in the hull. A 1966 grounding holed the fourth tank, so there were at least four.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      0,
+      -10,
+      0
+     ],
+     "inside": true,
+     "stage": 3
+    },
+    {
+     "id": "cockpit",
+     "name": "Cockpit",
+     "t": "Where the craft was flown. Sources give a crew of 3, 5, or 7 to 8. The seats are illustrative.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      3,
+      16.5,
+      0
+     ],
+     "inside": false,
+     "stage": 1
+    }
+   ]
+  },
+  {
+   "id": "wings",
+   "name": "Wings",
+   "t": "Short, broad wings 37.6 m from tip to tip that trapped air underneath. The number of spars and ribs in them is not recorded.",
+   "look": {
+    "yaw": 40,
+    "tilt": 20
+   },
+   "pieces": [
+    {
+     "id": "upper_skin",
+     "name": "Upper skin",
+     "t": "The riveted D16 top of the wing.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      0,
+      14,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "lower_skin",
+     "name": "Lower skin",
+     "t": "Welded AMg-61 alloy, facing the water and spray.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      0,
+      -14,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "spars",
+     "name": "Spars",
+     "t": "The main beams that carried the lift to the hull. The Lun wing had several.",
+     "basis": "sister",
+     "source": "Lun description",
+     "move": [
+      0,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "ribs",
+     "name": "Ribs",
+     "t": "They give the wing its cross section.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      0,
+      7,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    },
+    {
+     "id": "tanks",
+     "name": "Wing fuel tanks",
+     "t": "The KM carried fuel in the wing, and pipes there broke in the 1980 accident. The tank layout is illustrative.",
+     "basis": "documented",
+     "source": "vodnyimir",
+     "move": [
+      0,
+      -7,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    }
+   ]
+  },
+  {
+   "id": "flaps",
+   "name": "Flaps",
+   "t": "One inner and one outer flap on each wing closed the back of the air cushion. Their sizes are our estimate, and the number of ribs is not recorded.",
+   "look": {
+    "yaw": 125,
+    "tilt": 24
+   },
+   "pieces": [
+    {
+     "id": "inner",
+     "name": "Inner flaps",
+     "t": "The flap next to the hull on each side.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      0,
+      4.5,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "outer",
+     "name": "Outer flaps",
+     "t": "The flap towards the tip. It may also have worked as an aileron, as on the Orlyonok.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      0,
+      4.5,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "ribs",
+     "name": "Flap ribs",
+     "t": "A light riveted framework inside each flap. The Lun flaps were riveted.",
+     "basis": "sister",
+     "source": "Lun description",
+     "move": [
+      0,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "tracks",
+     "name": "Brackets and fairings",
+     "t": "Streamlined covers over the parts that carried the flaps. Their places come from our model.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      0,
+      -4.5,
+      0
+     ],
+     "inside": false,
+     "stage": 1
+    },
+    {
+     "id": "actuators",
+     "name": "Hydraulic rams",
+     "t": "They pushed the flaps down. The Orlyonok used a hydraulic system.",
+     "basis": "sister",
+     "source": "airwar.ru, Orlyonok",
+     "move": [
+      5,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    }
+   ]
+  },
+  {
+   "id": "floats",
+   "name": "Floats",
+   "t": "Plates at the wingtips that reached down to the water and slowed the air escaping sideways. What was inside them is not recorded.",
+   "look": {
+    "yaw": 68,
+    "tilt": 10
+   },
+   "pieces": [
+    {
+     "id": "outer_skin",
+     "name": "Outer skin",
+     "t": "The outside face of the end plate. The Lun plates were welded.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      0,
+      11,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "inner_skin",
+     "name": "Inner skin",
+     "t": "The face towards the hull, under the wing.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      0,
+      5.5,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "frames",
+     "name": "Frames",
+     "t": "Stiffeners that stop the thin shell buckling.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      0,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "foot",
+     "name": "Planing foot",
+     "t": "A narrow boat bottom that skimmed when it touched water. Its width of about 0.8 m is our estimate.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      0,
+      -10,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "bulkheads",
+     "name": "Watertight walls",
+     "t": "They divide the float so that one hole does not fill all of it.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      0,
+      -5.5,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    }
+   ]
+  },
+  {
+   "id": "front",
+   "name": "Front engines",
+   "t": "Eight Dobrynin VD-7 turbojets used to lift off; one is opened here. Blade and vane counts were not found, so those shown are illustrative.",
+   "look": {
+    "yaw": 74,
+    "tilt": 9
+   },
+   "pieces": [
+    {
+     "id": "cowl_top",
+     "name": "Cowling, top half",
+     "t": "The streamlined case round the engine. Its shape and size are our estimate.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      0,
+      2.7,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "cowl_bottom",
+     "name": "Cowling, bottom half",
+     "t": "The lower half of the case.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      0,
+      -3.8,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "lip",
+     "name": "Intake lip",
+     "t": "The rounded mouth that guides air into the engine.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      3.6,
+      0,
+      0
+     ],
+     "inside": false,
+     "stage": 2
+    },
+    {
+     "id": "guide_vanes",
+     "name": "Nose cone and inlet guide vanes",
+     "t": "Adjustable vanes that set the angle of the air meeting the first blades.",
+     "basis": "documented",
+     "source": "aviapediya",
+     "move": [
+      2.5,
+      0,
+      0
+     ],
+     "inside": false,
+     "stage": 2
+    },
+    {
+     "id": "case_top",
+     "name": "Engine casing, top half",
+     "t": "It carries the fixed vanes that straighten the air between the spinning stages, and covers the burners and turbine.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      0,
+      1.5,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "case_bottom",
+     "name": "Engine casing, bottom half",
+     "t": "The other half of the casing with its fixed vanes.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      0,
+      -2.5,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "rotor",
+     "name": "Compressor",
+     "t": "Nine bladed discs squeeze the air, with shorter blades towards the back.",
+     "basis": "documented",
+     "source": "Russian Wikipedia",
+     "move": [
+      1.35,
+      0,
+      0
+     ],
+     "inside": false,
+     "stage": 2
+    },
+    {
+     "id": "burners",
+     "name": "Flame tubes",
+     "t": "Fuel burns in a ring of 14 tubes.",
+     "basis": "documented",
+     "source": "Russian Wikipedia",
+     "move": [
+      0,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    },
+    {
+     "id": "turbine",
+     "name": "Turbine",
+     "t": "Two stages take power from the hot gas to spin the compressor.",
+     "basis": "documented",
+     "source": "Russian Wikipedia",
+     "move": [
+      -1.1,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    },
+    {
+     "id": "shaft",
+     "name": "Main shaft",
+     "t": "A single shaft joins the turbine to the compressor.",
+     "basis": "documented",
+     "source": "Russian Wikipedia",
+     "move": [
+      0,
+      -1.35,
+      0
+     ],
+     "inside": true,
+     "stage": 3
+    },
+    {
+     "id": "jet_pipe",
+     "name": "Jet pipe",
+     "t": "Carries the hot gas from the turbine to the nozzle.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      -2.1,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    }
+   ]
+  },
+  {
+   "id": "nozzles",
+   "name": "Nozzles",
+   "t": "Each front engine ended in a nozzle that tilted down for take-off. The tilt angle and the drive that moved it were not found.",
+   "look": {
+    "yaw": 65,
+    "tilt": 14
+   },
+   "pieces": [
+    {
+     "id": "hood",
+     "name": "Jet hood",
+     "t": "A guard over the top of the jet. Its shape comes from our model.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      -0.6,
+      1.5,
+      0
+     ],
+     "inside": false,
+     "stage": 1
+    },
+    {
+     "id": "nozzle",
+     "name": "Tilting nozzle",
+     "t": "It turned the exhaust down under the wing to build the air cushion.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      -1.3,
+      0,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "pivot",
+     "name": "Pivot and seal",
+     "t": "Lets the nozzle swing without leaking hot gas.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      0,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "pipe",
+     "name": "Jet pipe",
+     "t": "The duct feeding the nozzle. Its size is our estimate.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      1.3,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    },
+    {
+     "id": "actuator",
+     "name": "Actuator",
+     "t": "A ram that swung the nozzle.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      0,
+      -1.2,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    }
+   ]
+  },
+  {
+   "id": "cruise",
+   "name": "Cruise engines",
+   "t": "Two VD-7KM turbojets drove the craft in flight; the starboard one is opened here. A technical description of this version was not found, so the inside follows the VD-7 family.",
+   "look": {
+    "yaw": 68,
+    "tilt": 12
+   },
+   "pieces": [
+    {
+     "id": "cowl_top",
+     "name": "Cowling, top half",
+     "t": "Part of the long case round engine and afterburner, about 8.8 m long by our estimate.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      0,
+      3.0,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "cowl_bottom",
+     "name": "Cowling, bottom half",
+     "t": "The lower half of the case.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      0,
+      -3.4,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "deflector",
+     "name": "Spray deflector",
+     "t": "Held ahead of the intake to keep water out of the engine.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      3.2,
+      0,
+      0
+     ],
+     "inside": false,
+     "stage": 1
+    },
+    {
+     "id": "engine",
+     "name": "VD-7KM engine",
+     "t": "Compressor, 14 flame tubes and turbine, shown in compact form. Kachur gives 16 t of thrust for each cruise engine; another source gives every engine 13 t.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      0,
+      0,
+      0
+     ],
+     "inside": false,
+     "stage": 1
+    },
+    {
+     "id": "afterburner",
+     "name": "Afterburner",
+     "t": "Burns extra fuel behind the turbine for more push. One author reports it, and the parts inside are illustrative.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      -1.0,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "pipe",
+     "name": "Exhaust nozzle",
+     "t": "Where the jet leaves the engine. Its shape is our estimate.",
+     "basis": "estimate",
+     "source": null,
+     "move": [
+      -2.2,
+      0,
+      0
+     ],
+     "inside": false,
+     "stage": 2
+    },
+    {
+     "id": "mount",
+     "name": "Mounting",
+     "t": "Fixed the engine to the tail. By 1978 or 1979 the engines had moved to a mast over the cockpit.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      0,
+      -1.8,
+      0
+     ],
+     "inside": false,
+     "stage": 2
+    },
+    {
+     "id": "shield",
+     "name": "Heat shield",
+     "t": "A panel on the rudder that protected it from the exhaust.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      -1.6,
+      0.8,
+      0
+     ],
+     "inside": false,
+     "stage": 2
+    }
+   ]
+  },
+  {
+   "id": "fin",
+   "name": "Fin",
+   "t": "The fin rose out of the hull and carried the tailplane about 22 m above the keel. How many spars and ribs it had is not recorded.",
+   "look": {
+    "yaw": 66,
+    "tilt": 28
+   },
+   "pieces": [
+    {
+     "id": "skin_port",
+     "name": "Port skin",
+     "t": "The left face of the fin. Kachur reports riveted D16; the Lun fin used welded pressed panels.",
+     "basis": "sister",
+     "source": "Lun description",
+     "move": [
+      0,
+      9,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "skin_starboard",
+     "name": "Starboard skin",
+     "t": "The right face of the fin.",
+     "basis": "sister",
+     "source": "Lun description",
+     "move": [
+      0,
+      -9,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "spars",
+     "name": "Spars",
+     "t": "Upright main beams. The Lun fin had several.",
+     "basis": "sister",
+     "source": "Lun description",
+     "move": [
+      0,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "ribs",
+     "name": "Ribs",
+     "t": "They hold the shape of the fin from front to back.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      23,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    },
+    {
+     "id": "rudder_upper",
+     "name": "Upper rudder",
+     "t": "Steered in flight. The split into two rudders follows the Lun.",
+     "basis": "sister",
+     "source": "Lun description",
+     "move": [
+      -6,
+      0,
+      0
+     ],
+     "inside": false,
+     "stage": 1
+    },
+    {
+     "id": "rudder_lower",
+     "name": "Lower rudder",
+     "t": "It ran down into the water and steered at low speed.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      -6,
+      0,
+      0
+     ],
+     "inside": false,
+     "stage": 1
+    },
+    {
+     "id": "hinges",
+     "name": "Hinges and drive",
+     "t": "They carried and moved the rudder. The Orlyonok used hydraulics.",
+     "basis": "sister",
+     "source": "airwar.ru, Orlyonok",
+     "move": [
+      -3,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    },
+    {
+     "id": "cap",
+     "name": "Fin cap",
+     "t": "Smooths the joint with the tailplane.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      -12,
+      2,
+      0
+     ],
+     "inside": false,
+     "stage": 2
+    }
+   ]
+  },
+  {
+   "id": "stab",
+   "name": "Stabiliser",
+   "t": "A tailplane 37 m across with its halves set in a V of about 20 degrees. The number of spars and ribs is not recorded.",
+   "look": {
+    "yaw": 140,
+    "tilt": 32
+   },
+   "pieces": [
+    {
+     "id": "skin_upper",
+     "name": "Upper skin",
+     "t": "Riveted D16 alloy on top.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      0,
+      7,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "skin_lower",
+     "name": "Lower skin",
+     "t": "Riveted D16 alloy underneath.",
+     "basis": "documented",
+     "source": "Kachur",
+     "move": [
+      0,
+      -6,
+      0
+     ],
+     "inside": false,
+     "stage": 0
+    },
+    {
+     "id": "spars",
+     "name": "Spars",
+     "t": "Beams that carry the air loads along the span.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      0,
+      0,
+      0
+     ],
+     "inside": true,
+     "stage": 1
+    },
+    {
+     "id": "ribs",
+     "name": "Ribs",
+     "t": "They give the tailplane its cross section.",
+     "basis": "typical",
+     "source": null,
+     "move": [
+      0,
+      3.5,
+      0
+     ],
+     "inside": true,
+     "stage": 2
+    },
+    {
+     "id": "elevators",
+     "name": "Elevators",
+     "t": "Hinged along the back to raise or lower the nose.",
+     "basis": "documented",
+     "source": "Old Machine Press",
+     "move": [
+      -6,
+      -1.5,
+      0
+     ],
+     "inside": false,
+     "stage": 1
+    },
+    {
+     "id": "tips",
+     "name": "Outer panels",
+     "t": "Outer parts that came off for the tow to Kaspiysk. Where they split is our estimate.",
+     "basis": "estimate",
+     "source": "Kachur",
+     "move": [
+      -4,
+      1,
+      0
+     ],
+     "inside": false,
+     "stage": 2
+    }
+   ]
+  }
+ ]
+}

@@ -11,9 +11,11 @@
     "shots": "node scripts/shots-md.mjs"
   },
   "dependencies": {
-    "@fontsource-variable/archivo": "^6.0.1"
+    "@fontsource-variable/archivo": "^6.0.1",
+    "three": "0.188.0"
   },
   "devDependencies": {
+    "@types/three": "0.188.0",
     "typescript": "^7.1.2",
     "vite": "^8.4.6"
   }
