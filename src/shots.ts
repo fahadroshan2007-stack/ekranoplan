@@ -396,7 +396,7 @@ export const INSPECT_SETS = [
 ];
 
 export const PARTS: Record<string, { name: string; t: string }> = {
-  hull: { name: 'Hull', t: 'A stepped flying-boat hull, 92 m long by most accounts. It had to be stiffened after the first trials.' },
+  hull: { name: 'Hull', t: 'A stepped flying-boat hull, 92 m or 97.4 m long depending on the source. It had to be stiffened after the first trials.' },
   wings: { name: 'Wings', t: '37.6 m from tip to tip and about 17.6 m deep. Short, broad and built to trap air.' },
   flaps: { name: 'Flaps', t: 'Two large flaps on each wing. Lowered, they close the back of the air cushion.' },
   floats: { name: 'Floats', t: 'Flat plates on the wingtips that reach down to the water and slow the air escaping sideways.' },

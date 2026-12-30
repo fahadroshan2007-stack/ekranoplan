@@ -117,6 +117,20 @@ The brief was mostly right. These points changed when I rechecked them.
 | KM tow from Gorky to Kaspiysk | almost a month, at night, wings off, covered | Russian Wikipedia, КМ (экраноплан); OMP (at night) | agreed |
 | KM build yard | Krasnoye Sormovo, Gorky | OMP | single |
 
+## Claims in the text, traced 30 December 2026
+
+| Claim | Source |
+|---|---|
+| Loginov listed as pilot, Alexeyev at the controls | OMP |
+| Hull stiffened after first trials; two flaps on each wing | OMP |
+| Flew about 2 km over a low island by mistake | OMP |
+| Power cut with the nose held high; rolled left | OMP |
+| Demoted in 1975, by one account to rank-and-file designer | sormlib.nnov.ru (Nizhny Novgorod library); Russian Wikipedia says head of department |
+| Test craft meant for the Moscow Olympics; hospital three days later; two operations | English Wikipedia, Rostislav Alexeyev; Vintage Aviation News |
+| Lun carried six missile launchers | aerocorner.com; watercar.com |
+| Viceroy is electric with twelve motors and 12 seats | FUTURMAG; English Wikipedia, REGENT Viceroy |
+| X-112 7.62 m long, 4.27 m span | English Wikipedia, Collins X-112 (from Jane's) |
+
 ## Images
 
 | Image | Licence | Credit line |
